@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1700">
+  <desc>信息图海报风骨架 v2 · 色板可整体替换（style-poster.md 主题表）；序号=卡片内最左侧垂直居中方块；图标 40px 级、与内容适配；替换所有占位文案/图标/编号，分区可增删</desc>
+  <rect width="1200" height="1700" fill="#F7F3EA"/>
+
+  <circle cx="80" cy="72" r="17" fill="#B8863B"/>
+  <text x="80" y="78" font-size="17" font-weight="700" fill="#FFFFFF" text-anchor="middle">一</text>
+  <text x="110" y="82" font-size="38" font-weight="700" fill="#3D3229">章节标题：把某个概念讲透</text>
+  <text x="110" y="120" font-size="17" fill="#8A8073">一句话导语：先讲它是什么、适合谁、解决什么问题。</text>
+  <line x1="64" y1="144" x2="1136" y2="144" stroke="#D8CFC0" stroke-width="1"/>
+
+  <rect x="64" y="164" width="4" height="24" fill="#B8863B"/>
+  <text x="80" y="184" font-size="23" font-weight="700" fill="#3D3229">核心管线 · 四步闭环</text>
+  <g transform="translate(78,226) scale(1.1)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="26" height="22" rx="3"/><polyline points="6,10 11,14 6,18"/><line x1="14" y1="18" x2="22" y2="18"/></g>
+  <g transform="translate(382,226) scale(1.1)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><polyline points="8,14 12,19 20,9"/></g>
+  <g transform="translate(686,226) scale(1.1)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="14,2 25,6 25,15 14,26 3,15 3,6"/></g>
+  <g transform="translate(990,226) scale(1.1)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><polyline points="14,7 14,14 19,17"/></g>
+  <rect x="64" y="272" width="240" height="104" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="78" y="308" width="32" height="32" rx="9" fill="#B8863B"/>
+  <text x="94" y="329" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+  <text x="122" y="316" font-size="18" font-weight="700" fill="#3D3229">步骤一名称</text>
+  <text x="122" y="344" font-size="13" fill="#8A8073">一行说明做什么</text>
+  <line x1="304" y1="324" x2="344" y2="324" stroke="#B8863B" stroke-width="2.5"/>
+  <polygon points="344,324 334,319 334,329" fill="#B8863B"/>
+  <rect x="368" y="272" width="240" height="104" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="382" y="308" width="32" height="32" rx="9" fill="#B8863B"/>
+  <text x="398" y="329" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+  <text x="426" y="316" font-size="18" font-weight="700" fill="#3D3229">步骤二名称</text>
+  <text x="426" y="344" font-size="13" fill="#8A8073">一行说明做什么</text>
+  <line x1="608" y1="324" x2="648" y2="324" stroke="#B8863B" stroke-width="2.5"/>
+  <polygon points="648,324 638,319 638,329" fill="#B8863B"/>
+  <rect x="672" y="272" width="240" height="104" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="686" y="308" width="32" height="32" rx="9" fill="#B8863B"/>
+  <text x="702" y="329" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+  <text x="730" y="316" font-size="18" font-weight="700" fill="#3D3229">步骤三名称</text>
+  <text x="730" y="344" font-size="13" fill="#8A8073">一行说明做什么</text>
+  <line x1="912" y1="324" x2="952" y2="324" stroke="#B8863B" stroke-width="2.5"/>
+  <polygon points="952,324 942,319 942,329" fill="#B8863B"/>
+  <rect x="976" y="272" width="160" height="104" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="990" y="308" width="32" height="32" rx="9" fill="#B8863B"/>
+  <text x="1006" y="329" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+  <text x="1034" y="316" font-size="18" font-weight="700" fill="#3D3229">步骤四</text>
+  <text x="1034" y="344" font-size="13" fill="#8A8073">收尾产出</text>
+
+  <rect x="64" y="416" width="4" height="24" fill="#B8863B"/>
+  <text x="80" y="436" font-size="23" font-weight="700" fill="#3D3229">核心组件 · 各司其职</text>
+  <rect x="64" y="460" width="341" height="136" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="80" y="510" width="36" height="36" rx="10" fill="#B8863B"/>
+  <text x="98" y="534" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">1</text>
+  <g transform="translate(341,474) scale(1.43)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><polyline points="14,7 14,14 19,17"/></g>
+  <text x="132" y="496" font-size="18" font-weight="700" fill="#3D3229">组件 A 名称</text>
+  <text x="132" y="524" font-size="14" fill="#8A8073">要点一行：做什么、凭什么</text>
+  <text x="132" y="548" font-size="14" fill="#8A8073">要点二行：边界或产出</text>
+  <rect x="429" y="460" width="341" height="136" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="445" y="510" width="36" height="36" rx="10" fill="#B8863B"/>
+  <text x="463" y="534" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+  <g transform="translate(706,474) scale(1.43)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><polyline points="14,7 14,14 19,17"/></g>
+  <text x="497" y="496" font-size="18" font-weight="700" fill="#3D3229">组件 B 名称</text>
+  <text x="497" y="524" font-size="14" fill="#8A8073">要点一行</text>
+  <text x="497" y="548" font-size="14" fill="#8A8073">要点二行</text>
+  <rect x="794" y="460" width="341" height="136" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="810" y="510" width="36" height="36" rx="10" fill="#B8863B"/>
+  <text x="828" y="534" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">3</text>
+  <g transform="translate(1071,474) scale(1.43)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><polyline points="14,7 14,14 19,17"/></g>
+  <text x="862" y="496" font-size="18" font-weight="700" fill="#3D3229">组件 C 名称</text>
+  <text x="862" y="524" font-size="14" fill="#8A8073">要点一行</text>
+  <text x="862" y="548" font-size="14" fill="#8A8073">要点二行</text>
+  <rect x="64" y="616" width="341" height="136" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="80" y="666" width="36" height="36" rx="10" fill="#B8863B"/>
+  <text x="98" y="690" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">4</text>
+  <g transform="translate(341,630) scale(1.43)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><polyline points="14,7 14,14 19,17"/></g>
+  <text x="132" y="652" font-size="18" font-weight="700" fill="#3D3229">组件 D 名称</text>
+  <text x="132" y="680" font-size="14" fill="#8A8073">要点一行</text>
+  <text x="132" y="704" font-size="14" fill="#8A8073">要点二行</text>
+  <rect x="429" y="616" width="341" height="136" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="445" y="666" width="36" height="36" rx="10" fill="#B8863B"/>
+  <text x="463" y="690" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">5</text>
+  <g transform="translate(706,630) scale(1.43)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><polyline points="14,7 14,14 19,17"/></g>
+  <text x="497" y="652" font-size="18" font-weight="700" fill="#3D3229">组件 E 名称</text>
+  <text x="497" y="680" font-size="14" fill="#8A8073">要点一行</text>
+  <text x="497" y="704" font-size="14" fill="#8A8073">要点二行</text>
+  <rect x="794" y="616" width="341" height="136" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="810" y="666" width="36" height="36" rx="10" fill="#B8863B"/>
+  <text x="828" y="690" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">6</text>
+  <g transform="translate(1071,630) scale(1.43)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><polyline points="14,7 14,14 19,17"/></g>
+  <text x="862" y="652" font-size="18" font-weight="700" fill="#3D3229">组件 F 名称</text>
+  <text x="862" y="680" font-size="14" fill="#8A8073">要点一行</text>
+  <text x="862" y="704" font-size="14" fill="#8A8073">要点二行</text>
+
+  <rect x="64" y="792" width="4" height="24" fill="#B8863B"/>
+  <text x="80" y="812" font-size="23" font-weight="700" fill="#3D3229">为什么它有效</text>
+  <rect x="64" y="836" width="341" height="112" rx="12" fill="#F3E7CE" stroke="#B8863B"/>
+  <g transform="translate(84,854) scale(1.15)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="7"/><circle cx="14" cy="14" r="2.5" fill="#B8863B" stroke="none"/></g>
+  <text x="136" y="878" font-size="17" font-weight="700" fill="#3D3229">原因一标题</text>
+  <text x="88" y="908" font-size="14" fill="#8A8073">一行解释机制</text>
+  <text x="88" y="930" font-size="14" fill="#8A8073">一行解释效果</text>
+  <rect x="429" y="836" width="341" height="112" rx="12" fill="#F3E7CE" stroke="#B8863B"/>
+  <g transform="translate(449,854) scale(1.15)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="7"/><circle cx="14" cy="14" r="2.5" fill="#B8863B" stroke="none"/></g>
+  <text x="501" y="878" font-size="17" font-weight="700" fill="#3D3229">原因二标题</text>
+  <text x="453" y="908" font-size="14" fill="#8A8073">一行解释机制</text>
+  <text x="453" y="930" font-size="14" fill="#8A8073">一行解释效果</text>
+  <rect x="794" y="836" width="341" height="112" rx="12" fill="#F3E7CE" stroke="#B8863B"/>
+  <g transform="translate(814,854) scale(1.15)" fill="none" stroke="#B8863B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="7"/><circle cx="14" cy="14" r="2.5" fill="#B8863B" stroke="none"/></g>
+  <text x="866" y="878" font-size="17" font-weight="700" fill="#3D3229">原因三标题</text>
+  <text x="818" y="908" font-size="14" fill="#8A8073">一行解释机制</text>
+  <text x="818" y="930" font-size="14" fill="#8A8073">一行解释效果</text>
+
+  <!-- 以下四个分区（优势与局限/适用场景/示例演示/金句条）默认全部删除，仅用户明确要求才保留；删除后画布高度相应裁短 -->
+  <!-- 优势与局限（可选） -->
+  <rect x="64" y="988" width="4" height="24" fill="#B8863B"/>
+  <text x="80" y="1008" font-size="23" font-weight="700" fill="#3D3229">优势与局限</text>
+  <rect x="64" y="1032" width="544" height="168" rx="12" fill="#E7EDDD" stroke="#5B7A4A"/>
+  <text x="88" y="1064" font-size="18" font-weight="700" fill="#5B7A4A">优势</text>
+  <text x="88" y="1094" font-size="14" fill="#3D3229">· 优势一条</text>
+  <text x="88" y="1120" font-size="14" fill="#3D3229">· 优势二条</text>
+  <text x="88" y="1146" font-size="14" fill="#3D3229">· 优势三条</text>
+  <rect x="656" y="1032" width="480" height="168" rx="12" fill="#F5E2DB" stroke="#B5543D"/>
+  <text x="680" y="1064" font-size="18" font-weight="700" fill="#B5543D">局限</text>
+  <text x="680" y="1094" font-size="14" fill="#3D3229">· 局限一条</text>
+  <text x="680" y="1120" font-size="14" fill="#3D3229">· 局限二条</text>
+  <text x="680" y="1146" font-size="14" fill="#3D3229">· 局限三条</text>
+
+  <rect x="64" y="1240" width="4" height="24" fill="#B8863B"/>
+  <text x="80" y="1260" font-size="23" font-weight="700" fill="#3D3229">适用场景</text>
+  <rect x="64" y="1284" width="250" height="64" rx="12" fill="#EFEAE0" stroke="#D8CFC0"/>
+  <g transform="translate(80,1302) scale(1)" fill="none" stroke="#8A8073" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="22" height="18" rx="3"/></g>
+  <text x="124" y="1323" font-size="15" fill="#3D3229">场景一标签</text>
+  <rect x="338" y="1284" width="250" height="64" rx="12" fill="#EFEAE0" stroke="#D8CFC0"/>
+  <g transform="translate(354,1302) scale(1)" fill="none" stroke="#8A8073" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="16" y1="16" x2="23" y2="23"/></g>
+  <text x="398" y="1323" font-size="15" fill="#3D3229">场景二标签</text>
+  <rect x="612" y="1284" width="250" height="64" rx="12" fill="#EFEAE0" stroke="#D8CFC0"/>
+  <g transform="translate(628,1302) scale(1)" fill="none" stroke="#8A8073" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 H16 L22 8 V20 H6 Z"/></g>
+  <text x="672" y="1323" font-size="15" fill="#3D3229">场景三标签</text>
+  <rect x="886" y="1284" width="250" height="64" rx="12" fill="#EFEAE0" stroke="#D8CFC0"/>
+  <g transform="translate(902,1302) scale(1)" fill="none" stroke="#8A8073" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="9"/><polyline points="7,11 10,14 15,8"/></g>
+  <text x="946" y="1323" font-size="15" fill="#3D3229">场景四标签</text>
+
+  <rect x="64" y="1388" width="4" height="24" fill="#B8863B"/>
+  <text x="80" y="1408" font-size="23" font-weight="700" fill="#3D3229">示例：看一遍就懂</text>
+  <rect x="64" y="1432" width="1072" height="160" rx="12" fill="#FFFFFF" stroke="#D8CFC0"/>
+  <rect x="64" y="1432" width="1072" height="36" rx="12" fill="#EFEAE0"/>
+  <circle cx="88" cy="1450" r="5" fill="#B5543D"/><circle cx="106" cy="1450" r="5" fill="#B8863B"/><circle cx="124" cy="1450" r="5" fill="#5B7A4A"/>
+  <text x="150" y="1456" font-size="14" fill="#8A8073">模拟窗口标题（示例演示区：可用文字模拟界面/对话/代码）</text>
+  <text x="88" y="1496" font-size="14" fill="#3D3229">示例第一行：输入或动作</text>
+  <text x="88" y="1522" font-size="14" fill="#3D3229">示例第二行：中间处理</text>
+  <text x="88" y="1548" font-size="14" fill="#5B7A4A">示例第三行：产出结果</text>
+
+  <!-- 金句条（可选，默认删除） -->
+  <rect x="64" y="1620" width="1072" height="52" rx="12" fill="#B8863B"/>
+  <text x="600" y="1653" font-size="18" font-weight="700" fill="#FFFFFF" text-anchor="middle">金句收尾：X 的本质，是把 Y 变成 Z。</text>
+</svg>

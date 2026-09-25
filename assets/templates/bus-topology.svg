@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 950">
+  <rect width="1680" height="950" fill="#F7F9FB"/>
+  <text x="840" y="72" text-anchor="middle" font-size="36" font-weight="700" fill="#172033">ReAct Agent 架构 · 总线式</text>
+  <text x="840" y="106" text-anchor="middle" font-size="16" fill="#566176">Thought → Action → Observation 循环，直到产出最终答案</text>
+
+  <rect data-node="u1" data-box="u1" x="170" y="250" width="260" height="90" rx="10" fill="#FFFFFF" stroke="#A9B3C2"/>
+  <rect x="171" y="266" width="4" height="58" rx="2" fill="#4E78D6"/>
+  <g transform="translate(196,280) scale(0.625)" fill="none"><path d="M44 6H4V36H13V41L23 36H44V6Z" fill="none" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 19.5V22.5" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 19.5V22.5" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 19.5V22.5" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="u1" x="238" y="282" font-size="19" font-weight="700" fill="#172033">用户问题</text>
+  <text data-for="u1" x="238" y="306" font-size="14" fill="#566176">原始输入</text>
+  <rect data-node="u2" data-box="u2" x="560" y="250" width="260" height="90" rx="10" fill="#FFFFFF" stroke="#A9B3C2"/>
+  <rect x="561" y="266" width="4" height="58" rx="2" fill="#4E78D6"/>
+  <g transform="translate(586,280) scale(0.625)" fill="none"><path d="M37 22.0001L34 25.0001L23 14.0001L26 11.0001C27.5 9.50002 33 7.00005 37 11.0001C41 15.0001 38.5 20.5 37 22.0001Z" fill="none" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 6L37 11" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 25.9999L14 22.9999L25 33.9999L22 36.9999C20.5 38.5 15 41 11 36.9999C7 32.9999 9.5 27.5 11 25.9999Z" fill="none" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 32L27 28" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 42L11 37" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 25L20 21" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="u2" x="628" y="282" font-size="19" font-weight="700" fill="#172033">API · SDK</text>
+  <text data-for="u2" x="628" y="306" font-size="14" fill="#566176">OpenAPI 接入</text>
+  <rect data-node="u3" data-box="u3" x="950" y="250" width="260" height="90" rx="10" fill="#FFFFFF" stroke="#A9B3C2"/>
+  <rect x="951" y="266" width="4" height="58" rx="2" fill="#4E78D6"/>
+  <g transform="translate(976,280) scale(0.625)" fill="none"><path d="M8 4H40" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 44H40" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 4V16L21 26" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 44V29.5L27 21" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 44V30L18.5 23.5" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 4V16L29.5 23.5" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 33H19" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.1465 32.6465L29.8536 33.3536" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 38H25" stroke="#4E78D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="u3" x="1018" y="282" font-size="19" font-weight="700" fill="#172033">定时任务</text>
+  <text data-for="u3" x="1018" y="306" font-size="14" fill="#566176">Cron 触发</text>
+
+  <polyline points="120,430 1560,430" fill="none" stroke="#4E78D6" stroke-width="3.5"/>
+  <text x="132" y="412" font-size="14" fill="#4E78D6">Agent Runtime Bus</text>
+
+  <rect x="160" y="500" width="640" height="310" rx="16" fill="#FFFFFF" stroke="#4E78D6" stroke-width="2.5"/>
+  <text x="190" y="536" font-size="20" font-weight="700" fill="#172033">ReAct 核心循环</text>
+  <rect data-node="c1" data-box="c1" x="200" y="552" width="260" height="100" rx="10" fill="#F7F9FB" stroke="#4E78D6"/>
+  <rect x="201" y="568" width="4" height="68" rx="2" fill="#4E78D6"/>
+  <g transform="translate(226,592) scale(0.625)" fill="none"><path d="M19.036 44.0002C18.0561 40.8046 16.5778 38.4223 14.6011 36.8533C11.636 34.4998 6.92483 35.9625 5.18458 33.535C3.44433 31.1074 6.40382 26.6432 7.44234 24.0091C8.48086 21.3751 3.46179 20.4437 4.04776 19.6959C4.43842 19.1974 6.97471 17.7588 11.6567 15.3802C12.987 7.79356 17.9008 4.00024 26.3982 4.00024C39.1441 4.00024 44 14.8062 44 21.6791C44 28.5521 38.1201 35.9564 29.7441 37.5529C28.9951 38.6437 30.0754 40.7928 32.9848 44.0002" stroke="#2F66C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path fill-rule="evenodd" clip-rule="evenodd" d="M19.4997 14.5001C18.8464 17.0344 19.0408 18.8139 20.0829 19.8386C21.125 20.8634 22.9011 21.5335 25.4112 21.849C24.8417 25.1177 25.5361 26.6512 27.4942 26.4494C29.4524 26.2476 30.6289 25.434 31.0239 24.0084C34.0842 24.8685 35.7428 24.1487 35.9997 21.849C36.3852 18.3994 34.525 15.6476 33.7624 15.6476C32.9997 15.6476 31.0239 15.5548 31.0239 14.5001C31.0239 13.4453 28.7159 12.8494 26.6329 12.8494C24.5499 12.8494 25.8035 11.4453 22.9432 12.0001C21.0363 12.3699 19.8885 13.2032 19.4997 14.5001Z" fill="none" stroke="#2F66C4" stroke-width="3" stroke-linejoin="round"/><path d="M30.5002 25.5002C29.4833 26.1313 28.0878 27.1805 27.5002 28.0002C26.0313 30.0497 24.8398 31.2976 24.5791 32.6083" stroke="#2F66C4" stroke-width="3" stroke-linecap="round"/></g>
+  <text data-for="c1" x="268" y="596" font-size="19" font-weight="700" fill="#172033">Thought 思考</text>
+  <text data-for="c1" x="268" y="620" font-size="14" fill="#566176">推理与规划</text>
+  <rect data-node="c2" data-box="c2" x="510" y="552" width="260" height="100" rx="10" fill="#F7F9FB" stroke="#4E78D6"/>
+  <rect x="511" y="568" width="4" height="68" rx="2" fill="#4E78D6"/>
+  <g transform="translate(536,592) scale(0.625)" fill="none"><path d="M44 16C44 22.6274 38.6274 28 32 28C29.9733 28 28.0639 27.4975 26.3896 26.6104L9 44L4 39L21.3896 21.6104C20.5025 19.9361 20 18.0267 20 16C20 9.37258 25.3726 4 32 4C34.0267 4 35.9361 4.50245 37.6104 5.38959L30 13L35 18L42.6104 10.3896C43.4975 12.0639 44 13.9733 44 16Z" fill="none" stroke="#2F66C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="c2" x="578" y="596" font-size="19" font-weight="700" fill="#172033">Action 行动</text>
+  <text data-for="c2" x="578" y="620" font-size="14" fill="#566176">选择工具与参数</text>
+  <rect data-node="c3" data-box="c3" x="510" y="672" width="260" height="100" rx="10" fill="#F7F9FB" stroke="#4E78D6"/>
+  <rect x="511" y="688" width="4" height="68" rx="2" fill="#4E78D6"/>
+  <g transform="translate(536,712) scale(0.625)" fill="none"><path d="M42 18V40C42 41.1046 41.1046 42 40 42H8C6.89543 42 6 41.1046 6 40V18" stroke="#2F66C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 8C6 6.89543 6.89543 6 8 6H40C41.1046 6 42 6.89543 42 8V18H6V8Z" fill="none" stroke="#2F66C4" stroke-width="3" stroke-linejoin="round"/><path fill-rule="evenodd" clip-rule="evenodd" d="M12 14C13.1046 14 14 13.1046 14 12C14 10.8954 13.1046 10 12 10C10.8954 10 10 10.8954 10 12C10 13.1046 10 14 12 14Z" fill="#2F66C4"/><path fill-rule="evenodd" clip-rule="evenodd" d="M18 14C19.1046 14 20 13.1046 20 12C20 10.8954 19.1046 10 18 10C16.8954 10 16 10.8954 16 12C16 13.1046 16 14 18 14Z" fill="#2F66C4"/><path fill-rule="evenodd" clip-rule="evenodd" d="M24 14C25.1046 14 26 13.1046 26 12C26 10.8954 25.1046 10 24 10C22.8954 10 22 10.8954 22 12C22 13.1046 22 14 24 14Z" fill="#2F66C4"/></g>
+  <text data-for="c3" x="578" y="716" font-size="19" font-weight="700" fill="#172033">Observation 观察</text>
+  <text data-for="c3" x="578" y="740" font-size="14" fill="#566176">收集执行结果</text>
+  <rect data-node="c4" data-box="c4" x="200" y="672" width="260" height="100" rx="10" fill="#F7F9FB" stroke="#4E78D6"/>
+  <rect x="201" y="688" width="4" height="68" rx="2" fill="#4E78D6"/>
+  <g transform="translate(226,712) scale(0.625)" fill="none"><rect x="4" y="24" width="20" height="22" rx="2" transform="rotate(-45 4 24)" stroke="#2F66C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="24" width="20" height="20" rx="2" transform="rotate(-45 16 24)" stroke="#2F66C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="c4" x="268" y="716" font-size="19" font-weight="700" fill="#172033">答案整合</text>
+  <text data-for="c4" x="268" y="740" font-size="14" fill="#566176">生成最终回复</text>
+  <polyline data-connector="i1" data-from="c1" data-to="c2" points="460,602 472,602" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polygon points="486,602 472,595 472,609" fill="#4E78D6"/>
+  <polyline data-connector="i2" data-from="c2" data-to="c3" points="640,652 640,658" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polygon points="640,672 633,658 647,658" fill="#4E78D6"/>
+  <polyline data-connector="i3" data-from="c3" data-to="c4" points="510,722 474,722" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polygon points="460,722 474,715 474,729" fill="#4E78D6"/>
+  <polyline data-connector="i4" data-from="c4" data-to="c1" points="330,672 330,666" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polygon points="330,652 323,666 337,666" fill="#4E78D6"/>
+
+  <rect data-node="p1" data-box="p1" x="860" y="520" width="240" height="90" rx="10" fill="#FFFFFF" stroke="#4FA572"/>
+  <rect x="881" y="536" width="4" height="58" rx="2" fill="#4FA572"/>
+  <g transform="translate(906,550) scale(0.625)" fill="none"><path d="M33 38H22V30H36V22H44V38H39L36 41L33 38Z" stroke="#4FA572" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 6H36V30H17L13 34L9 30H4V6Z" fill="none" stroke="#4FA572" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 22H18" stroke="#4FA572" stroke-width="3" stroke-linecap="round"/><path d="M12 14H24" stroke="#4FA572" stroke-width="3" stroke-linecap="round"/></g>
+  <text data-for="p1" x="948" y="552" font-size="19" font-weight="700" fill="#172033">轨迹记忆</text>
+  <text data-for="p1" x="948" y="576" font-size="14" fill="#566176">Thought 历史轨迹</text>
+  <rect data-node="p2" data-box="p2" x="1150" y="520" width="240" height="90" rx="10" fill="#FFFFFF" stroke="#4FA572"/>
+  <rect x="1161" y="536" width="4" height="58" rx="2" fill="#4FA572"/>
+  <g transform="translate(1176,550) scale(0.625)" fill="none"><path d="M44 16C44 22.6274 38.6274 28 32 28C29.9733 28 28.0639 27.4975 26.3896 26.6104L9 44L4 39L21.3896 21.6104C20.5025 19.9361 20 18.0267 20 16C20 9.37258 25.3726 4 32 4C34.0267 4 35.9361 4.50245 37.6104 5.38959L30 13L35 18L42.6104 10.3896C43.4975 12.0639 44 13.9733 44 16Z" fill="none" stroke="#4FA572" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="p2" x="1218" y="552" font-size="19" font-weight="700" fill="#172033">工具集 Tools</text>
+  <text data-for="p2" x="1218" y="576" font-size="14" fill="#566176">注册的工具清单</text>
+  <rect data-node="p3" data-box="p3" x="1420" y="520" width="240" height="90" rx="10" fill="#FFFFFF" stroke="#4FA572"/>
+  <rect x="1441" y="536" width="4" height="58" rx="2" fill="#4FA572"/>
+  <g transform="translate(1446,550) scale(0.625)" fill="none"><path d="M8 40C8 36 8 10 8 10C8 6.68629 10.8654 4 14.4 4H40V36C40 36 19.9815 36 14.4 36C9.36225 36 8 36.6842 8 40Z" fill="none" stroke="#4FA572" stroke-width="3" stroke-linejoin="round"/><path fill-rule="evenodd" clip-rule="evenodd" d="M12 44H40V36H12C9.79086 36 8 37.7909 8 40C8 42.2091 9.79086 44 12 44Z" stroke="#4FA572" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="p3" x="1488" y="552" font-size="19" font-weight="700" fill="#172033">知识库 RAG</text>
+  <text data-for="p3" x="1488" y="576" font-size="14" fill="#566176">向量检索</text>
+
+  <rect data-node="x1" data-box="x1" x="860" y="680" width="240" height="90" rx="10" fill="#FFFFFF" stroke="#D4A93C"/>
+  <rect x="881" y="696" width="4" height="58" rx="2" fill="#D4A93C"/>
+  <g transform="translate(886,710) scale(0.625)" fill="none"><path d="M25 40H7C5.34315 40 4 38.6569 4 37V11C4 9.34315 5.34315 8 7 8H41C42.6569 8 44 9.34315 44 11V24.9412" stroke="#D4A93C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11C4 9.34315 5.34315 8 7 8H41C42.6569 8 44 9.34315 44 11V20H4V11Z" fill="none" stroke="#D4A93C" stroke-width="3"/><path d="M32 35H44" stroke="#D4A93C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 29V41" stroke="#D4A93C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle r="2" transform="matrix(-1.31134e-07 -1 -1 1.31134e-07 10 14)" fill="#D4A93C"/><circle r="2" transform="matrix(-1.31134e-07 -1 -1 1.31134e-07 16 14)" fill="#D4A93C"/></g>
+  <text data-for="x1" x="928" y="712" font-size="19" font-weight="700" fill="#172033">外部 API</text>
+  <text data-for="x1" x="928" y="736" font-size="14" fill="#566176">HTTP 调用</text>
+  <rect data-node="x2" data-box="x2" x="1150" y="680" width="240" height="90" rx="10" fill="#FFFFFF" stroke="#D4A93C"/>
+  <rect x="1161" y="696" width="4" height="58" rx="2" fill="#D4A93C"/>
+  <g transform="translate(1176,710) scale(0.625)" fill="none"><path d="M9.45455 14.9091C10.5023 14.9091 12.3205 14.9091 14.9091 14.9091C14.9091 12.2333 14.9091 10.4151 14.9091 9.45455C14.9091 6.44208 12.467 4 9.45455 4C6.44208 4 4 6.44208 4 9.45455C4 12.467 6.44208 14.9091 9.45455 14.9091Z" fill="none" stroke="#D4A93C" stroke-width="3" stroke-linejoin="round"/><path d="M9.45455 33.0909H14.9091V38.5454C14.9091 41.5579 12.467 44 9.45455 44C6.44208 44 4 41.5579 4 38.5454C4 35.533 6.44208 33.0909 9.45455 33.0909Z" fill="none" stroke="#D4A93C" stroke-width="3" stroke-linejoin="round"/><rect x="14.9092" y="14.9091" width="18.1818" height="18.1818" stroke="#D4A93C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M38.5454 14.9091H33.0908V9.45455C33.0908 6.44208 35.5329 4 38.5454 4C41.5578 4 43.9999 6.44208 43.9999 9.45455C43.9999 12.467 41.5578 14.9091 38.5454 14.9091Z" fill="none" stroke="#D4A93C" stroke-width="3" stroke-linejoin="round"/><path d="M38.5454 33.0909C41.5578 33.0909 43.9999 35.533 43.9999 38.5454C43.9999 41.5579 41.5578 44 38.5454 44C35.5329 44 33.0908 41.5579 33.0908 38.5454V33.0909H38.5454Z" fill="none" stroke="#D4A93C" stroke-width="3" stroke-linejoin="round"/></g>
+  <text data-for="x2" x="1218" y="712" font-size="19" font-weight="700" fill="#172033">代码执行</text>
+  <text data-for="x2" x="1218" y="736" font-size="14" fill="#566176">沙箱运行</text>
+  <rect data-node="x3" data-box="x3" x="1420" y="680" width="240" height="90" rx="10" fill="#FFFFFF" stroke="#D4A93C"/>
+  <rect x="1441" y="696" width="4" height="58" rx="2" fill="#D4A93C"/>
+  <g transform="translate(1446,710) scale(0.625)" fill="none"><path d="M21 38C30.3888 38 38 30.3888 38 21C38 11.6112 30.3888 4 21 4C11.6112 4 4 11.6112 4 21C4 30.3888 11.6112 38 21 38Z" fill="none" stroke="#D4A93C" stroke-width="3" stroke-linejoin="round"/><path d="M26.657 14.3431C25.2093 12.8954 23.2093 12 21.0001 12C18.791 12 16.791 12.8954 15.3433 14.3431" stroke="#D4A93C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M33.2216 33.2217L41.7069 41.707" stroke="#D4A93C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="x3" x="1488" y="712" font-size="19" font-weight="700" fill="#172033">搜索引擎</text>
+  <text data-for="x3" x="1488" y="736" font-size="14" fill="#566176">网页 / 文档检索</text>
+
+  <rect data-node="m1" data-box="m1" x="200" y="830" width="260" height="90" rx="10" fill="#FFFFFF" stroke="#8B67D6"/>
+  <rect x="201" y="846" width="4" height="58" rx="2" fill="#8B67D6"/>
+  <g transform="translate(226,860) scale(0.625)" fill="none"><path d="M19 4H37L26 18H41L17 44L22 25H8L19 4Z" fill="none" stroke="#8B67D6" stroke-width="3" stroke-linejoin="round"/></g>
+  <text data-for="m1" x="268" y="862" font-size="19" font-weight="700" fill="#172033">推理模型</text>
+  <text data-for="m1" x="268" y="886" font-size="14" fill="#566176">Thought 生成</text>
+  <rect data-node="m2" data-box="m2" x="510" y="830" width="260" height="90" rx="10" fill="#FFFFFF" stroke="#8B67D6"/>
+  <rect x="511" y="846" width="4" height="58" rx="2" fill="#8B67D6"/>
+  <g transform="translate(536,860) scale(0.625)" fill="none"><path d="M20.1005 8.1005L24.3431 12.3431M30 4V10V4ZM39.8995 8.1005L35.6569 12.3431L39.8995 8.1005ZM44 18H38H44ZM39.8995 27.8995L35.6569 23.6569L39.8995 27.8995ZM30 32V26V32ZM20.1005 27.8995L24.3431 23.6569L20.1005 27.8995ZM16 18H22H16Z" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.5856 18.4143L5.54395 42.4559" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="m2" x="578" y="862" font-size="19" font-weight="700" fill="#172033">通用对话模型</text>
+  <text data-for="m2" x="578" y="886" font-size="14" fill="#566176">回复生成</text>
+
+  <polyline data-connector="tap1" data-from="u1" data-to="c1" points="300,340 300,430" fill="none" stroke="#7C8798" stroke-width="1.5"/>
+  <polyline data-connector="tap2" data-from="u2" data-to="c1" points="690,340 690,430" fill="none" stroke="#7C8798" stroke-width="1.5"/>
+  <polyline data-connector="tap3" data-from="u3" data-to="c1" points="1080,340 1080,430" fill="none" stroke="#7C8798" stroke-width="1.5"/>
+  <polyline data-connector="hubtap" data-from="u1" data-to="c1" points="470,430 470,486" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polygon points="470,500 463,486 477,486" fill="#4E78D6"/>
+  <polyline data-connector="tp1" data-from="p1" data-to="c2" points="1000,430 1000,520" fill="none" stroke="#7C8798" stroke-width="1.5"/>
+  <polyline data-connector="tp2" data-from="p2" data-to="c2" points="1270,430 1270,520" fill="none" stroke="#7C8798" stroke-width="1.5"/>
+  <polyline data-connector="tp3" data-from="p3" data-to="c2" points="1540,430 1540,520" fill="none" stroke="#7C8798" stroke-width="1.5"/>
+  <polyline data-connector="fexec" data-from="p3" data-to="x3" points="1540,610 1540,666" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polygon points="1540,680 1533,666 1547,666" fill="#4E78D6"/>
+  <polyline data-connector="ftool" data-from="p2" data-to="x2" points="1270,610 1270,666" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polygon points="1270,680 1263,666 1277,666" fill="#4E78D6"/>
+  <polyline data-connector="fchain" data-from="x1" data-to="x2" points="1100,725 1136,725" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polygon points="1150,725 1136,718 1136,732" fill="#4E78D6"/>
+  <polyline data-connector="tm1" data-from="m1" data-to="c1" points="330,830 330,810" fill="none" stroke="#7C8798" stroke-width="1.5"/>
+  <polyline data-connector="tm2" data-from="m2" data-to="c4" points="640,830 640,810" fill="none" stroke="#7C8798" stroke-width="1.5"/>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 980">
+  <rect width="1680" height="980" fill="#F8FAFC"/>
+  <text x="72" y="70" font-size="40" font-weight="700" fill="#172033">项目建设规划 · 时间线</text>
+  <text x="72" y="108" font-size="18" fill="#566176">从目标澄清到稳定交付 · 当前进度与关键里程碑</text>
+  <rect x="64" y="180" width="370" height="650" rx="20" fill="#F1F5FB"/>
+  <rect x="446" y="180" width="550" height="650" rx="20" fill="#EEF8F2"/>
+  <rect x="1008" y="180" width="608" height="650" rx="20" fill="#F4F0FC"/>
+  <text x="90" y="222" font-size="22" font-weight="700" fill="#172033">① 问题定义</text>
+  <text x="472" y="222" font-size="22" font-weight="700" fill="#172033">② 基础验证</text>
+  <text x="1034" y="222" font-size="22" font-weight="700" fill="#172033">③ 工程交付</text>
+  <line x1="110" y1="500" x2="1570" y2="500" stroke="#A9B3C2" stroke-width="3"/>
+  <rect data-node="n1" data-box="n1" x="105" y="280" width="280" height="170" rx="14" fill="#FFFFFF" stroke="#7C8798"/>
+  <text data-for="n1" x="129" y="315" font-size="14" fill="#566176">阶段 01</text>
+  <text data-for="n1" x="129" y="350" font-size="22" font-weight="700" fill="#172033">收集问题与目标</text>
+  <text data-for="n1" x="129" y="385" font-size="16" fill="#566176">汇总现状、范围与验收口径</text>
+  <text data-for="n1" x="129" y="423" font-size="15" fill="#4E78D6">交付：问题清单</text>
+  <circle cx="245" cy="500" r="12" fill="#FFFFFF" stroke="#4E78D6" stroke-width="4"/>
+  <rect data-node="n2" data-box="n2" x="500" y="550" width="300" height="180" rx="14" fill="#FFFFFF" stroke="#4FA572"/>
+  <text data-for="n2" x="524" y="585" font-size="14" fill="#566176">阶段 02</text>
+  <text data-for="n2" x="524" y="620" font-size="22" font-weight="700" fill="#172033">跑通关键验证</text>
+  <text data-for="n2" x="524" y="655" font-size="16" fill="#566176">验证核心链路并固化字段标准</text>
+  <text data-for="n2" x="524" y="700" font-size="15" fill="#4FA572">验收：样例成功</text>
+  <circle cx="650" cy="500" r="12" fill="#FFFFFF" stroke="#4FA572" stroke-width="4"/>
+  <rect data-node="n3" data-box="n3" x="890" y="270" width="320" height="190" rx="14" fill="#FFFFFF" stroke="#4E78D6" stroke-width="4"/>
+  <text data-for="n3" x="914" y="305" font-size="14" fill="#4E78D6">当前 · 阶段 03</text>
+  <text data-for="n3" x="914" y="340" font-size="22" font-weight="700" fill="#172033">工程开发与联调</text>
+  <text data-for="n3" x="914" y="375" font-size="16" fill="#566176">接入能力、补齐异常路径</text>
+  <text data-for="n3" x="914" y="410" font-size="15" fill="#4E78D6">本周交付：联调版本</text>
+  <circle cx="1050" cy="500" r="13" fill="#4E78D6" stroke="#FFFFFF" stroke-width="3"/>
+  <rect data-node="n4" data-box="n4" x="1280" y="550" width="280" height="180" rx="14" fill="#FFFFFF" stroke="#8B67D6"/>
+  <text data-for="n4" x="1304" y="585" font-size="14" fill="#566176">阶段 04</text>
+  <text data-for="n4" x="1304" y="620" font-size="22" font-weight="700" fill="#172033">验证与上线收口</text>
+  <text data-for="n4" x="1304" y="655" font-size="16" fill="#566176">灰度验证、指标回收与迭代</text>
+  <text data-for="n4" x="1304" y="700" font-size="15" fill="#8B67D6">终点：目标达成</text>
+  <circle cx="1420" cy="500" r="12" fill="#FFFFFF" stroke="#8B67D6" stroke-width="4"/>
+  <polyline data-connector="c1" data-from="n1" data-to="n2" points="245,450 245,500 650,500 650,550" fill="none" stroke="#7C8798" stroke-width="2"/>
+  <polyline data-connector="c2" data-from="n2" data-to="n3" points="650,550 650,500 1050,500 1050,460" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polyline data-connector="c3" data-from="n3" data-to="n4" points="1050,460 1050,500 1420,500 1420,550" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <rect x="64" y="860" width="1552" height="70" rx="14" fill="#FFFFFF" stroke="#D6DCE5"/>
+  <text x="90" y="902" font-size="16" fill="#566176">阅读方式：阶段背景表示建设周期；实心节点表示当前进度；卡片底部写交付或验收。</text>
+</svg>

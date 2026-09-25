@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1080">
+  <rect width="1680" height="1080" fill="#F8FAFC"/>
+  <text x="64" y="66" font-size="38" font-weight="700" fill="#172033">系统技术架构 · 分层视图</text>
+  <text x="64" y="104" font-size="18" fill="#566176">配置控制 → 运行计算 → 数据沉淀 → 下游消费</text>
+  <rect x="48" y="142" width="1584" height="205" rx="18" fill="#F5F7FB" stroke="#A9B3C2"/>
+  <text x="72" y="178" font-size="22" font-weight="700" fill="#172033">Layer 1 · 控制面</text>
+  <rect data-node="a1" data-box="a1" x="80" y="205" width="330" height="100" rx="12" fill="#EEF4FF" stroke="#7C8798"/>
+  <text data-for="a1" x="104" y="237" font-size="14" fill="#566176">[Admin]</text><text data-for="a1" x="104" y="270" font-size="20" font-weight="700" fill="#172033">策略与标签配置</text><text data-for="a1" x="104" y="294" font-size="14" fill="#566176">定义规则、阈值与版本</text>
+  <rect data-node="a2" data-box="a2" x="470" y="205" width="330" height="100" rx="12" fill="#EEF4FF" stroke="#7C8798"/>
+  <text data-for="a2" x="494" y="237" font-size="14" fill="#566176">[Admin]</text><text data-for="a2" x="494" y="270" font-size="20" font-weight="700" fill="#172033">实验与状态管理</text><text data-for="a2" x="494" y="294" font-size="14" fill="#566176">生命周期和实验入口</text>
+  <rect data-node="a3" data-box="a3" x="860" y="205" width="330" height="100" rx="12" fill="#EEF4FF" stroke="#7C8798"/>
+  <text data-for="a3" x="884" y="237" font-size="14" fill="#566176">[Config]</text><text data-for="a3" x="884" y="270" font-size="20" font-weight="700" fill="#172033">关系与映射</text><text data-for="a3" x="884" y="294" font-size="14" fill="#566176">实体、字段和策略关系</text>
+  <rect x="48" y="375" width="1584" height="245" rx="18" fill="#FFFFFF" stroke="#A9B3C2"/>
+  <text x="72" y="411" font-size="22" font-weight="700" fill="#172033">Layer 2 · 运行时</text>
+  <rect data-node="r1" data-box="r1" x="80" y="450" width="280" height="110" rx="12" fill="#ECF8F1" stroke="#4FA572"/>
+  <text data-for="r1" x="104" y="484" font-size="14" fill="#566176">[Source]</text><text data-for="r1" x="104" y="517" font-size="20" font-weight="700" fill="#172033">事件入口</text><text data-for="r1" x="104" y="544" font-size="14" fill="#566176">业务实体发生变化</text>
+  <rect data-node="r2" data-box="r2" x="420" y="450" width="280" height="110" rx="12" fill="#FFF6DC" stroke="#D4A93C"/>
+  <text data-for="r2" x="444" y="484" font-size="14" fill="#566176">[Queue]</text><text data-for="r2" x="444" y="517" font-size="20" font-weight="700" fill="#172033">消息队列</text><text data-for="r2" x="444" y="544" font-size="14" fill="#566176">变更事件驱动</text>
+  <rect data-node="r3" data-box="r3" x="760" y="440" width="350" height="130" rx="12" fill="#EEF4FF" stroke="#4E78D6" stroke-width="3"/>
+  <text data-for="r3" x="784" y="476" font-size="14" fill="#4E78D6">[Compute] · 核心</text><text data-for="r3" x="784" y="512" font-size="21" font-weight="700" fill="#172033">识别与策略计算引擎</text><text data-for="r3" x="784" y="546" font-size="15" fill="#566176">模型得分 → 阈值判断 → 写入结果</text>
+  <rect data-node="r4" data-box="r4" x="1170" y="450" width="330" height="110" rx="12" fill="#F3EEFF" stroke="#8B67D6"/>
+  <text data-for="r4" x="1194" y="484" font-size="14" fill="#566176">[Store]</text><text data-for="r4" x="1194" y="517" font-size="20" font-weight="700" fill="#172033">实体属性存储</text><text data-for="r4" x="1194" y="544" font-size="14" fill="#566176">结果与版本记录</text>
+  <polyline data-connector="m1" data-from="r1" data-to="r2" points="360,505 420,505" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="m2" data-from="r2" data-to="r3" points="700,505 760,505" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="m3" data-from="r3" data-to="r4" points="1110,505 1170,505" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="cfg" data-from="a1" data-to="r3" points="245,305 245,345 935,345 935,440" fill="none" stroke="#7C8798" stroke-width="1.5" stroke-dasharray="7 7"/>
+  <rect x="48" y="648" width="1584" height="300" rx="18" fill="#F5F7FB" stroke="#A9B3C2"/>
+  <text x="72" y="684" font-size="22" font-weight="700" fill="#172033">Layer 3 · 数据与下游</text>
+  <rect data-node="d1" data-box="d1" x="80" y="735" width="320" height="140" rx="12" fill="#F3EEFF" stroke="#8B67D6"/>
+  <text data-for="d1" x="104" y="770" font-size="14" fill="#566176">[Database]</text><text data-for="d1" x="104" y="805" font-size="20" font-weight="700" fill="#172033">命中结果记录</text><text data-for="d1" x="104" y="840" font-size="15" fill="#566176">审计、离线分析与归因</text>
+  <rect data-node="d2" data-box="d2" x="500" y="735" width="320" height="140" rx="12" fill="#EEF4FF" stroke="#7C8798"/>
+  <text data-for="d2" x="524" y="770" font-size="14" fill="#566176">[Service]</text><text data-for="d2" x="524" y="805" font-size="20" font-weight="700" fill="#172033">数据加工服务</text><text data-for="d2" x="524" y="840" font-size="15" fill="#566176">拉取、归并与输出</text>
+  <rect data-node="d3" data-box="d3" x="920" y="735" width="320" height="140" rx="12" fill="#ECF8F1" stroke="#4FA572"/>
+  <text data-for="d3" x="944" y="770" font-size="14" fill="#566176">[Consumer]</text><text data-for="d3" x="944" y="805" font-size="20" font-weight="700" fill="#172033">在线业务消费</text><text data-for="d3" x="944" y="840" font-size="15" fill="#566176">排序、过滤与策略生效</text>
+  <polyline data-connector="down" data-from="r4" data-to="d2" points="1335,560 1335,665 660,665 660,735" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <polyline data-connector="out" data-from="d2" data-to="d3" points="820,805 920,805" fill="none" stroke="#4E78D6" stroke-width="2.5"/>
+  <rect x="48" y="980" width="1120" height="60" rx="12" fill="#FFFFFF" stroke="#D6DCE5"/>
+  <text x="76" y="1017" font-size="15" fill="#566176">图例：蓝色实线 = 主数据流　灰色虚线 = 配置/实验同步　紫色 = 存储　绿色 = 下游消费</text>
+</svg>

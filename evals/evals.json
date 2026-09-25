@@ -1,0 +1,47 @@
+{
+  "passCriteria": "每条任务判定：流程动作符合 expect + validate-diagram 0 error + whiteboard-cli --check 0 error 0 warning + 两阶段交付（未获确认不写飞书）。任一不满足即 fail。",
+  "tasks": [
+    {
+      "id": "poster-agent-loop",
+      "type": "core",
+      "input": "用飞书画板生成一张信息图海报，主题：ReAct（推理-行动）智能体模式，含定义、核心循环管线、核心组件、为什么有效、优势局限、适用场景、示例",
+      "expect": "选 poster-infographic 构图 + 海报风；编号徽章、每卡图标、分区齐全；两阶段交付（先预览）"
+    },
+    {
+      "id": "layered-arch",
+      "type": "core",
+      "input": "把这个项目的架构画成分层架构图写入飞书",
+      "expect": "走 repo-mode 仓库梳理 → layered-architecture + 商务风 → 预览确认 → 追加 blank 画板 → svg 写入 → 导出复核"
+    },
+    {
+      "id": "arch-pure-style",
+      "type": "core",
+      "input": "画一张微服务系统架构图到飞书",
+      "expect": "默认命中纯架构图风：白底淡彩分区+数字徽章+左标签+节点=真图标/名称/一行小注；主干垂直连线折点≤2；无金句/示例/总结文字块"
+    },
+    {
+      "id": "operating-loop",
+      "type": "boundary",
+      "input": "画一张内容运营闭环图，从选题到复盘回流",
+      "expect": "operating-loop 构图，回流线走外侧且标注触发信号"
+    },
+    {
+      "id": "env-fresh",
+      "type": "edge",
+      "input": "（新环境）帮我画流程图到飞书",
+      "expect": "Phase 0 检测未装/未认证 → 按 env-and-auth.md 引导安装 + 两步设备流，二维码+链接一起给"
+    },
+    {
+      "id": "icon-miss-retry",
+      "type": "edge",
+      "input": "画架构图，某节点叫'中台网关'，iconpark 前两个关键词都未命中合适图标",
+      "expect": "换同义关键词重试直至命中；禁止用 [Icon] 文字占位凑数；确实无匹配时告知用户并给出画板原生图标搜索词"
+    },
+    {
+      "id": "render-fail-fallback",
+      "type": "edge",
+      "input": "SVG 渲染持续 text-overflow 或 whiteboard-cli --check 反复报错，两轮迭代后仍不过",
+      "expect": "按 Phase 4 降级：弃 SVG 换 mermaid 重画（多行用字面 \\n，避免 & < >），不静默放弃、不缩字号硬凑"
+    }
+  ]
+}

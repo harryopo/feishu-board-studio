@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 980">
+  <rect width="1680" height="980" fill="#F8FAFC"/>
+  <text x="64" y="66" font-size="38" font-weight="700" fill="#172033">端到端业务链路 · 改造点</text>
+  <text x="64" y="104" font-size="18" fill="#566176">主链路保持连续；能力与数据建设围绕对应步骤展开</text>
+  <text x="1330" y="74" font-size="14" fill="#566176">主链路</text><rect x="1302" y="60" width="16" height="16" rx="3" fill="#EEF4FF"/>
+  <text x="1450" y="74" font-size="14" fill="#566176">工具能力</text><rect x="1422" y="60" width="16" height="16" rx="3" fill="#F3EEFF"/>
+  <text x="1574" y="74" font-size="14" fill="#566176">数据基建</text><rect x="1546" y="60" width="16" height="16" rx="3" fill="#ECF8F1"/>
+  <g>
+    <rect data-node="s1" data-box="s1" x="64" y="430" width="170" height="118" rx="12" fill="#EEF4FF" stroke="#4E78D6"/>
+    <text data-for="s1" x="84" y="461" font-size="14" fill="#566176">01 · 入口</text><text data-for="s1" x="84" y="493" font-size="20" font-weight="700" fill="#172033">需求接入</text><text data-for="s1" x="84" y="523" font-size="15" fill="#566176">任务分发</text>
+    <rect data-node="s2" data-box="s2" x="264" y="430" width="170" height="118" rx="12" fill="#EEF4FF" stroke="#4E78D6"/>
+    <text data-for="s2" x="284" y="461" font-size="14" fill="#566176">02 · 标准</text><text data-for="s2" x="284" y="493" font-size="20" font-weight="700" fill="#172033">规则定义</text><text data-for="s2" x="284" y="523" font-size="15" fill="#566176">结构与口径</text>
+    <rect data-node="s3" data-box="s3" x="464" y="430" width="190" height="118" rx="12" fill="#EEF4FF" stroke="#4E78D6"/>
+    <text data-for="s3" x="484" y="461" font-size="14" fill="#566176">03 · 信息</text><text data-for="s3" x="484" y="493" font-size="20" font-weight="700" fill="#172033">字段固化</text><text data-for="s3" x="484" y="523" font-size="15" fill="#566176">特征与上下文</text>
+    <rect data-node="s4" data-box="s4" x="684" y="430" width="170" height="118" rx="12" fill="#EEF4FF" stroke="#4E78D6"/>
+    <text data-for="s4" x="704" y="461" font-size="14" fill="#566176">04 · 执行</text><text data-for="s4" x="704" y="493" font-size="20" font-weight="700" fill="#172033">业务处理</text><text data-for="s4" x="704" y="523" font-size="15" fill="#566176">人工与自动化</text>
+    <rect data-node="s5" data-box="s5" x="884" y="430" width="170" height="118" rx="12" fill="#EEF4FF" stroke="#4E78D6"/>
+    <text data-for="s5" x="904" y="461" font-size="14" fill="#566176">05 · 验收</text><text data-for="s5" x="904" y="493" font-size="20" font-weight="700" fill="#172033">质量校验</text><text data-for="s5" x="904" y="523" font-size="15" fill="#566176">规则与质检</text>
+    <rect data-node="s6" data-box="s6" x="1084" y="430" width="170" height="118" rx="12" fill="#EEF4FF" stroke="#4E78D6"/>
+    <text data-for="s6" x="1104" y="461" font-size="14" fill="#566176">06 · 交付</text><text data-for="s6" x="1104" y="493" font-size="20" font-weight="700" fill="#172033">结果封版</text><text data-for="s6" x="1104" y="523" font-size="15" fill="#566176">固化与出库</text>
+    <rect data-node="s7" data-box="s7" x="1284" y="430" width="170" height="118" rx="12" fill="#EEF4FF" stroke="#4E78D6"/>
+    <text data-for="s7" x="1304" y="461" font-size="14" fill="#566176">07 · 下游</text><text data-for="s7" x="1304" y="493" font-size="20" font-weight="700" fill="#172033">消费取数</text><text data-for="s7" x="1304" y="523" font-size="15" fill="#566176">指标与决策</text>
+  </g>
+  <polyline data-connector="main1" data-from="s1" data-to="s2" points="234,489 264,489" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="main2" data-from="s2" data-to="s3" points="434,489 464,489" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="main3" data-from="s3" data-to="s4" points="654,489 684,489" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="main4" data-from="s4" data-to="s5" points="854,489 884,489" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="main5" data-from="s5" data-to="s6" points="1054,489 1084,489" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="main6" data-from="s6" data-to="s7" points="1254,489 1284,489" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <rect data-node="u1" data-box="u1" x="386" y="190" width="300" height="150" rx="14" fill="#F3EEFF" stroke="#8B67D6"/>
+  <text data-for="u1" x="410" y="225" font-size="14" fill="#8B67D6">工具优化 · ETA</text><text data-for="u1" x="410" y="260" font-size="21" font-weight="700" fill="#172033">自动解析与字段写入</text><text data-for="u1" x="410" y="295" font-size="16" fill="#566176">解决重复录入与展示不一致</text>
+  <polyline data-connector="u1c" data-from="u1" data-to="s3" points="536,340 536,390 559,390 559,430" fill="none" stroke="#8B67D6" stroke-width="2" stroke-dasharray="7 7"/>
+  <rect data-node="d1" data-box="d1" x="750" y="650" width="420" height="160" rx="14" fill="#ECF8F1" stroke="#4FA572"/>
+  <text data-for="d1" x="774" y="685" font-size="14" fill="#4FA572">数据基建 · done</text><text data-for="d1" x="774" y="720" font-size="21" font-weight="700" fill="#172033">统一结果结构与异常字段</text><text data-for="d1" x="774" y="755" font-size="16" fill="#566176">覆盖质量校验、交付和下游消费</text>
+  <polyline data-connector="d1c" data-from="d1" data-to="s5" points="960,650 960,600 969,600 969,548" fill="none" stroke="#4FA572" stroke-width="2" stroke-dasharray="7 7"/>
+</svg>

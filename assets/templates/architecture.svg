@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1100">
+  <rect width="1680" height="1100" fill="#FFFFFF"/>
+  <text x="840" y="72" text-anchor="middle" font-size="36" font-weight="700" fill="#172033">系统整体架构</text>
+  <text x="840" y="106" text-anchor="middle" font-size="16" fill="#7C8798">接入 → 服务 → 数据 → 基础设施</text>
+
+  <rect x="48" y="140" width="150" height="180" rx="14" fill="#F5F9FF" stroke="#7FA8E8" stroke-width="1.5"/>
+  <circle cx="123" cy="182" r="16" fill="#3B7BE0"/><text x="123" y="188" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">1</text>
+  <text x="123" y="232" text-anchor="middle" font-size="20" font-weight="700" fill="#1B2A44">接入层</text>
+  <text x="123" y="256" text-anchor="middle" font-size="14" fill="#5B7699">Entry</text>
+  <rect x="214" y="140" width="1418" height="180" rx="14" fill="#F5F9FF" stroke="#A8C4EE"/>
+  <rect data-node="e1" data-box="e1" x="250" y="175" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#7FA8E8"/>
+  <rect x="251" y="191" width="4" height="78" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(276,209) scale(0.625)" fill="none"><rect x="19" y="32" width="10" height="9" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="5" y="8" width="38" height="24" rx="2" fill="none" stroke="#3B7BE0" stroke-width="3"/><path d="M22 27H26" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 41L34 41" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="e1" x="318" y="244" font-size="19" font-weight="700" fill="#172033">Web 浏览器</text>
+  <text data-for="e1" x="318" y="268" font-size="14" fill="#7C8798">PC / H5</text>
+  <rect data-node="e2" data-box="e2" x="706" y="175" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#7FA8E8"/>
+  <rect x="707" y="191" width="4" height="78" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(732,209) scale(0.625)" fill="none"><rect x="11" y="4" width="26" height="40" rx="3" fill="none" stroke="#3B7BE0" stroke-width="3"/><path d="M22 10L26 10" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 38H28" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="e2" x="774" y="244" font-size="19" font-weight="700" fill="#172033">移动端 App</text>
+  <text data-for="e2" x="774" y="268" font-size="14" fill="#7C8798">iOS / Android</text>
+  <rect data-node="e3" data-box="e3" x="1162" y="175" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#7FA8E8"/>
+  <rect x="1163" y="191" width="4" height="78" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(1188,209) scale(0.625)" fill="none"><path d="M25 40H7C5.34315 40 4 38.6569 4 37V11C4 9.34315 5.34315 8 7 8H41C42.6569 8 44 9.34315 44 11V24.9412" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 11C4 9.34315 5.34315 8 7 8H41C42.6569 8 44 9.34315 44 11V20H4V11Z" fill="none" stroke="#3B7BE0" stroke-width="3"/><path d="M32 35H44" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 29V41" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle r="2" transform="matrix(-1.31134e-07 -1 -1 1.31134e-07 10 14)" fill="#3B7BE0"/><circle r="2" transform="matrix(-1.31134e-07 -1 -1 1.31134e-07 16 14)" fill="#3B7BE0"/></g>
+  <text data-for="e3" x="1230" y="244" font-size="19" font-weight="700" fill="#172033">第三方系统</text>
+  <text data-for="e3" x="1230" y="268" font-size="14" fill="#7C8798">OpenAPI 对接</text>
+
+  <rect x="48" y="356" width="150" height="220" rx="14" fill="#F0FAF3" stroke="#6FB584" stroke-width="1.5"/>
+  <circle cx="123" cy="398" r="16" fill="#4E9B62"/><text x="123" y="404" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">2</text>
+  <text x="123" y="448" text-anchor="middle" font-size="20" font-weight="700" fill="#1F3A28">服务层</text>
+  <text x="123" y="472" text-anchor="middle" font-size="14" fill="#4E7A5C">Service</text>
+  <rect x="214" y="356" width="1418" height="220" rx="14" fill="#F0FAF3" stroke="#A8D4B5"/>
+  <rect data-node="s1" data-box="s1" x="250" y="391" width="300" height="110" rx="10" fill="#FFFFFF" stroke="#6FB584"/>
+  <rect x="251" y="407" width="4" height="78" rx="2" fill="#4E9B62"/>
+  <g transform="translate(276,425) scale(0.625)" fill="none"><path d="M24 16H29V4L44 19L29 34V24H18V13L4 28L18 44V32H23" stroke="#4E9B62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="s1" x="318" y="460" font-size="19" font-weight="700" fill="#172033">网关 Gateway</text>
+  <text data-for="s1" x="318" y="484" font-size="14" fill="#7C8798">鉴权 / 限流 / 路由</text>
+  <rect data-node="s2" data-box="s2" x="586" y="391" width="300" height="110" rx="10" fill="#FFFFFF" stroke="#6FB584"/>
+  <rect x="587" y="407" width="4" height="78" rx="2" fill="#4E9B62"/>
+  <g transform="translate(612,425) scale(0.625)" fill="none"><path d="M24 20C27.866 20 31 16.866 31 13C31 9.13401 27.866 6 24 6C20.134 6 17 9.13401 17 13C17 16.866 20.134 20 24 20Z" fill="none" stroke="#4E9B62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 40.8V42H42V40.8C42 36.3196 42 34.0794 41.1281 32.3681C40.3611 30.8628 39.1372 29.6389 37.6319 28.8719C35.9206 28 33.6804 28 29.2 28H18.8C14.3196 28 12.0794 28 10.3681 28.8719C8.86278 29.6389 7.63893 30.8628 6.87195 32.3681C6 34.0794 6 36.3196 6 40.8Z" fill="none" stroke="#4E9B62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="s2" x="654" y="460" font-size="19" font-weight="700" fill="#172033">用户服务</text>
+  <text data-for="s2" x="654" y="484" font-size="14" fill="#7C8798">注册 / 会话</text>
+  <rect data-node="s3" data-box="s3" x="922" y="391" width="300" height="110" rx="10" fill="#FFFFFF" stroke="#3B7BE0" stroke-width="3"/>
+  <rect x="923" y="407" width="4" height="78" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(948,425) scale(0.625)" fill="none"><path d="M40.0391 22V42H8.03906V22" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.84231 13.7766C4.31276 17.7377 7.26307 22 11.5092 22C14.8229 22 17.5276 19.3137 17.5276 16C17.5276 19.3137 20.2139 22 23.5276 22H24.546C27.8597 22 30.546 19.3137 30.546 16C30.546 19.3137 33.2518 22 36.5655 22C40.8139 22 43.767 17.7352 42.2362 13.7723L39.2337 6H8.84523L5.84231 13.7766Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linejoin="round"/></g>
+  <text data-for="s3" x="990" y="460" font-size="19" font-weight="700" fill="#172033">核心业务服务</text>
+  <text data-for="s3" x="990" y="484" font-size="14" fill="#7C8798">领域逻辑与编排</text>
+  <rect data-node="s4" data-box="s4" x="1258" y="391" width="300" height="110" rx="10" fill="#FFFFFF" stroke="#6FB584"/>
+  <rect x="1259" y="407" width="4" height="78" rx="2" fill="#4E9B62"/>
+  <g transform="translate(1284,425) scale(0.625)" fill="none"><path d="M8 4H40" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 44H40" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 4V16L21 26" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 44V29.5L27 21" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 44V30L18.5 23.5" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M36 4V16L29.5 23.5" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 33H19" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M29.1465 32.6465L29.8536 33.3536" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 38H25" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="s4" x="1326" y="460" font-size="19" font-weight="700" fill="#172033">任务调度</text>
+  <text data-for="s4" x="1326" y="484" font-size="14" fill="#7C8798">异步 / 定时</text>
+
+  <rect x="48" y="612" width="150" height="180" rx="14" fill="#FDF9EE" stroke="#D4A93C" stroke-width="1.5"/>
+  <circle cx="123" cy="654" r="16" fill="#C29545"/><text x="123" y="660" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">3</text>
+  <text x="123" y="704" text-anchor="middle" font-size="20" font-weight="700" fill="#4A3A1B">数据层</text>
+  <text x="123" y="728" text-anchor="middle" font-size="14" fill="#8A744A">Data</text>
+  <rect x="214" y="612" width="1418" height="180" rx="14" fill="#FDF9EE" stroke="#E3CE9A"/>
+  <rect data-node="d1" data-box="d1" x="250" y="647" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#D4A93C"/>
+  <rect x="251" y="663" width="4" height="78" rx="2" fill="#C29545"/>
+  <g transform="translate(276,681) scale(0.625)" fill="none"><path d="M41 4H7C5.34315 4 4 5.34315 4 7V41C4 42.6569 5.34315 44 7 44H41C42.6569 44 44 42.6569 44 41V7C44 5.34315 42.6569 4 41 4Z" fill="none" stroke="#C29545" stroke-width="3" stroke-linejoin="round"/><path d="M34 4V22H15V4H34Z" fill="none" stroke="#C29545" stroke-width="3" stroke-linejoin="round"/><path d="M29 11V15" stroke="#C29545" stroke-width="3" stroke-linecap="round"/><path d="M11.9968 4H36.9984" stroke="#C29545" stroke-width="3" stroke-linecap="round"/></g>
+  <text data-for="d1" x="318" y="716" font-size="19" font-weight="700" fill="#172033">关系数据库</text>
+  <text data-for="d1" x="318" y="740" font-size="14" fill="#7C8798">业务主数据</text>
+  <rect data-node="d2" data-box="d2" x="706" y="647" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#D4A93C"/>
+  <rect x="707" y="663" width="4" height="78" rx="2" fill="#C29545"/>
+  <g transform="translate(732,681) scale(0.625)" fill="none"><path d="M19 4H37L26 18H41L17 44L22 25H8L19 4Z" fill="none" stroke="#C29545" stroke-width="3" stroke-linejoin="round"/></g>
+  <text data-for="d2" x="774" y="716" font-size="19" font-weight="700" fill="#172033">缓存</text>
+  <text data-for="d2" x="774" y="740" font-size="14" fill="#7C8798">热点数据 / 会话</text>
+  <rect data-node="d3" data-box="d3" x="1162" y="647" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#D4A93C"/>
+  <rect x="1163" y="663" width="4" height="78" rx="2" fill="#C29545"/>
+  <g transform="translate(1188,681) scale(0.625)" fill="none"><path d="M7 6C7 4.89543 7.89543 4 9 4H39C40.1046 4 41 4.89543 41 6V42C41 43.1046 40.1046 44 39 44H9C7.89543 44 7 43.1046 7 42V6Z" fill="none" stroke="#C29545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 29H20" stroke="#C29545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 35H26" stroke="#C29545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 5C8 5 11.7647 18 24 18C36.2353 18 40 5 40 5" stroke="#C29545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="18" r="4" fill="none" stroke="#C29545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 4H9C7.89543 4 7 4.89543 7 6V12" stroke="#C29545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M33 4H39C40.1046 4 41 4.89543 41 6V12" stroke="#C29545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="d3" x="1230" y="716" font-size="19" font-weight="700" fill="#172033">对象存储</text>
+  <text data-for="d3" x="1230" y="740" font-size="14" fill="#7C8798">文件 / 媒体资源</text>
+
+  <rect x="48" y="828" width="150" height="180" rx="14" fill="#F6F3FC" stroke="#A78BDA" stroke-width="1.5"/>
+  <circle cx="123" cy="870" r="16" fill="#8B67D6"/><text x="123" y="876" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">4</text>
+  <text x="123" y="920" text-anchor="middle" font-size="20" font-weight="700" fill="#33265C">基础设施</text>
+  <text x="123" y="944" text-anchor="middle" font-size="14" fill="#6B57A0">Infra</text>
+  <rect x="214" y="828" width="1418" height="180" rx="14" fill="#F6F3FC" stroke="#C9B8EE"/>
+  <rect data-node="i1" data-box="i1" x="250" y="863" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#A78BDA"/>
+  <rect x="251" y="879" width="4" height="78" rx="2" fill="#8B67D6"/>
+  <g transform="translate(276,897) scale(0.625)" fill="none"><rect x="6" y="12" width="36" height="30" rx="2" fill="none" stroke="#8B67D6" stroke-width="3" stroke-linejoin="round"/><path d="M17.9497 24.0083L29.9497 24.0083" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 13L13 5H35L42 13" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="i1" x="318" y="932" font-size="19" font-weight="700" fill="#172033">容器与编排</text>
+  <text data-for="i1" x="318" y="956" font-size="14" fill="#7C8798">K8s 集群</text>
+  <rect data-node="i2" data-box="i2" x="706" y="863" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#A78BDA"/>
+  <rect x="707" y="879" width="4" height="78" rx="2" fill="#8B67D6"/>
+  <g transform="translate(732,897) scale(0.625)" fill="none"><path d="M4 11.9143L24 19L44 11.9143L24 5L4 11.9143Z" fill="none" stroke="#8B67D6" stroke-width="3" stroke-linejoin="round"/><path d="M4 20L24 27L44 20" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 28L24 35L44 28" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 36L24 43L44 36" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="i2" x="774" y="932" font-size="19" font-weight="700" fill="#172033">消息队列</text>
+  <text data-for="i2" x="774" y="956" font-size="14" fill="#7C8798">事件驱动 / 削峰</text>
+  <rect data-node="i3" data-box="i3" x="1162" y="863" width="420" height="110" rx="10" fill="#FFFFFF" stroke="#A78BDA"/>
+  <rect x="1163" y="879" width="4" height="78" rx="2" fill="#8B67D6"/>
+  <g transform="translate(1188,897) scale(0.625)" fill="none"><path d="M14 25C14 19.4772 18.4772 15 24 15C29.5228 15 34 19.4772 34 25V41H14V25Z" fill="none" stroke="#8B67D6" stroke-width="3" stroke-linejoin="round"/><path d="M24 5V8" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M35.8918 9.32823L33.9634 11.6264" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M42.2187 20.2873L39.2642 20.8083" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.78116 20.2874L8.73558 20.8083" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.1086 9.32802L14.037 11.6262" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 41H43" stroke="#8B67D6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="i3" x="1230" y="932" font-size="19" font-weight="700" fill="#172033">监控告警</text>
+  <text data-for="i3" x="1230" y="956" font-size="14" fill="#7C8798">日志 / 指标 / 追踪</text>
+
+  <polyline data-connector="m1" data-from="e1" data-to="s1" points="407,285 407,377" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="407,391 400,377 414,377" fill="#3B7BE0"/>
+  <polyline data-connector="m2" data-from="s3" data-to="d2" points="1072,501 1072,633" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="1072,647 1065,633 1079,633" fill="#3B7BE0"/>
+  <polyline data-connector="m3" data-from="s4" data-to="i3" points="1558,446 1656,446 1656,918 1596,918" fill="none" stroke="#7C8798" stroke-width="1.5" stroke-dasharray="7 7"/>
+  <polygon points="1582,918 1596,911 1596,925" fill="#7C8798"/>
+</svg>

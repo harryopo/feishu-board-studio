@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1160">
+  <rect width="1680" height="1160" fill="#EEF4FF" stroke="#4E78D6" stroke-width="3"/>
+  <rect x="44" y="40" width="1592" height="1080" rx="24" fill="#FFFFFF"/>
+  <text x="500" y="100" font-size="38" font-weight="700" fill="#172033">数据资产运营闭环</text>
+  <text x="475" y="138" font-size="18" fill="#566176">统一入口 → 规范加工 → 数据资产 → 白盒追踪 → 稳定运营</text>
+  <text x="92" y="1000" font-size="22" font-weight="700" fill="#D56A63">① 统一入口</text>
+  <rect data-node="l1" data-box="l1" x="260" y="900" width="1180" height="150" rx="16" fill="#FFF0EF" stroke="#D56A63"/>
+  <text data-for="l1" x="288" y="938" font-size="14" fill="#D56A63">INPUT</text><text data-for="l1" x="288" y="974" font-size="22" font-weight="700" fill="#172033">内部发现与业务专项统一接入</text><text data-for="l1" x="288" y="1010" font-size="16" fill="#566176">统一字段：目标、证据、样本、Owner、期望时效</text>
+  <text x="92" y="810" font-size="22" font-weight="700" fill="#4FA572">② 规范加工</text>
+  <rect data-node="l2" data-box="l2" x="260" y="700" width="1180" height="150" rx="16" fill="#ECF8F1" stroke="#4FA572"/>
+  <text data-for="l2" x="288" y="738" font-size="14" fill="#4FA572">PROCESS</text><text data-for="l2" x="288" y="774" font-size="22" font-weight="700" fill="#172033">研判、命名、扩量与标注</text><text data-for="l2" x="288" y="810" font-size="16" fill="#566176">建立可复用 Pattern，并按优先级分流训练集与测试集</text>
+  <text x="92" y="610" font-size="22" font-weight="700" fill="#8B67D6">③ 数据资产</text>
+  <rect data-node="l3" data-box="l3" x="260" y="500" width="1180" height="150" rx="16" fill="#F3EEFF" stroke="#8B67D6" stroke-width="3"/>
+  <text data-for="l3" x="288" y="538" font-size="14" fill="#8B67D6">ASSET · 核心</text><text data-for="l3" x="288" y="574" font-size="22" font-weight="700" fill="#172033">Pattern 总表、训练集、有偏测试集与 Edge Case 池</text><text data-for="l3" x="288" y="610" font-size="16" fill="#566176">通过统一 ID 关联来源、版本、批次、Owner 和验收结果</text>
+  <text x="92" y="410" font-size="22" font-weight="700" fill="#D4A93C">④ 白盒追踪</text>
+  <rect data-node="l4" data-box="l4" x="260" y="300" width="1180" height="150" rx="16" fill="#FFF6DC" stroke="#D4A93C"/>
+  <text data-for="l4" x="288" y="338" font-size="14" fill="#D4A93C">TRACE</text><text data-for="l4" x="288" y="374" font-size="22" font-weight="700" fill="#172033">责任人、训练批次、版本承接与验收监控</text><text data-for="l4" x="288" y="410" font-size="16" fill="#566176">把输入、模型和上线结果串成可追溯记录</text>
+  <text x="92" y="210" font-size="22" font-weight="700" fill="#4E78D6">⑤ 稳定运营</text>
+  <rect data-node="l5" data-box="l5" x="260" y="170" width="1180" height="100" rx="16" fill="#EEF4FF" stroke="#4E78D6"/>
+  <text data-for="l5" x="288" y="208" font-size="22" font-weight="700" fill="#172033">稳定输入 · 上线验收 · 结果回写 · 跨版本监控</text>
+  <text data-for="l5" x="288" y="244" font-size="16" fill="#566176">效果衰减或验收未达标时，重新打开 Pattern 回到加工环节</text>
+  <polyline data-connector="up1" data-from="l1" data-to="l2" points="850,900 850,850" fill="none" stroke="#7C8798" stroke-width="2.5"/>
+  <polyline data-connector="up2" data-from="l2" data-to="l3" points="850,700 850,650" fill="none" stroke="#7C8798" stroke-width="2.5"/>
+  <polyline data-connector="up3" data-from="l3" data-to="l4" points="850,500 850,450" fill="none" stroke="#7C8798" stroke-width="2.5"/>
+  <polyline data-connector="up4" data-from="l4" data-to="l5" points="850,300 850,270" fill="none" stroke="#7C8798" stroke-width="2.5"/>
+  <polyline data-connector="loop" data-from="l5" data-to="l2" points="1440,220 1520,220 1520,775 1440,775" fill="none" stroke="#D56A63" stroke-width="2.5" stroke-dasharray="8 8"/>
+  <text x="1460" y="485" font-size="15" fill="#D56A63" transform="rotate(90 1460 485)">效果衰减 / 验收未达标 → 重新加工</text>
+</svg>

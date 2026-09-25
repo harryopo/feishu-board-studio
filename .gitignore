@@ -1,0 +1,6 @@
+# 内部开发记忆（含迭代笔记/踩坑日志），不公开
+.dev-memory.md
+
+# 依赖/构建产物
+node_modules/
+*.log

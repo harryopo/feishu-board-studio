@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 1000">
+  <rect width="1680" height="1000" fill="#F8FAFC"/>
+  <text x="64" y="66" font-size="38" font-weight="700" fill="#172033">跨团队协作流程 · 泳道图</text>
+  <text x="64" y="104" font-size="18" fill="#566176">每次交接明确责任方、动作与交付物</text>
+  <rect x="64" y="150" width="1552" height="220" rx="16" fill="#EEF4FF" stroke="#A9B3C2"/>
+  <rect x="64" y="390" width="1552" height="220" rx="16" fill="#F3EEFF" stroke="#A9B3C2"/>
+  <rect x="64" y="630" width="1552" height="220" rx="16" fill="#ECF8F1" stroke="#A9B3C2"/>
+  <text x="88" y="190" font-size="22" font-weight="700" fill="#172033">业务方</text>
+  <text x="88" y="430" font-size="22" font-weight="700" fill="#172033">治理 / 产品</text>
+  <text x="88" y="670" font-size="22" font-weight="700" fill="#172033">承接团队</text>
+  <rect data-node="b1" data-box="b1" x="260" y="205" width="260" height="120" rx="12" fill="#FFFFFF" stroke="#4E78D6"/>
+  <text data-for="b1" x="284" y="240" font-size="14" fill="#566176">阶段 01</text><text data-for="b1" x="284" y="274" font-size="21" font-weight="700" fill="#172033">问题报送</text><text data-for="b1" x="284" y="304" font-size="15" fill="#566176">背景、影响和证据</text>
+  <rect data-node="p1" data-box="p1" x="560" y="445" width="280" height="120" rx="12" fill="#FFFFFF" stroke="#8B67D6"/>
+  <text data-for="p1" x="584" y="480" font-size="14" fill="#566176">阶段 02</text><text data-for="p1" x="584" y="514" font-size="21" font-weight="700" fill="#172033">问题评估与分流</text><text data-for="p1" x="584" y="544" font-size="15" fill="#566176">优先级、类型和Owner</text>
+  <rect data-node="t1" data-box="t1" x="880" y="685" width="280" height="120" rx="12" fill="#FFFFFF" stroke="#4FA572"/>
+  <text data-for="t1" x="904" y="720" font-size="14" fill="#566176">阶段 03</text><text data-for="t1" x="904" y="754" font-size="21" font-weight="700" fill="#172033">模块解决与交付</text><text data-for="t1" x="904" y="784" font-size="15" fill="#566176">方案、产物和验收</text>
+  <rect data-node="b2" data-box="b2" x="1200" y="205" width="280" height="120" rx="12" fill="#FFFFFF" stroke="#4E78D6"/>
+  <text data-for="b2" x="1224" y="240" font-size="14" fill="#566176">阶段 04</text><text data-for="b2" x="1224" y="274" font-size="21" font-weight="700" fill="#172033">效果确认</text><text data-for="b2" x="1224" y="304" font-size="15" fill="#566176">上线验证与闭环</text>
+  <polyline data-connector="c1" data-from="b1" data-to="p1" points="520,265 540,265 540,505 560,505" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="c2" data-from="p1" data-to="t1" points="840,505 860,505 860,745 880,745" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="c3" data-from="t1" data-to="b2" points="1160,745 1180,745 1180,265 1200,265" fill="none" stroke="#4E78D6" stroke-width="3"/>
+  <polyline data-connector="feedback" data-from="b2" data-to="p1" points="1340,325 1340,880 700,880 700,565" fill="none" stroke="#4FA572" stroke-width="2" stroke-dasharray="8 8"/>
+  <text x="1020" y="910" font-size="15" fill="#4FA572">未达预期 → 回到评估环节重新分流</text>
+  <rect x="64" y="890" width="800" height="62" rx="12" fill="#FFFFFF" stroke="#D6DCE5"/>
+  <text x="90" y="928" font-size="15" fill="#566176">交接原则：节点标题写动作；节点底部写交付物或验收，不只写“同步”。</text>
+</svg>

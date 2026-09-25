@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1360">
+  <rect width="1000" height="1360" fill="#FFFFFF"/>
+  <text x="480" y="60" text-anchor="middle" font-size="36" font-weight="700" fill="#172033">ReAct Agent 流程图</text>
+  <text x="480" y="94" text-anchor="middle" font-size="16" fill="#7C8798">思考 → 行动 → 观察 循环推进，判断完成即输出最终答案</text>
+
+  <!-- 循环分区容器（无 data 属性） -->
+  <rect x="290" y="390" width="450" height="666" rx="12" fill="#F5F8FC" stroke="#D8E2F0" stroke-width="1.5"/>
+  <text x="310" y="416" font-size="16" font-weight="700" fill="#5B6B84">ReAct 循环</text>
+
+  <!-- n1 开始 -->
+  <rect data-node="f1" data-box="f1" x="350" y="150" width="260" height="64" rx="32" fill="#EAF2FC" stroke="#3B7BE0" stroke-width="2"/>
+  <g transform="translate(415,168) scale(0.583)" fill="none"><circle cx="24" cy="12" r="8" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 44C42 34.0589 33.9411 26 24 26C14.0589 26 6 34.0589 6 44" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="f1" x="500" y="188" text-anchor="middle" font-size="17" font-weight="700" fill="#172033">用户提问</text>
+
+  <!-- n2 解析输入 -->
+  <rect data-node="f2" data-box="f2" x="320" y="278" width="320" height="88" rx="10" fill="#FFFFFF" stroke="#4E78D6" stroke-width="2"/>
+  <rect x="321" y="294" width="4" height="56" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(344,306) scale(0.667)" fill="none"><path d="M32 6H22V42H32V6Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linejoin="round"/><path d="M42 6H32V42H42V6Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linejoin="round"/><path d="M10 6L18 7L14.5 42L6 41L10 6Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linejoin="round"/><path d="M37 18V15" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 18V15" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="f2" x="392" y="316" font-size="17" font-weight="700" fill="#172033">1 · 解析输入</text>
+  <text data-for="f2" x="392" y="342" font-size="14" fill="#7C8798">拆解问题 · 构建上下文</text>
+
+  <!-- n3 思考 -->
+  <rect data-node="f3" data-box="f3" x="320" y="430" width="320" height="88" rx="10" fill="#FFFFFF" stroke="#4E78D6" stroke-width="2"/>
+  <rect x="321" y="446" width="4" height="56" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(344,458) scale(0.667)" fill="none"><path d="M19.036 44.0002C18.0561 40.8046 16.5778 38.4223 14.6011 36.8533C11.636 34.4998 6.92483 35.9625 5.18458 33.535C3.44433 31.1074 6.40382 26.6432 7.44234 24.0091C8.48086 21.3751 3.46179 20.4437 4.04776 19.6959C4.43842 19.1974 6.97471 17.7588 11.6567 15.3802C12.987 7.79356 17.9008 4.00024 26.3982 4.00024C39.1441 4.00024 44 14.8062 44 21.6791C44 28.5521 38.1201 35.9564 29.7441 37.5529C28.9951 38.6437 30.0754 40.7928 32.9848 44.0002" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path fill-rule="evenodd" clip-rule="evenodd" d="M19.4997 14.5001C18.8464 17.0344 19.0408 18.8139 20.0829 19.8386C21.125 20.8634 22.9011 21.5335 25.4112 21.849C24.8417 25.1177 25.5361 26.6512 27.4942 26.4494C29.4524 26.2476 30.6289 25.434 31.0239 24.0084C34.0842 24.8685 35.7428 24.1487 35.9997 21.849C36.3852 18.3994 34.525 15.6476 33.7624 15.6476C32.9997 15.6476 31.0239 15.5548 31.0239 14.5001C31.0239 13.4453 28.7159 12.8494 26.6329 12.8494C24.5499 12.8494 25.8035 11.4453 22.9432 12.0001C21.0363 12.3699 19.8885 13.2032 19.4997 14.5001Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linejoin="round"/><path d="M30.5002 25.5002C29.4833 26.1313 28.0878 27.1805 27.5002 28.0002C26.0313 30.0497 24.8398 31.2976 24.5791 32.6083" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round"/></g>
+  <text data-for="f3" x="392" y="468" font-size="17" font-weight="700" fill="#172033">2 · 思考 Reason</text>
+  <text data-for="f3" x="392" y="494" font-size="14" fill="#7C8798">推理决定下一步行动</text>
+
+  <!-- n4 行动 -->
+  <rect data-node="f4" data-box="f4" x="320" y="582" width="320" height="88" rx="10" fill="#FFFFFF" stroke="#4E78D6" stroke-width="2"/>
+  <rect x="321" y="598" width="4" height="56" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(344,610) scale(0.667)" fill="none"><path d="M44 16C44 22.6274 38.6274 28 32 28C29.9733 28 28.0639 27.4975 26.3896 26.6104L9 44L4 39L21.3896 21.6104C20.5025 19.9361 20 18.0267 20 16C20 9.37258 25.3726 4 32 4C34.0267 4 35.9361 4.50245 37.6104 5.38959L30 13L35 18L42.6104 10.3896C43.4975 12.0639 44 13.9733 44 16Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="f4" x="392" y="620" font-size="17" font-weight="700" fill="#172033">3 · 行动 Act</text>
+  <text data-for="f4" x="392" y="646" font-size="14" fill="#7C8798">调用工具 · 检索 · 执行</text>
+
+  <!-- n5 观察 -->
+  <rect data-node="f5" data-box="f5" x="320" y="734" width="320" height="88" rx="10" fill="#FFFFFF" stroke="#4E78D6" stroke-width="2"/>
+  <rect x="321" y="750" width="4" height="56" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(344,762) scale(0.667)" fill="none"><path d="M24 40C33.9411 40 42 30 42 30C42 30 33.9411 20 24 20C14.0589 20 6 30 6 30C6 30 14.0589 40 24 40Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linejoin="round"/><path d="M24 34C26.2091 34 28 32.2091 28 30C28 27.7909 26.2091 26 24 26C21.7909 26 20 27.7909 20 30C20 32.2091 21.7909 34 24 34Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linejoin="round"/><path d="M28.0001 6C21 6 10.0001 9.5 7.00005 12C4.00005 14.5 5.99999 19 8.00005 18C10.0001 17 23.2001 12.2 28.0001 11C32.8001 9.8 39.6667 11.8333 42 13C39.6667 11 35.0001 6 28.0001 6Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linejoin="round"/></g>
+  <text data-for="f5" x="392" y="772" font-size="17" font-weight="700" fill="#172033">4 · 观察 Observe</text>
+  <text data-for="f5" x="392" y="798" font-size="14" fill="#7C8798">收集结果写入上下文</text>
+
+  <!-- n6 判断菱形 -->
+  <polygon data-node="f6" data-box="f6" points="480,886 600,956 480,1026 360,956" fill="#FDF6E7" stroke="#C9953C" stroke-width="2.5" stroke-linejoin="round"/>
+  <g transform="translate(469,906) scale(0.458)" fill="none"><path d="M24 44C29.5228 44 34.5228 41.7614 38.1421 38.1421C41.7614 34.5228 44 29.5228 44 24C44 18.4772 41.7614 13.4772 38.1421 9.85786C34.5228 6.23858 29.5228 4 24 4C18.4772 4 13.4772 6.23858 9.85786 9.85786C6.23858 13.4772 4 18.4772 4 24C4 29.5228 6.23858 34.5228 9.85786 38.1421C13.4772 41.7614 18.4772 44 24 44Z" fill="none" stroke="#C9953C" stroke-width="3" stroke-linejoin="round"/><path d="M24 28.6248V24.6248C27.3137 24.6248 30 21.9385 30 18.6248C30 15.3111 27.3137 12.6248 24 12.6248C20.6863 12.6248 18 15.3111 18 18.6248" stroke="#C9953C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path fill-rule="evenodd" clip-rule="evenodd" d="M24 37.6248C25.3807 37.6248 26.5 36.5055 26.5 35.1248C26.5 33.7441 25.3807 32.6248 24 32.6248C22.6193 32.6248 21.5 33.7441 21.5 35.1248C21.5 36.5055 22.6193 37.6248 24 37.6248Z" fill="#C9953C"/></g>
+  <text data-for="f6" x="480" y="970" text-anchor="middle" font-size="16" font-weight="700" fill="#172033">任务完成？</text>
+
+  <!-- n7 生成答案 -->
+  <rect data-node="f7" data-box="f7" x="320" y="1090" width="320" height="88" rx="10" fill="#FFFFFF" stroke="#4E78D6" stroke-width="2"/>
+  <rect x="321" y="1106" width="4" height="56" rx="2" fill="#3B7BE0"/>
+  <g transform="translate(344,1118) scale(0.667)" fill="none"><path d="M44.0001 24C44.0001 35.0457 35.0458 44 24.0001 44C18.0266 44 4.00006 44 4.00006 44C4.00006 44 4.00006 29.0722 4.00006 24C4.00006 12.9543 12.9544 4 24.0001 4C35.0458 4 44.0001 12.9543 44.0001 24Z" fill="none" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 18L32 18" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 26H32" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 34H24" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="f7" x="392" y="1128" font-size="17" font-weight="700" fill="#172033">5 · 生成答案</text>
+  <text data-for="f7" x="392" y="1154" font-size="14" fill="#7C8798">汇总观察 · 组织回复</text>
+
+  <!-- n8 结束 -->
+  <rect data-node="f8" data-box="f8" x="350" y="1242" width="260" height="64" rx="32" fill="#EAF2FC" stroke="#3B7BE0" stroke-width="2"/>
+  <g transform="translate(415,1260) scale(0.583)" fill="none"><path d="M43 11L16.875 37L5 25.1818" stroke="#3B7BE0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <text data-for="f8" x="500" y="1280" text-anchor="middle" font-size="17" font-weight="700" fill="#172033">回复用户</text>
+
+  <!-- 主流程连线 -->
+  <polyline data-connector="e1" data-from="f1" data-to="f2" points="480,214 480,266" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="480,278 474,266 486,266" fill="#3B7BE0"/>
+  <polyline data-connector="e2" data-from="f2" data-to="f3" points="480,366 480,418" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="480,430 474,418 486,418" fill="#3B7BE0"/>
+  <polyline data-connector="e3" data-from="f3" data-to="f4" points="480,518 480,570" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="480,582 474,570 486,570" fill="#3B7BE0"/>
+  <polyline data-connector="e4" data-from="f4" data-to="f5" points="480,670 480,722" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="480,734 474,722 486,722" fill="#3B7BE0"/>
+  <polyline data-connector="e5" data-from="f5" data-to="f6" points="480,822 480,874" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="480,886 474,874 486,874" fill="#3B7BE0"/>
+  <polyline data-connector="e6" data-from="f6" data-to="f7" points="480,1026 480,1078" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="480,1090 474,1078 486,1078" fill="#3B7BE0"/>
+  <text x="496" y="1058" font-size="14" font-weight="700" fill="#3B7BE0">是 · 完成</text>
+  <polyline data-connector="e7" data-from="f7" data-to="f8" points="480,1178 480,1230" fill="none" stroke="#3B7BE0" stroke-width="2.5"/>
+  <polygon points="480,1242 474,1230 486,1230" fill="#3B7BE0"/>
+
+  <!-- 回环：判断 → 思考（右侧留白通道，2 折） -->
+  <polyline data-connector="e8" data-from="f6" data-to="f3" points="600,956 890,956 890,474 654,474" fill="none" stroke="#7C8798" stroke-width="2" stroke-dasharray="6 5"/>
+  <polygon points="640,474 654,468 654,480" fill="#7C8798"/>
+  <text x="750" y="944" font-size="14" font-weight="700" fill="#7C8798">否 · 继续循环</text>
+</svg>
