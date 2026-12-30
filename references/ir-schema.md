@@ -21,6 +21,7 @@
 | `nodes` | Node[] | 是 | 节点数组（时序图中数组顺序 = 参与者从左到右顺序） |
 | `edges` | Edge[] | 是 | 连线（时序图中**数组顺序就是消息发生的时间顺序**） |
 | `loops` | Loop[] | 否 | 仅 `sequence`：循环帧声明 |
+| `evidencePolicy` | `"strict" \| "report"` | 否（v2.7） | 论文图元素级证据溯源策略。`"strict"` 下任何节点/边缺少 `evidence` 触发 Paper Critic Tier 1 硬否决；`"report"`（默认）只统计覆盖率与来源并给改进建议。吸收 Agent2Figure（AAAI 2027）证据契约 |
 
 ## Node 字段
 
@@ -38,6 +39,7 @@
 | `container` | 所属 `containers[].id`（可选；无容器则参与自由拓扑布局） |
 | `focus` | `true` 加粗主色描边突出（全图建议 1 个焦点，克制原则） |
 | `width` / `height` | 可选覆写卡片像素尺寸（一般不用，程序按文字长度自动预算并取 4 倍数） |
+| `evidence` / `source`（v2.7） | 证据档位 `"explicit"`（原文明确写出）/ `"derived"`（由原文推导）/ `"missing"`（无出处），以及出处字符串如 `"§3.2 Eq.(4)"`。只作元数据参与 `evidenceAudit` 与 `strict` 门禁，不改变画面 |
 
 ### 推荐 IconPark 语义关键词（已写入自动纠偏表）
 
@@ -54,6 +56,7 @@
 | `from` / `to` | 两端节点 `id`（时序图 `from === to` 自动画 U 型自消息） |
 | `label` | 可选连线标签（≤6 字最佳；`paper` 下支持 `"$K, V$"` 行内公式，按真实公式宽度算包络） |
 | `style` | `"main"`（默认，主流程实线）/ `"aux"`（虚线：回流、返回、异步、skip、辅助依赖，`"skip"` 同义）/ `"link"`（外部 HTTP/API 或学术蓝高亮线）/ `"grad"`（`paper` 范式梯度/监督损失赭色点线） |
+| `evidence` / `source`（v2.7） | 与 Node 同义：连线是否由论文原文明示或推导，出处如 `"§3.1 Data flow"` |
 
 ## Loop 字段（仅 sequence）
 
@@ -75,6 +78,28 @@
 | `gridCols` | number | `layout:"grid"` 参数：列数（默认自适应 ≤3~4） |
 
 > **`paper` 公式与字形铁律**：普通 `<text>` 禁写 Unicode 下标（`₀₁₂ₙₜᵢ`）、`⊗`、`∇`（触发 `unsupported-glyph` 门禁）；一律写 `"$x_1$"`、`symbol:"⊗"` 或 `math` 字段，自动用 MathJax 渲染成 Computer Modern 衬线斜体矢量轮廓（画板清晰，TikZ 中原生 `$...$`）。完整规范与骨架模板见 [`paper-figures.md`](./paper-figures.md)。
+
+## 多轮改图需求台账（`requirements.json`，v2.7）
+
+同一 `outDir` 上迭代改图时，将用户每轮诉求固化为可验证断言，避免遗忘与质量漂移：
+
+```json
+{
+  "preserveBaseline": true,
+  "driftThreshold": 3,
+  "requirements": [
+    { "id": "keep-encoder", "kind": "must-keep", "nodeIds": ["enc"] },
+    { "id": "drop-legacy", "kind": "must-remove", "labelIncludes": ["Old Branch"] },
+    { "id": "publication", "kind": "constraint", "maxCrossings": 4, "minCriticScore": 85, "minEvidenceCoverage": 1, "venue": "neurips" }
+  ],
+  "revisionLogPath": "./edit-log.json"
+}
+```
+
+- `must-keep` / `must-remove` 支持 `nodeIds`、`edgeIds`、`labelIncludes`（子串匹配）三选一。
+- `constraint` 支持 `maxCrossings`、`maxNodes`、`minCriticScore`、`maxPrintHeightPt`、`venue`、`column`、`minEvidenceCoverage`、`forbidEvidenceMissing`、`requireLabels`、`forbidLabels`。
+- 构建：`node scripts/build-diagram.mjs ir.json --out-dir out --requirements requirements.json`（或只传 `--preserve-baseline` 启用基线全量保留 + 漂移检测）。
+- 失败时触发**历史最优回退**：原 `diagram.svg` / `figure.pdf` 不被覆盖，写出 `revision-regression.json` 与 `qa-failure.json`；成功时追加类型化 `edit_log.json` 并在 `paper-critique.json` 写 `revision`。
 
 ## 三类图 IR 写作建议（避开返工）
 

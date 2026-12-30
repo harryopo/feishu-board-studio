@@ -90,6 +90,149 @@ function wordEquivalent(label) {
   return latinWords + Math.ceil(cjkChars / 2);
 }
 
+// —— 元素级证据溯源审计（吸收 Agent2Figure FigureSpec 的 explicit / derived / missing 三档）——
+// 论文方法图最常见的错误不是几何，而是“模块瞎编、连线反了”。本审计只读 IR 与 layout 的 id 映射，
+// 不渲染也不调用外部 VLM；strict 策略下任何未给出处（missing / 未标注）的元素构成 Tier 1 硬否决。
+export function evidenceAudit(layout, ir = {}, options = {}) {
+  const policy = options.evidencePolicy || ir.evidencePolicy || null;
+  const irNodes = new Map((ir.nodes || []).map((n) => [String(n.id), n]));
+  const irEdges = new Map((ir.edges || []).map((e) => [String(e.id), e]));
+  const items = [];
+  const counts = { explicit: 0, derived: 0, missing: 0, unannotated: 0 };
+  const sources = new Set();
+  const add = (kind, id, meta, fallbackLabel) => {
+    // 证据只认当前 IR 声明（不回退读 layout 可能残留的上一版元数据）：未声明即 unannotated
+    const ev = meta && meta.evidence ? String(meta.evidence) : null;
+    const source = meta && meta.source ? String(meta.source) : null;
+    const bucket = ev === "explicit" || ev === "derived" || ev === "missing" ? ev : "unannotated";
+    counts[bucket] += 1;
+    if (source) sources.add(source);
+    items.push({ kind, id, label: (meta && meta.label) || fallbackLabel || "", evidence: ev || "unannotated", source });
+  };
+  for (const n of layout.nodes || []) add("node", String(n.id), irNodes.get(String(n.id)), n.label);
+  for (const e of (layout.edges || []).filter((e) => !e.isBranch)) add("edge", String(e.id), irEdges.get(String(e.id)), e.label);
+  const total = items.length;
+  const grounded = counts.explicit + counts.derived;
+  const missingish = counts.missing + counts.unannotated;
+  const strictViolations = items.filter((it) => it.evidence === "missing" || it.evidence === "unannotated");
+  return {
+    policy: policy || "report",
+    total,
+    explicit: counts.explicit,
+    derived: counts.derived,
+    missing: counts.missing,
+    unannotated: counts.unannotated,
+    coverage: total ? Number((grounded / total).toFixed(3)) : 1,
+    uniqueSources: [...sources].sort(),
+    strictViolations: strictViolations.map((it) => ({ kind: it.kind, id: it.id, evidence: it.evidence })),
+    items,
+  };
+}
+
+// —— SciFig-Eval 确定性感知启发式审计（layout 级可计算子集）——
+// 参考 SciFig（2026）SciFig-Eval 的确定性启发式：画布利用率、留白均衡、数据墨水比、对齐一致性、无重叠、
+// 色相克制、字号一致性；WCAG 对比度由 verify-geometry 的渲染级门禁负责，此处不重复也不伪造测量值。
+function clamp(v, lo = 0, hi = 10) { return Math.max(lo, Math.min(hi, v)); }
+function hexHue(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return null;
+  const v = parseInt(m[1], 16);
+  const r = ((v >> 16) & 255) / 255, g = ((v >> 8) & 255) / 255, b = (v & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d < 0.04) return null;
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return ((h * 60) + 360) % 360;
+}
+export function perceptualAudit(layout, options = {}) {
+  const b = visualBounds(layout);
+  const nodes = layout.nodes || [];
+  const edges = (layout.edges || []).filter((e) => !e.isBranch);
+  const nodeArea = nodes.reduce((s, n) => s + n.w * n.h, 0);
+  const canvas = Math.max(1, b.w * b.h);
+  let wireLen = 0;
+  for (const e of edges) {
+    for (let i = 1; i < (e.points || []).length; i += 1) wireLen += Math.hypot(e.points[i][0] - e.points[i - 1][0], e.points[i][1] - e.points[i - 1][1]);
+  }
+  const fillRatio = nodeArea / canvas;
+  const inkRatio = (nodeArea + wireLen * 2) / canvas;
+
+  // 4×3 网格留白均衡：各格被节点覆盖面积占比的标准差
+  const cols = 4, rows = 3, cells = new Array(cols * rows).fill(0);
+  for (const n of nodes) {
+    const x0 = Math.max(0, Math.min(cols - 1, Math.floor(((n.x - b.minX) / b.w) * cols)));
+    const x1 = Math.max(0, Math.min(cols - 1, Math.floor(((n.x + n.w - b.minX) / b.w) * cols)));
+    const y0 = Math.max(0, Math.min(rows - 1, Math.floor(((n.y - b.minY) / b.h) * rows)));
+    const y1 = Math.max(0, Math.min(rows - 1, Math.floor(((n.y + n.h - b.minY) / b.h) * rows)));
+    const cellArea = (b.w / cols) * (b.h / rows);
+    const cw = b.w / cols, ch = b.h / rows;
+    for (let gy = y0; gy <= y1; gy += 1) {
+      for (let gx = x0; gx <= x1; gx += 1) {
+        const ix0 = Math.max(n.x, b.minX + gx * cw), ix1 = Math.min(n.x + n.w, b.minX + (gx + 1) * cw);
+        const iy0 = Math.max(n.y, b.minY + gy * ch), iy1 = Math.min(n.y + n.h, b.minY + (gy + 1) * ch);
+        cells[gy * cols + gx] += Math.max(0, ix1 - ix0) * Math.max(0, iy1 - iy0) / Math.max(1, cellArea);
+      }
+    }
+  }
+  const meanCell = cells.reduce((s, v) => s + v, 0) / cells.length;
+  const stdCell = Math.sqrt(cells.reduce((s, v) => s + (v - meanCell) ** 2, 0) / cells.length);
+
+  // 对齐率
+  let aligned = 0;
+  for (let i = 0; i < nodes.length; i += 1) {
+    const a = nodes[i];
+    for (let j = 0; j < nodes.length; j += 1) {
+      if (i === j) continue;
+      const c = nodes[j];
+      if (Math.abs((a.y + a.h / 2) - (c.y + c.h / 2)) <= 3 || Math.abs((a.x + a.w / 2) - (c.x + c.w / 2)) <= 3) { aligned += 1; break; }
+    }
+  }
+  const alignedRatio = nodes.length ? aligned / nodes.length : 1;
+  const overlaps = ((layout.metrics && layout.metrics.nodeOverlaps) || 0) + ((layout.metrics && layout.metrics.crossNodeHits) || 0);
+
+  // 色相和谐：有显式颜色时用 Matsuda 近似（主色相数 ≤3 且避开互斥补色对）；否则按 colorRole 种类克制度评分
+  let colorHarmony;
+  if (Array.isArray(options.colors) && options.colors.length) {
+    const hues = options.colors.map(hexHue).filter((h) => h != null);
+    const distinct = new Set(hues.map((h) => Math.round(h / 30))).size;
+    let complementaryPenalty = 0;
+    for (let i = 0; i < hues.length; i += 1) for (let j = i + 1; j < hues.length; j += 1) {
+      const d = Math.abs(hues[i] - hues[j]) % 360;
+      if (d > 155 && d < 205) complementaryPenalty += 1;
+    }
+    colorHarmony = Number(clamp(10 - Math.max(0, distinct - 3) * 2 - Math.min(4, complementaryPenalty)).toFixed(1));
+  } else {
+    const roleCount = new Set(nodes.map((n) => n.colorRole).filter(Boolean)).size;
+    colorHarmony = Number(clamp(10 - Math.max(0, roleCount - 3) * 1.5).toFixed(1));
+  }
+
+  // 字号一致性：仅当调用方提供实测字号数组时才计算（不臆造测量值）
+  let typographyConsistency = null;
+  if (Array.isArray(options.fontSizes) && options.fontSizes.length > 1) {
+    const m = options.fontSizes.reduce((s, v) => s + v, 0) / options.fontSizes.length;
+    const sd = Math.sqrt(options.fontSizes.reduce((s, v) => s + (v - m) ** 2, 0) / options.fontSizes.length);
+    typographyConsistency = Number(clamp(10 * (1 - Math.min(1, sd / Math.max(1, m) / 0.35))).toFixed(1));
+  }
+
+  const scores = {
+    canvasUtilization: Number(clamp(10 * Math.min(1, fillRatio / 0.22) - Math.max(0, fillRatio - 0.55) * 12).toFixed(1)),
+    whitespaceBalance: Number(clamp(10 * (1 - Math.min(1, stdCell / 0.35))).toFixed(1)),
+    inkEconomy: Number(clamp(10 - Math.max(0, 0.06 - inkRatio) * 55 - Math.max(0, inkRatio - 0.5) * 18).toFixed(1)),
+    alignmentUniformity: Number(clamp(alignedRatio * 10).toFixed(1)),
+    overlapFree: overlaps === 0 ? 10 : Number(clamp(10 - overlaps * 5).toFixed(1)),
+    colorHarmony,
+    typographyConsistency,
+    wcagContrast: null,
+  };
+  const measured = Object.values(scores).filter((v) => v != null);
+  return {
+    protocol: "SciFig-Eval deterministic heuristics (layout-level subset)",
+    scores,
+    overall: Number((measured.reduce((s, v) => s + v, 0) / Math.max(1, measured.length)).toFixed(1)),
+    raw: { fillRatio: Number(fillRatio.toFixed(3)), inkRatio: Number(inkRatio.toFixed(3)), whitespaceStd: Number(stdCell.toFixed(3)), alignedRatio: Number(alignedRatio.toFixed(3)), overlaps },
+    delegated: { wcagContrast: "verify-geometry.mjs 渲染级 WCAG 门禁", typographyConsistency: options.fontSizes ? null : "未提供实测字号数组时不臆造" },
+  };
+}
+
 export function critiquePaperLayout(layout, options = {}) {
   const ir = options.ir || {};
   const paperKind = ir.paperKind || options.paperKind || null;
@@ -175,6 +318,7 @@ export function critiquePaperLayout(layout, options = {}) {
   const legendHasState = legend.some((l) => l.icon === "snowflake" || l.icon === "fire" || /freez|frozen|trainable|冻结|训练/i.test(l.label || ""));
   const legendHasGrad = legend.some((l) => /grad|loss|梯度|损失|监督/i.test(l.label || "") || l.color === "#B45309");
   const hasMathFormula = nodes.some((n) => n.math || (n.label && n.label.includes("$")) || (n.note && n.note.includes("$"))) || edges.some((e) => e.label && e.label.includes("$"));
+  const evAudit = evidenceAudit(layout, ir, options);
 
   const metrics = {
     nodes: nodes.length,
@@ -192,6 +336,10 @@ export function critiquePaperLayout(layout, options = {}) {
     imbalance: Number(imbalance.toFixed(3)),
     fillRatio: Number(fillRatio.toFixed(3)),
     focusCount, hasLegend, hasDashedArrow, hasMathFormula,
+    evidenceCoverage: evAudit.coverage,
+    evidenceExplicit: evAudit.explicit,
+    evidenceDerived: evAudit.derived,
+    evidenceMissing: evAudit.missing + evAudit.unannotated,
   };
 
   const suggestions = [];
@@ -209,7 +357,18 @@ export function critiquePaperLayout(layout, options = {}) {
     if ((layout.metrics.nodeOverlaps || 0) > 0) tier1Vetoes.push({ check: "layout-node-overlap", message: `布局存在 ${layout.metrics.nodeOverlaps} 处节点重叠` });
     if ((layout.metrics.crossNodeHits || 0) > 0) tier1Vetoes.push({ check: "layout-line-crosses-node", message: `存在 ${layout.metrics.crossNodeHits} 处连线穿过非端点模块` });
   }
+  if (evAudit.policy === "strict" && evAudit.strictViolations.length) {
+    const sample = evAudit.strictViolations.slice(0, 5).map((v) => `${v.kind}:${v.id}`).join(", ");
+    tier1Vetoes.push({
+      check: "evidence-missing",
+      message: `evidencePolicy:"strict" 要求每个节点与连线都有原文出处，当前有 ${evAudit.strictViolations.length} 个元素为 missing/未标注（如 ${sample}）——补齐 evidence:"explicit"|"derived" 与 source:"§x.x / Eq.(n)"（Agent2Figure 防幻觉契约）`,
+    });
+  }
   const tier1Passed = tier1Vetoes.length === 0;
+
+  if (evAudit.policy !== "strict" && evAudit.missing + evAudit.unannotated > 0) {
+    suggestions.push(`证据溯源覆盖 ${Math.round(evAudit.coverage * 100)}%（explicit ${evAudit.explicit} / derived ${evAudit.derived} / 未溯源 ${evAudit.missing + evAudit.unannotated}）：为关键模块与边补 evidence 与 source，投稿前可切 evidencePolicy:"strict" 强制全量溯源`);
+  }
 
   // ==================== TIER 2：简洁性 (35) + 美观度 (65) ====================
   // A. 简洁性（35）
@@ -311,6 +470,7 @@ export function critiquePaperLayout(layout, options = {}) {
 
   const aesthetics = Number(Math.max(0, aesRoute + aesAspect + aesAlign + aesSem).toFixed(1));
   const total = tier1Passed ? Number((conciseness + aesthetics).toFixed(1)) : 0;
+  const perceptual = perceptualAudit(layout, options);
 
   // 投稿前 100% 原尺寸自检视清单（FigGenie §6 + PaperBanana Veto 规则融合，供 Agent ViewImage 目检逐项打勾）
   const visualReviewChecklist = [
@@ -332,6 +492,7 @@ export function critiquePaperLayout(layout, options = {}) {
       passed: tier1Passed,
       vetoes: tier1Vetoes,
       faithfulnessPolicy: "布局引擎 1:1 保留 IR 节点与边；paper 默认禁止自动补边（allowAutoEdges=false）与传递约简删边，杜绝虚构或暗删连接",
+      evidencePolicy: evAudit.policy,
     },
     tier2: {
       total,
@@ -347,9 +508,11 @@ export function critiquePaperLayout(layout, options = {}) {
       },
     },
     metrics,
+    evidenceAudit: { ...evAudit, items: evAudit.items.slice(0, 40), totalItems: evAudit.total },
+    perceptualAudit: perceptual,
     strengths,
     concisenessRedFlags: severeSentenceNodes.map((o) => ({ nodeId: o.id, words: o.words })),
-    suggestions: suggestions.slice(0, 8),
+    suggestions: suggestions.slice(0, 9),
     visualReviewChecklist,
   };
 }

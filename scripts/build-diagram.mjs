@@ -392,7 +392,7 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
   const input = args.find((a) => !a.startsWith("--") && a.endsWith(".json"));
   const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
   if (!input || args.includes("--help")) {
-    console.log("Usage: node build-diagram.mjs <ir.json> [--out-dir dir] [--engine auto] [--venue neurips|cvpr|iclr|icml|acl|aaai] [--column double|single] [--skip-whiteboard-cli] [--strict] [--no-latex-pdf] [--no-pptx] [--force-pptx] [--preview-png]");
+    console.log("Usage: node build-diagram.mjs <ir.json> [--out-dir dir] [--engine auto] [--venue neurips|cvpr|iclr|icml|acl|aaai] [--column double|single] [--skip-whiteboard-cli] [--strict] [--no-latex-pdf] [--no-pptx] [--force-pptx] [--preview-png] [--evidence-policy strict|report] [--requirements req.json] [--baseline dir] [--preserve-baseline] [--revision-log log.json]");
     process.exit(input ? 0 : 2);
   }
   const rawIR = JSON.parse(fs.readFileSync(path.resolve(input), "utf8"));
@@ -409,8 +409,13 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
     pptx: !args.includes("--no-pptx"),
     forcePptx: args.includes("--force-pptx"),
     previewPng: args.includes("--preview-png"),
+    evidencePolicy: opt("--evidence-policy", undefined),
+    requirements: opt("--requirements", undefined),
+    baseline: opt("--baseline", undefined),
+    preserveBaseline: args.includes("--preserve-baseline"),
+    revisionLog: opt("--revision-log", undefined),
   }).then((rep) => {
-    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, paperCritic: rep.paperCritic, publication: rep.publication, fidelityLedger: rep.fidelityLedger, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
+    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, paperCritic: rep.paperCritic, publication: rep.publication, fidelityLedger: rep.fidelityLedger, revision: rep.revision, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
     console.log(JSON.stringify(brief, null, 2));
     process.exit(rep.ok ? 0 : 1);
   }).catch((e) => { console.error(e.stack || e); process.exit(1); });

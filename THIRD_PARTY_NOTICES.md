@@ -47,14 +47,27 @@ SOFTWARE.
   (rounded modules vs square tensors, sans-serif labels vs serif italic math variables, dashed auxiliary vs solid data flow).
 - License: Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
 
-## 3. Runtime npm dependencies
+## 3. v2.7 research references (methodology only, no code copied)
+
+- **Agent2Figure** (Fang, Liu & Shou, *Evidence-Grounded Scientific Figure Generation via Geometry Compilation to
+  Editable Vectors*, arXiv:2612.02439, AAAI 2027): the `explicit` / `derived` / `missing` evidence-tier taxonomy and
+  the principle that every non-decorative element should be grounded in source text.
+- **PaperBanana-Interact** (Wu et al., *Scientific Diagram Refinement with Multi-Turn Human Feedback*,
+  arXiv:2608.30241): the quality-drift / forgetting failure modes motivating regression checks and history-best rollback.
+- **CRAFTER / CRAFTEDITOR** (Zhao et al., arXiv:2605.30611): typed edit records and structured figure specifications
+  instead of accumulating natural-language prompts.
+- **SciFig / SciFig-Eval** (Huang et al., *Towards Automating Editable Figure Generation for Scientific Papers*,
+  arXiv:2601.04390): deterministic perceptual heuristic axes (canvas utilization, whitespace balance, Tufte ink
+  economy, alignment uniformity, overlap freedom, WCAG contrast, typography consistency).
+
+## 4. Runtime npm dependencies
 
 - `elkjs` (`^0.10.2`, EPL-2.0 / Apache-2.0 dual licensed — ELK layout engine)
 - `mathjax-full` (`^3.2.2`, Apache-2.0 — offline TeX-to-SVG math typesetting)
 - `pptxgenjs` (`^4.0.1`, MIT — native PowerPoint generation)
 - `@icon-park/svg` (Apache-2.0 — icons)
 
-## 4. Local tools auto-discovered (not bundled)
+## 5. Local tools auto-discovered (not bundled)
 
 - D2 + TALA layout engine (portable binary discovery via `D2_BIN`)
 - Feishu `@larksuite/whiteboard-cli` (npm cache lookup for `--check` and PNG rendering)

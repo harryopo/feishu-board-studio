@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { critiquePaperLayout } from "./paper-critic.mjs";
 import { runPublicationExports } from "./publication.mjs";
+import { baselineFromDir, loadRevisionSpec, checkRevision, appendEditLog, writeRevisionReport } from "./revision-ledger.mjs";
 
 function buildPaperPlan(rawIR, opts) {
   const explicitEngine = (opts.engine && opts.engine !== "auto") ? opts.engine
@@ -46,6 +47,15 @@ export async function buildPaperWithCritic(rawIR, ctx) {
   const plan = buildPaperPlan(rawIR, opts);
   const attemptHistory = [];
   const prePassed = [];
+  // 多轮改图回归：在发布前读取基线（未显式指定时沿用 outDir 既有合格版本，实现历史最优回退）
+  const revisionSpec = loadRevisionSpec(opts.requirements || rawIR.requirements || null)
+    || ((opts.preserveBaseline || opts.baseline || rawIR.baseline) ? {
+      requirements: [], preserveBaseline: Boolean(opts.preserveBaseline), driftThreshold: opts.driftThreshold != null ? Number(opts.driftThreshold) : 3,
+    } : null);
+  const baselineDir = opts.baseline || rawIR.baseline || (revisionSpec ? outDir : null);
+  const baseline = baselineFromDir(baselineDir);
+  const revisionActive = Boolean(revisionSpec);
+  const revisionLogPath = opts.revisionLog || revisionSpec?.revisionLogPath || null;
 
   for (let i = 0; i < plan.length; i += 1) {
     const step = plan[i];
@@ -72,7 +82,14 @@ export async function buildPaperWithCritic(rawIR, ctx) {
       atomicWrite(stgLayout, JSON.stringify(layout, null, 2));
       legacy = runLegacyValidate(stgSvg, stagingDir);
       wb = skipWb ? { ok: true, skipped: true } : runWhiteboardCheck(stgSvg);
-      critic = critiquePaperLayout(layout, { ir: modIR, venue: opts.venue || rawIR.venue || "neurips", column: opts.column || rawIR.column || "double" });
+      critic = critiquePaperLayout(layout, {
+        ir: modIR,
+        venue: opts.venue || rawIR.venue || "neurips",
+        column: opts.column || rawIR.column || "double",
+        evidencePolicy: opts.evidencePolicy || rawIR.evidencePolicy || null,
+        colors: opts.perceptualColors || rawIR.perceptualColors || null,
+        fontSizes: opts.perceptualFontSizes || rawIR.perceptualFontSizes || null,
+      });
     } catch (e) {
       layoutErr = String(e.message || e);
     }
@@ -118,7 +135,10 @@ export async function buildPaperWithCritic(rawIR, ctx) {
     cand.historyItem.geometryStrict = geometry.summary;
     cand.historyItem.geometryIssues = (geometry.errors || []).slice(0, 8);
     cand.historyItem.warningsList = (geometry.warnings || []).slice(0, 8);
-    cand.historyItem.fullOk = Boolean(fullGateOk && rendered && renderOk);
+    const revision = revisionActive ? checkRevision({ baseline, currentLayout: cand.layout, currentCritique: cand.critic, spec: revisionSpec }) : null;
+    cand.revision = revision;
+    cand.historyItem.revision = revision ? { ok: revision.ok, violations: revision.violations, drift: revision.drift, forgetting: revision.forgetting } : null;
+    cand.historyItem.fullOk = Boolean(fullGateOk && rendered && renderOk && (!revision || revision.ok));
 
     if (cand.historyItem.fullOk) {
       if (!best || cand.critic.tier2.total > best.critic.tier2.total) best = cand;
@@ -130,14 +150,19 @@ export async function buildPaperWithCritic(rawIR, ctx) {
 
   if (!best) {
     const lastFixes = (attemptHistory.length && attemptHistory[attemptHistory.length - 1].supportedFixes) || [];
+    const revViolations = revisionActive ? (topK.map((c) => c.revision).filter(Boolean).find((r) => !r.ok) || null) : null;
     const report = {
       ok: false, publishedAtomically: false, outDir, mode: "paper-critic", attemptsUsed: plan.length,
       attemptHistory, supportedFixes: lastFixes,
       preservedExistingOutput: fs.existsSync(path.join(outDir, "diagram.svg")),
       failureReportPath: path.join(outDir, "qa-failure.json"),
-      message: "paper 候选均未通过全部四重严格门禁（0 error 0 warning）。已启用原子保护：未覆盖已有合格产物。请根据 supportedFixes 或 paper-critique 建议调整 IR（精简长标签、显式声明主链 spine/edges、加大 gapLayer）。",
+      revision: revViolations ? { ok: false, rolledBackToHistoryBest: true, ...revViolations } : null,
+      message: revViolations
+        ? "改图候选触发回归门禁（遗忘已实现元素或质量漂移），已自动回退到历史最优版本，未覆盖既有合格产物（PaperBanana-Interact 防漂移/防遗忘契约）。请核对 revision-regression.json 的 violations 后调整 IR。"
+        : "paper 候选均未通过全部四重严格门禁（0 error 0 warning）。已启用原子保护：未覆盖已有合格产物。请根据 supportedFixes 或 paper-critique 建议调整 IR（精简长标签、显式声明主链 spine/edges、加大 gapLayer）。",
     };
     atomicWrite(report.failureReportPath, JSON.stringify(report, null, 2));
+    if (revViolations) writeRevisionReport(outDir, report.revision);
     return report;
   }
 
@@ -208,11 +233,34 @@ export async function buildPaperWithCritic(rawIR, ctx) {
     note: `论文模式忠实性契约：未自动补画未声明连线（自动补边 ${autoEdges} 条）、未做传递约简删边（精简 0 条）`,
   };
 
+  const revisionResult = revisionActive ? {
+    ok: true,
+    baselineDir,
+    baselineScore: baseline ? baseline.score : null,
+    currentScore: best.critic.tier2.total,
+    ...best.revision,
+  } : null;
+  if (revisionResult) writeRevisionReport(outDir, revisionResult);
+  let editLogRecord = null;
+  if (revisionLogPath) {
+    editLogRecord = appendEditLog(revisionLogPath, {
+      outDir,
+      request: revisionSpec?.requirements || [],
+      patch: { engine: best.step.engine, gapScale: best.gapScale, venue: opts.venue || rawIR.venue || "neurips" },
+      scoreBefore: baseline ? baseline.score : null,
+      scoreAfter: best.critic.tier2.total,
+      revisionOk: revisionResult ? revisionResult.ok : true,
+      gatesOk: true,
+    });
+  }
+
   const critiqueOut = {
     ...best.critic,
     selectedParams: { engine: best.step.engine, gapScale: best.gapScale },
     publication: published,
     fidelityLedger,
+    revision: revisionResult,
+    editLog: editLogRecord,
   };
   if (pubError) critiqueOut.suggestions = [...(critiqueOut.suggestions || []), `出版衍生导出提示：${pubError}`];
   atomicWrite(path.join(outDir, "paper-critique.json"), JSON.stringify(critiqueOut, null, 2));
@@ -236,6 +284,8 @@ export async function buildPaperWithCritic(rawIR, ctx) {
     publication: published,
     publicationError: pubError,
     fidelityLedger,
+    revision: revisionResult,
+    editLog: editLogRecord,
     layoutMetrics: best.layout.metrics,
     attemptHistory,
   };

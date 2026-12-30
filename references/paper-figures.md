@@ -1,4 +1,4 @@
-# 学术论文架构图与配图完全指南（`style: "paper"`，v2.6）
+# 学术论文架构图与配图完全指南（`style: "paper"`，v2.7）
 
 本指南是 `feishu-board-studio` 画**学术论文 Figure 1 / 方法架构图 / 模型解剖图 / 基线对比图 / 技术路线图**的权威规范。规则不是“凭感觉好看”，而是综合提炼自：
 
@@ -218,6 +218,7 @@ FigGenie 对 3,274 张设计首图的聚类：**58% 的好图同时属于 1~2 �
 - **Tier 1（底线门槛）**：
   - 外部四重硬门禁全绿：自研静态几何 + Chromium 像素遮挡/DOM 实测（**strict：0 error 0 warning**）+ `validate-diagram.mjs`（0/0）+ 飞书官方 `whiteboard-cli --check`（`textOverflow`/`nodeOverlap`/`textOcclusion` 全 0）；数学矢量组也纳入了容器归属、文字碰撞、边标签距离检查。
   - Critic Tier 1 内部结构红线：连线交叉 < 4（“意面线”红线）、节点零重叠、连线不穿非端点模块。
+  - **证据溯源红线（v2.7，Agent2Figure）**：`evidencePolicy:"strict"` 下每个节点与每条连线都必须有 `evidence:"explicit"|"derived"` 与 `source`，否则记 `evidence-missing` 否决。防的是「模块瞎编、连线反了」这类几何检查抓不到的内容错误。
 - **Tier 2（排名打分，满分 100）**：
   - **简洁性 Conciseness（35 分）**：文字词数克制（英文词数 + 中文折半；>12 词扣分，>15 词记入 `concisenessRedFlags` 严重长句红旗）、标签平均宽度不臃肿、模块数符合对应 `paperKind` 的 `node_budget`（FigGenie q3/p90）、非“裸骨架”（FigGenie `ai.bare`：≤5 个模块且文本项过少时建议补真实维度/样本/公式，而非无脑吹“越简单越好”）。
   - **美观度 Aesthetics（65 分）**：
@@ -247,6 +248,42 @@ PaperBanana 消融实验表明 Critic 迭代带来显著提升（Overall 51.8→
    - 箭头方向是否忠于方法（没有被误读成反向流）？需要的关系是否都显式画了箭头？
    - 对比图是否同语法、列对齐、prior 在前 ours 在后？
 4. 按建议修改 IR（如：标签超宽就改短名词或放进 `$...$`、图例缺 `grad` 就补 `{ "label": "Gradient", "role": "grad" }`、横向过宽就拆两行或把侧挂放下方）→ **重跑构建**。因为原子保护，新图只有比旧图更合规才会覆盖旧图。
+5. 读 `evidenceAudit`（`explicit/derived/missing` 计数、`coverage`、`uniqueSources`）与 `perceptualAudit`（SciFig-Eval 确定性启发式：画布利用率、留白均衡、数据墨水比、对齐一致性、无重叠、色相克制、可选实测字号一致性 / WCAG 对比度由几何门禁负责；`overall` 仅作诊断，不参与 100 分排名）。
+
+### 6.4 元素级证据溯源（v2.7，吸收 Agent2Figure AAAI 2027）
+
+写论文 IR 时给每个模块和每条连线标注出处，投稿前开 `evidencePolicy:"strict"` 做全量防幻觉检查：
+
+```json
+{
+  "style": "paper", "evidencePolicy": "strict",
+  "nodes": [
+    { "id": "enc", "label": "ViT Encoder", "state": "frozen", "evidence": "explicit", "source": "§3.1, frozen CLIP ViT-L/14" },
+    { "id": "proj", "label": "Projector", "focus": true, "evidence": "derived", "source": "§3.2 Eq.(2) MLP projection" }
+  ],
+  "edges": [
+    { "from": "enc", "to": "proj", "label": "$H_v$", "evidence": "explicit", "source": "§3.2" }
+  ]
+}
+```
+
+- `explicit`：原文明确写出的模块/数据流；`derived`：由原文公式或方法描述直接推导；`missing` / 未标注：无出处，strict 模式硬否决。
+- `evidence`/`source` 只作为元数据进入 `evidenceAudit`，不改变画面；Tier 2 总分与 100 分制保持不变。
+
+### 6.5 多轮改图防漂移 / 防遗忘（v2.7，吸收 PaperBanana-Interact / CRAFTER）
+
+论文配图几乎必然经历多轮修改。基线上一版 `layout.json` + `paper-critique.json`，每轮把诉求写成结构化 `requirements.json`（完整字段见 [`ir-schema.md`](./ir-schema.md)）：
+
+```bash
+node scripts/build-diagram.mjs ir.json --out-dir ./out/fig1 --requirements requirements.json
+# 或只启用基线全量保留 + 质量漂移检测（阈值默认 3 分）
+node scripts/build-diagram.mjs ir.json --out-dir ./out/fig1 --preserve-baseline
+```
+
+- **遗忘检测**：基线节点/边集合与 `must-keep` 断言逐一核对；丢失则判失败。
+- **漂移检测**：Critic 分数相对基线下降超过 `driftThreshold` 即判失败。
+- **约束检测**：`maxCrossings`、`maxNodes`、`minCriticScore`、`minEvidenceCoverage`、`venue` 等。
+- **历史最优回退**：任一回归失败则不覆盖既有 `diagram.svg` / `figure.pdf`，写 `revision-regression.json` 与 `qa-failure.json`；成功时追加 `edit_log.json` 类型化编辑记录。
 
 ---
 

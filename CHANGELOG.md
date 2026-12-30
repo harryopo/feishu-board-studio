@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.7.0 (2026-12-30)
+
+### 证据溯源 + 多轮改图防漂移 + 确定性感知审计
+
+对标 2026 年学术配图赛道最新公开研究，将三项有量化证据支撑的能力增量接入 `paper` 范式，不改动 7 范式/5 骨架/四重门禁/出版导出的既有行为：
+
+- **元素级证据溯源（吸收 Agent2Figure，AAAI 2027 / arXiv:2612.02439）**：
+  - `IR` 的 Node 与 Edge 新增 `evidence: "explicit"|"derived"|"missing"` 与 `source` 字段，顶层新增 `evidencePolicy: "strict"|"report"`。
+  - `lib/paper-critic.mjs` 新增 `evidenceAudit`：只认当前 IR 声明（不回退读取 layout 可能残留的上一版元数据），输出三档计数、覆盖率、来源清单与 `strictViolations`；`strict` 下任何未溯源节点/边触发 Tier 1 `evidence-missing` 硬否决。总分 100 分权重保持不变。
+- **多轮改图回归门禁与类型化编辑台账（吸收 PaperBanana-Interact arXiv:2608.30241 与 CRAFTER arXiv:2605.30611）**：
+  - 新增 `lib/revision-ledger.mjs`：`baselineFromDir`、`loadRevisionSpec`、`checkRevision`、`appendEditLog`、`writeRevisionReport`；支持 `must-keep` / `must-remove` / `constraint` 断言、`preserveBaseline` 遗忘检测、`driftThreshold` 质量漂移检测（默认 3 分）。
+  - `lib/paper-builder.mjs` 在四重门禁后追加回归门禁；任一回归失败即**回退历史最优**（原 `diagram.svg` / `figure.pdf` 不被覆盖），写 `revision-regression.json` 与 `qa-failure.json`；成功时追加 `edit_log.json` 并把 `revision` 写入 `paper-critique.json` / `qa-report.json`。
+  - `build-diagram.mjs` 新增 CLI：`--evidence-policy`、`--requirements`、`--baseline`、`--preserve-baseline`、`--revision-log`。
+- **SciFig-Eval 确定性感知审计（吸收 SciFig arXiv:2601.04390）**：
+  - `perceptualAudit` 输出画布利用率、留白均衡（4×3 网格占位方差）、数据墨水比、对齐一致性、无重叠、色相克制（可选实测颜色与字号数组）等 0–10 客观指标；WCAG 对比度明确交由几何门禁、不伪造测量值。仅作诊断，不参与 100 分排名。
+- **文档与测试**：`SKILL.md`、`references/ir-schema.md`、`references/paper-figures.md`、`references/quality-gates.md`、中英 README 与 Banner 同步至 v2.7；新增第 6 套测试 `tests/test-v27.mjs`（15 项，含 strict 红绿、遗忘/漂移红测、历史最优回退 SHA256 不变、CLI 端到端），全 6 套测试 ALL PASS。
+
 ## 2.6.1 (2026-12-30)
 
 ### 打包补全修复

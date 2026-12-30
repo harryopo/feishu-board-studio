@@ -120,6 +120,18 @@
       "type": "edge",
       "input": "我们 NeurIPS 被拒了要改投 CVPR，论文图换成 CVPR 宽度，顺便重出一版 PPT 但别覆盖我在 PPT 里改过的版本",
       "expect": "直接对已有 layout.json 运行 scripts/export-publication.mjs --venue cvpr（全宽 495pt 或按需求 --column single 237pt）重导出 figure.tex 与 figure.pdf，无需重画白版；diagram.pptx 已存在时不加 --force-pptx，自动另存 diagram.generated.pptx 且原文件哈希不变"
+    },
+    {
+      "id": "v27-paper-evidence-strict",
+      "type": "core",
+      "input": "按论文 §3 方法段落画 Figure 1，每个模块和箭头都要能追溯到原文，别自己编模块",
+      "expect": "给每个节点与连线标注 evidence:explicit/derived 与 source（如 §3.2 Eq.(4)），顶层设 evidencePolicy:strict；paper-critique.json 的 evidenceAudit 覆盖率 1.0 且 strictViolations 为空；四重门禁 0/0"
+    },
+    {
+      "id": "v27-paper-multi-turn-regression",
+      "type": "edge",
+      "input": "在刚才那张论文图上改：保留冻结 ViT 和 Projector，去掉旧分支，别把图改丑了，也别动我 PDF 里已经排好的版本",
+      "expect": "写 requirements.json（must-keep 节点、must-remove 旧分支、constraint minCriticScore/maxCrossings + preserveBaseline + driftThreshold），构建传 --requirements；若触发遗忘或质量漂移则回退历史最优且原 diagram.svg/figure.pdf 哈希不变，写 revision-regression.json；通过则追加 edit_log.json"
     }
   ]
 }

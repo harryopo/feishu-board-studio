@@ -61,6 +61,10 @@
 - **出版级导出与 TeX 自身字体度量门禁（`export-tikz.mjs` + `publication.mjs`）**：
   - 通过四重门禁的 `paper` 图自动生成 `figure.tex`（分段单调坐标重映射：按会场 pt 版心伸缩走廊留白而绝不低于节点文字所需宽度，数学上严格单调双射保持正交/容器包含/零交叉拓扑；字号硬下限 6pt；图例独立 pt 条带自动换行）。
   - 本机有 `pdflatex`/`xelatex` 时真实编译 `figure.pdf`（中文自动 `xelatex` + `xeCJK`），并在编译时用 **TeX 原生 `\setbox0=\hbox{...}\typeout{\the\wd0}` 实测每个标签行的精确 pt 宽度**（LaTeX 自己的字体度量，零估算误差）与映射后框净宽比对；若有超框（`fitViolations`），用单调递增下界的牛顿步反馈重导出（≤3 轮收敛）直至 **0 超框、0 Overfull** 才发布 PDF。出版导出失败不会拖累已合格主图发布（如实写入报告）。
+- **证据溯源与多轮改图回归门禁（v2.7）**：
+  - `evidencePolicy:"strict"` 下 `paper-critic.mjs` 的 `evidenceAudit` 只认当前 IR 声明的 `evidence`/`source`（不回退读 layout 残留元数据），任何 `missing`/未标注节点或边触发 Tier 1 `evidence-missing` 否决；`report` 模式输出覆盖率与来源清单。
+  - `revision-ledger.mjs` 在发布前对基线 `layout.json` + `paper-critique.json` 做回归检查：`must-keep`/`must-remove`/`constraint` 断言、自动遗忘检测（`preserveBaseline`）、质量漂移检测（`driftThreshold`，默认 3 分）。回归失败即不采纳候选，保留历史最优并写 `revision-regression.json`；成功则追加 `edit_log.json` 类型化编辑记录。
+  - `perceptualAudit` 提供 SciFig-Eval 确定性启发式客观诊断（画布利用率、留白均衡、数据墨水比、对齐一致性、无重叠、色相克制、可选实测字号一致性；WCAG 对比度由几何门禁负责、不伪造测量值），不参与 100 分排名。
 - 原子发布契约不变：只有全部硬门禁同时通过才替换正式 `diagram.svg/.png/layout.json/qa-report.json`；失败保留旧好图并把详情写 `qa-failure.json`。`diagram.pptx` 已存在时默认不覆盖（另存 `diagram.generated.pptx` 保护手改）。
 
 ## 红绿测试（验证门禁本身）
@@ -71,6 +75,7 @@ npm run test:styles       # 7 范式跨图种与 paper 回归 + 焦点配额（1
 npm run test:spine        # 主干总线主轴对齐与线条秩序红测
 npm run test:methodology  # 原子哈希保护、传递约简与布局方法论红测
 npm run test:paper        # 论文范式专项（6 骨架、LaTeX 真编译 0 超框、Critic 单调、PPTX 保护、跨会场重导出）
+npm run test:v27          # 证据溯源、多轮改图防漂移/防遗忘、SciFig-Eval 感知审计专项
 npm run test:fast         # 跳过 whiteboard-cli（快，适合离线迭代）
 ```
 

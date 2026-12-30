@@ -9,10 +9,10 @@ description: >
   TikZ 配图、可编辑论文 PPT 配图、矢量论文 PDF 图。
   IR 声明式输入 + 自动布局（TALA 网格锁定/自由 TALA/ELK 多策略寻优/时序确定性布局/横纵主干总线/U 型对称/双柱/镜像对比泳道/网格），模型不再手算坐标；
   四重硬门禁（几何与像素级遮挡门禁、静态语义校验、官方 whiteboard-cli 兼容检查、渲染 PNG）+ 自动重试；
-  paper 范式内置 Paper Critic 两级评审与多候选择优、LaTeX/MathJax 矢量公式（无豆腐字）、出版级 TikZ/LaTeX PDF 与原生可编辑 PPTX 导出。
+  paper 范式内置 Paper Critic 两级评审与多候选择优、元素级证据溯源（explicit/derived/missing）、多轮改图回归门禁（防遗忘/防质量漂移/历史最优回退）、SciFig-Eval 确定性感知审计、LaTeX/MathJax 矢量公式（无豆腐字）、出版级 TikZ/LaTeX PDF 与原生可编辑 PPTX 导出。
   纯架构图风默认（淡彩分区+数字徽章+IconPark 图标覆盖，零解释文字），另含 6 套风格范式与论文专用范式。覆盖 lark-cli 认证、写入飞书画板原生节点。
 agent_created: true
-version: 2.6.1
+version: 2.7.0
 metadata:
   requires:
     bins: ["node"]
@@ -67,6 +67,7 @@ metadata:
    - **善用学术图元**：`kind:"tensor"`（2.5D 特征图块，配 `dims:"64×64×64"` 尺寸）、`kind:"trapezoid"`（编码器 `taper:"right"` / 解码器 `taper:"left"`）、`kind:"tokens"`（`tokens:["$x_1$","$x_2$","…","$x_n$"]` 等宽 token 格条，超 9 项自动折叠省略号）、`kind:"op"`（⊕/⊗ 圆算子）、`repeat` 或 `stack`（数字自动 `×N` 层叠）、`state:"frozen"/"trainable"`（矢量雪花/火焰）、`verdict:"good"/"bad"`（矢量 ✓/✗）、`focus:true`（核心创新暖色，全图程序上限 2 个）。
    - **线型含义分明**：`main` 深灰实线前向流、`aux` 灰虚线残差/skip、`grad` 赭色点线梯度/损失监督（避免数据流与梯度流同线型）；不同线型含义用 `legend`（或自动图例）解释清楚。
    - **忠实性默认开启**：`paper` 下 `allowAutoEdges` 默认 `false`（没声明的相邻站不自动补连线）、`allowTransitiveReduction` 默认 `false`（不擅自删边），保证 100% 忠于作者的方法逻辑。
+   - **证据溯源（v2.7）**：从论文正文/方法段落提炼 IR 时，给关键节点与边补 `evidence:"explicit"|"derived"` 和 `source:"§3.1 / Eq.(4)"`；`evidencePolicy:"strict"` 下任何未溯源元素触发 Tier 1 硬否决，杜绝「模块瞎编、连线反了」（吸收 Agent2Figure 证据契约）。
 
 最小论文 IR 示例（横向方法图）：
 
@@ -88,6 +89,8 @@ metadata:
   ]
 }
 ```
+
+**v2.7 多轮改图防漂移 / 防遗忘**：用户在同一输出目录上迭代改图时，写一份结构化 `requirements.json`（`must-keep` / `must-remove` / `constraint` + `preserveBaseline` + `driftThreshold`），构建传 `--requirements requirements.json`（或 `--preserve-baseline`）。回归门禁会核对基线节点/边是否丢失、Critic 分数是否滑坡、约束是否满足；任一失败则**回退历史最优**、原 `diagram.svg` / `figure.pdf` 不被覆盖，并写 `revision-regression.json` 与 `edit_log.json`。每轮诊断与补丁以类型化记录累积，不把越来越长的自然语言堆进 prompt（吸收 PaperBanana-Interact / CRAFTER）。`paper-critique.json` 同步给出 `evidenceAudit` 与 `perceptualAudit`（SciFig-Eval 确定性感知指标）。
 
 #### 分支 B：通用架构图 / 流程图 / 时序图（非论文场景）
 

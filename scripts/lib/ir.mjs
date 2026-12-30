@@ -43,6 +43,8 @@ export const ZONE_BAR = ["#3B7BE0", "#4FA572", "#C9953C"]; // 兼容旧字段
 export const FORBIDDEN_TEXT = ["金句", "适用场景", "优势vs局限", "优势 vs 局限", "适用边界", "一句话总结", "核心启示", "示例演示", "局限性", "优势与局限"];
 
 const VALID_KINDS = new Set(["card", "process", "start", "end", "pill", "decision", "focus", "service", "db", "queue", "op", "tensor", "trapezoid", "tokens"]);
+const VALID_EVIDENCE = new Set(["explicit", "derived", "missing"]);
+const VALID_EVIDENCE_POLICIES = new Set(["strict", "report"]);
 const VALID_PAPER_THEMES = ["neurips", "office", "state", "verdict", "grayscale"];
 const PAPER_THEME_ALIASES = { "office-pastel": "office", "frozen-trainable": "state", "verdict-contrast": "verdict" };
 
@@ -74,8 +76,11 @@ export function normalizeIR(raw) {
     if (note && noteW > (styleName === "paper" ? 20 : 14.5)) errors.push(`节点 ${id} 小注过宽（超过约 ${styleName === "paper" ? "20" : "14"} 个汉字宽，请精简）：${note}`);
     const rawTaper = String(n.taper || n.direction || "right").toLowerCase();
     const taper = ["left", "widen", "expand"].includes(rawTaper) ? "left" : "right";
+    if (n.evidence != null && !VALID_EVIDENCE.has(n.evidence)) errors.push(`节点 ${id} 未知 evidence: ${n.evidence}（可选 explicit/derived/missing）`);
     return {
       id, label, note,
+      evidence: n.evidence || null,
+      source: n.source != null ? String(n.source).slice(0, 120) : null,
       dims: n.dims != null ? String(n.dims).slice(0, 32) : (nk === "tensor" ? note : ""),
       tokens: nk === "tokens" ? normalizeTokens(n.tokens) : null,
       icon: n.icon ? String(n.icon) : "box",
@@ -126,6 +131,8 @@ export function normalizeIR(raw) {
     from: String(e.from || ""),
     to: String(e.to || ""),
     label: e.label ? String(e.label) : "",
+    evidence: e.evidence || null,
+    source: e.source != null ? String(e.source).slice(0, 120) : null,
     style: e.style === "link" ? "link" : ((e.style === "grad" || e.style === "gradient" || e.style === "loss") ? "grad" : (e.style === "aux" || e.style === "dashed" || e.style === "skip" || e.dashed ? "aux" : "main")),
     fromPort: e.fromPort || null,
     toPort: e.toPort || null,
@@ -133,7 +140,9 @@ export function normalizeIR(raw) {
   for (const e of edges) {
     if (!nodeIds.has(e.from)) errors.push(`边 ${e.id} from 不存在: ${e.from}`);
     if (!nodeIds.has(e.to)) errors.push(`边 ${e.id} to 不存在: ${e.to}`);
+    if (e.evidence != null && !VALID_EVIDENCE.has(e.evidence)) errors.push(`边 ${e.id} 未知 evidence: ${e.evidence}（可选 explicit/derived/missing）`);
   }
+  if (raw.evidencePolicy != null && !VALID_EVIDENCE_POLICIES.has(raw.evidencePolicy)) errors.push(`未知 evidencePolicy: ${raw.evidencePolicy}（可选 strict/report）`);
 
   const loops = (raw.loops || []).map((l, i) => ({
     label: String(l.label || `loop ${i + 1}`),
@@ -181,6 +190,7 @@ export function normalizeIR(raw) {
     targetRatio: raw.targetRatio ? Number(raw.targetRatio) : null,
     allowAutoEdges: raw.allowAutoEdges !== undefined ? Boolean(raw.allowAutoEdges) : styleName !== "paper",
     allowTransitiveReduction: raw.allowTransitiveReduction === true,
+    evidencePolicy: raw.evidencePolicy || null,
     uLeft: Array.isArray(raw.uLeft) ? raw.uLeft.map(String) : null,
     uRight: Array.isArray(raw.uRight) ? raw.uRight.map(String) : null,
     uBottleneck: raw.uBottleneck != null ? String(raw.uBottleneck) : null,
