@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.4.0-3B82F6" alt="version 2.4.0" />
+    <img src="https://img.shields.io/badge/version-2.5.0-3B82F6" alt="version 2.5.0" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
     <img src="https://img.shields.io/badge/paradigms-6%20styles-8B5CF6" alt="6 style paradigms" />
@@ -112,6 +112,18 @@
 </details>
 
 ---
+
+## 学术 / 论文图范式（`paper`）
+
+针对论文配图专门内置了 `style: "paper"` 范式（遵循 NeurIPS 2025 官方配色指南与顶会 Figure 1 统计惯例），支持两种常见论文图：
+
+| 顶会 AI 方法图（`neurips` 色板，2.32:1 横幅） | 研究技术路线图（`grayscale` 灰度学术蓝，开题/基金风） |
+|---|---|
+| ![顶会方法图](docs/examples/paper-model.png) | ![技术路线图](docs/examples/paper-roadmap.png) |
+
+- **方法图**（`layout: "spine"` + `direction: "RIGHT"`）：左→右横幅主轴、`×N` 层叠重复块、上方残差 `skip` 虚线旁路绕行进 **⊕ 圆形算子**、只在维度变化处写维度小注、左上角图例、暖珊瑚色只给核心创新模块。
+- **技术路线图**（`paperTheme: "grayscale"` + `direction: "DOWN"`）：「科学问题 → 研究阶段 → 预期成果」竖直单主线，右侧挂各阶段「研究方法」虚线支撑，黑白打印安全。
+- 字段用法：节点可写 `"kind": "op"`（圆算子，配 `"symbol": "+"`）、`"repeat": 6`（自动显示 `×6` 层叠）、`"focus": true`（核心模块高亮）；顶层可配 `"legend": [...]`、`"paperTheme": "neurips" | "grayscale"`。完整规格见 [`references/style-paradigms.md`](references/style-paradigms.md) 2.7 节。
 
 ## 一分钟快速上手
 

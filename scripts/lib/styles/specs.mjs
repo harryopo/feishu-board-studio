@@ -4,7 +4,7 @@
 //   blueprint（工程蓝图）/ sketch（手绘铅笔）/ notion（Notion 极简柔和）
 import { estWidth, snap4 } from "../geometry.mjs";
 
-export const STYLE_NAMES = ["pure-arch", "editorial", "claude", "blueprint", "sketch", "notion"];
+export const STYLE_NAMES = ["pure-arch", "editorial", "claude", "blueprint", "sketch", "notion", "paper"];
 
 export function resolveStyleName(raw) {
   if (raw && STYLE_NAMES.includes(raw)) return raw;
@@ -14,7 +14,13 @@ export function resolveStyleName(raw) {
 // 节点尺寸预算（供 IR 布局前调用，保证文字/图标位置不互压且满足 validate-diagram 左对齐公式）
 export function styleNodeSize(n, style, kind) {
   if (kind === "sequence") return { w: snap4(208), h: 68 };
+  if (n.kind === "op") return { w: 56, h: 56 };
   if (n.kind === "decision") return { w: 248, h: 148 };
+  if (style === "paper") {
+    const isP = n.kind === "start" || n.kind === "end" || n.kind === "pill";
+    if (isP) return { w: snap4(Math.max(196, estWidth(n.label, 16) + 88)), h: 56 };
+    return { w: snap4(Math.max(224, Math.min(320, Math.max(estWidth(n.label, 16), n.note ? estWidth(n.note, 14) : 0) + 88))), h: n.note ? 72 : 60 };
+  }
   const isPill = n.kind === "start" || n.kind === "end" || n.kind === "pill";
 
   if (style === "claude") {
@@ -39,6 +45,11 @@ export function styleNodeSize(n, style, kind) {
 
 // 连线颜色与箭头尺寸配置（每个风格独立的色彩角色规则，非纯换色调）
 export function edgeVisual(e, styleSpec, layout) {
+  if (styleSpec.name === "paper") {
+    if (e.style === "aux") return { stroke: "#64748B", width: 1.5, dash: "5 4", labelColor: "#475569", arrowLen: 10, halfW: 4.6 };
+    if (e.style === "link") return { stroke: "#2563EB", width: 1.9, dash: "", labelColor: "#1D4ED8", arrowLen: 11, halfW: 5 };
+    return { stroke: "#334155", width: 1.7, dash: "", labelColor: "#334155", arrowLen: 11, halfW: 5 };
+  }
   const targetNode = layout.nodes.find((n) => n.id === e.to);
   if (styleSpec.name === "editorial") {
     // diagram-design 色彩角色：默认蓝石灰 muted、外部 link 蓝 #2E5AA8、仅焦点链路用焦橘 accent

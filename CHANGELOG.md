@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.5.0 (2026-12-30)
+
+### 新增第 7 套风格范式：`paper`（学术论文方法图 & 技术路线图）与横向 Spine-Bus 布局
+
+- **调研依据**：Google Research《NeurIPS 2025 Diagram Style Guide》（Soft Tech & Scientific Pastels）、PaperBanana 附录 F、Top-Conf Figure Gallery 统计（2,298 张顶会主图宽高比中位数 **2.35:1**、94% >1.5:1）、SciFig 模型图画法惯例，并对比调研 PaperBanana / AutoFigure / FigGenie / TikZ / draw.io 等学术绘图方案。
+- **新增 `paper` 范式（`scripts/lib/styles/render-paper.mjs`）**：
+  - 双主题 `paperTheme`：`neurips`（默认低饱和 pastel：奶油输入/浅蓝计算/薄荷输出/淡紫变换 + 暖珊瑚 `#C2610C` 仅标核心创新模块）与 `grayscale`（黑白打印安全灰度 + 单学术蓝 `#2563EB` 强调）。
+  - 学术造型与线型：**前向主流用深灰细实线**（`#334155` 1.7px，非工程蓝）；**残差/跳跃/辅助流用细虚线**（`#64748B` `5 4`）；`kind: "op"` **⊕ 圆形算子节点**（`symbol` 自定义符号，豁免图标门禁）；`repeat`/`stack` **×N 层叠概括**（用 L 形 polyline 侧边轮廓表示层叠厚度，杜绝错位 `<rect>` 触发画板 `nodeOverlap`）；`legend` **左上角图例**按 `minAllY`（全图元素最小 y）自动定位在顶部安全空白带。
+- **新增横向 Spine-Bus 布局（`scripts/lib/layout-spine-h.mjs`）**：`layout: "spine"` 且 `direction: "RIGHT"` 时启用——主轴各站中心严格对齐同一水平中轴 `spineY`（偏移=0）、相邻站扇出/汇流走**垂直母线零重叠**；**向前跨站跳跃（残差 skip）自动走上方水平旁路车道绕行**，向后反馈走下方车道。母线自动与容器虚线框保持净距。
+- **图例避让增强**：有 `legend` 时布局顶部统一预留空间，`layout-spine.mjs` / `layout-diagram.mjs` 同步预留，确保图例与节点/残差车道零重叠。
+- **门禁新增 `invalid-arrow`**：拦截箭头 polygon 缺失/`points` 无效或尺寸退化为 0 的情况。
+- **测试与文档**：`paper` 最小 IR 片段与两张完整样例（顶会方法图 `paper-model` 宽高比 **2.32:1**、研究技术路线图 `paper-roadmap`）均实测四重门禁 **0 error 0 warning**；纳入 `npm run test:styles` 回归。`references/style-paradigms.md` 新增 2.7 节完整规格卡与最小可复制 IR，明确 `paper` 统一走 IR 流水线（旧 `style-paper.md` 仅作历史色彩参考）。
+
 ## 2.4.0 (2026-12-30)
 
 ### 吸收主流布局方法论调研升级：4 项布局秩序门禁 + 原子发布 + 证据化修复单 + 传递约简

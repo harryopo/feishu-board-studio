@@ -67,7 +67,7 @@ export function runStaticChecks(svg, opts = {}) {
     const id = a["data-node"] || a["data-box"];
     if (!id) continue;
     const x = Number(a.x || 0), y = Number(a.y || 0), w = Number(a.width || 0), h = Number(a.height || 0);
-    nodes.push({ id, kind: "rect", x, y, w, h, shape: "rect" });
+    nodes.push({ id, kind: "rect", op: a["data-kind"] === "op", x, y, w, h, shape: "rect" });
   }
   for (const m of svg.matchAll(/<polygon\b([^>]*)\/?>/g)) {
     const a = attrs(m[1]);
@@ -80,10 +80,11 @@ export function runStaticChecks(svg, opts = {}) {
 
   // 图标覆盖率：每个节点恰好一个 data-icon-for
   const iconTags = new Set([...svg.matchAll(/data-icon-for="([^"]+)"/g)].map((m) => m[1]));
-  const missingIcons = [...nodeIds].filter((id) => !iconTags.has(id));
+  const iconRequiredIds = new Set(nodes.filter((n) => !n.op).map((n) => n.id));
+  const missingIcons = [...iconRequiredIds].filter((id) => !iconTags.has(id));
   if (missingIcons.length) add("error", "icon-coverage", `图标未 100% 覆盖，缺图标节点：${missingIcons.join(", ")}`);
   const iconCount = iconTags.size;
-  if (iconCount !== nodeIds.size) warnings.push({ check: "icon-count", message: `图标标记数 ${iconCount} 与节点数 ${nodeIds.size} 不等` });
+  if (iconCount !== iconRequiredIds.size) warnings.push({ check: "icon-count", message: `图标标记数 ${iconCount} 与应配图标节点数 ${iconRequiredIds.size} 不等` });
 
   // 节点重叠（外接 bbox）
   for (let i = 0; i < nodes.length; i += 1) {
@@ -172,6 +173,16 @@ export function runStaticChecks(svg, opts = {}) {
     if (pts.length) arrowTipMap.set(a["data-arrow-for"], pts[0]);
   }
 
+  // N0. 箭头多边形有效性（禁止 points=undefined 或退化空箭头）
+  for (const m of svg.matchAll(/<polygon\b([^>]*data-arrow-for="[^"]+"[^>]*)\/?>/g)) {
+    const a = attrs(m[1]);
+    const pts = parsePoints(a.points);
+    if (pts.length < 3) add("error", "invalid-arrow", `箭头 ${a["data-arrow-for"]} 多边形点数不足或 points 无效`);
+    else {
+      const b = bboxOf(pts);
+      if (b.w < 2 || b.h < 2) add("error", "invalid-arrow", `箭头 ${a["data-arrow-for"]} 尺寸退化（${b.w}x${b.h}）`);
+    }
+  }
   // N1. 角点端口禁令（来源：diagram-design 规则 4 / next-ai-draw-io Rule 7 / bilingual 连接点规则：禁角点，离角 ≥12px）
   for (const c of connectors) {
     const cid = c.a["data-connector"], from = c.a["data-from"], to = c.a["data-to"];
@@ -404,7 +415,7 @@ export function runStaticChecks(svg, opts = {}) {
   return {
     errors, warnings,
     metrics: {
-      nodes: nodes.length, connectors: connectors.length, icons: iconCount, iconCoverage: nodeIds.size ? iconCount / nodeIds.size : 0,
+      nodes: nodes.length, connectors: connectors.length, icons: iconCount, iconCoverage: iconRequiredIds.size ? iconCount / iconRequiredIds.size : 1,
       crossings, totalBends, maxBends, zones: zones.length,
     },
   };

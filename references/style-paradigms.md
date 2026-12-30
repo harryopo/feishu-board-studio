@@ -1,4 +1,6 @@
-# 风格范式规范（Style Paradigms）— IR 流水线的 6 套视觉范式
+# 风格范式规范（Style Paradigms）— IR 流水线的 7 套视觉范式
+
+> 注：`references/style-paper.md` 是 v1 手写模板时代的学术配色参考；**画论文图请统一使用本文件 2.7 节的 `style: "paper"` IR 范式**（走自动布局与四重门禁流水线，支持 `×N` 堆叠、⊕ 圆算子、残差旁路与图例）。
 
 ## 0. 什么是「风格范式」（Style Paradigm）
 
@@ -25,6 +27,7 @@
 | 蓝图风、工程图、蓝图纸、部署拓扑、云原生蓝图 | `blueprint` | DOWN（或自由拓扑） | 深海蓝图纸底 + 亮青方角细线 + 工程括号角标 | 需要嵌入浅色打印文档且不能大面积深底时 |
 | 手绘风、草图、铅笔、涂鸦、讨论稿、头脑风暴 | `sketch` | 按图种（流程图自动排） | 暖纸底 + 铅笔双道抖线框（文字锐利）+ 墨线 | 需要精确工业制图的正式交付文档 |
 | Notion 风、极简、嵌入文档/Wiki、干净柔和 | `notion` | DOWN | 白底浅灰卡 + pastel 图标底托 + 虚线分组 + 全图统一细蓝线 | 强调复杂多色告警/状态语义映射时 |
+| 论文架构图、顶会方法图、Figure 1、NeurIPS/ICML/CVPR 风、研究技术路线图、开题报告图 | `paper` | RIGHT（横向 `spine` 方法图）/ DOWN（技术路线图） | 横幅低饱和 pastel（或黑白灰度）+ 深灰细前向线 + 虚线残差 + ⊕ 圆算子 + `×N` 层叠 + 左上 Legend | 需要 LaTeX 原生数学字体逐像素对齐的排版终稿（可出 SVG 再进 Inkscape/TikZ 润色） |
 
 `palette` 字段（`tech-blue` / `warm-amber` / `graphite`）**只对 `pure-arch` 生效**；其它范式的色值已按各自 WCAG 契约固化在 token 表中，换色请直接换范式。
 
@@ -131,6 +134,47 @@
 - **造型**：卡左侧 **44×44 圆角底托（`rx=11`）** + 内嵌 `24px` 单色小图标，文字统一在 `x+70` 左对齐；卡高 88（带小注）/ 76（无小注）。
 - **程序强制纪律**：单一箭头色（除字色深一号蓝 `#2563EB` 保证文字对比度外，线条与箭头全部 `#3B82F6`）；底托色严格控制 3 种，全图非白填充色数 ≤4（远低于校验器 ≤7 限制）。
 - **最小骨架**：同 `evals/samples/style-notion.ir.json`。
+
+### 2.7 `paper` —— 学术论文范式（顶会方法图 & 技术路线图）
+
+- **血统与统计依据**：Google Research《NeurIPS 2025 Diagram Style Guide》（"Soft Tech & Scientific Pastels"）+ PaperBanana 附录 F + Top-Conf Figure Gallery（2,298 张顶会主图：宽高比中位数 **2.35:1**、94% >1.5:1）与 FigGenie 惯例。线宽细统一、扁平无阴影、饱和度只给主角。
+- **两套子主题（`paperTheme` 字段，默认 `neurips`）**：
+  - `neurips`（Soft Tech & Pastels）：纯白 `#FFFFFF` 画布；卡片低饱和淡色填充 + 同色系深一档描边（sw=1.4）：浅蓝 `#E6F1FD/#5B8DEF`（计算子层）、奶油 `#FBF4E4/#C7A157`（输入数据）、薄荷 `#E4F5EC/#3F9E74`（输出结果）、淡紫 `#F0ECFA/#8E76CC`（变换/结构）、岩灰 `#F3F5F7/#8A97A6`（基础）。**核心创新模块（`focus: true`）**：暖杏 `#FEF3E2` + 暖珊瑚描边 `#C2610C`（2px）+ 深暖标题字 `#7C2D12`。**前向主数据流用深灰 `#334155`（非工程蓝！）1.7px 实线**；**残差/跳跃/辅助流用 `#64748B` `5 4` 细虚线**；`style:"link"` 用于学术蓝 `#2563EB` 高亮关键路径。
+  - `grayscale`（黑白打印/色盲安全）：灰白 `#F4F5F7` / `#F8FAFC` 卡底 + `#64748B` 1.3px 描边，唯一学术蓝 `#2563EB` 淡底 `#E8F0FE` 标核心创新阶段；连线主 `#1F2937`、辅 `#64748B`。
+- **学术专属构件与程序纪律**：
+  1. **⊕ 圆形算子（`kind: "op"`）**：画 `56×56` `rx=28` 正圆（`<rect>` 形态确保画板识别为节点），内写 `symbol`（默认 `+`，可写 `⊗` 等），`symbol` 自动作为 `label`；**豁免图标门禁**（符合顶会“算子用纯符号圆节点”规范），文字深墨 22px bold。
+  2. **×N 层叠概括（`repeat: 6` 或 `stack: "×6"`）**：卡片右下角画 **2 条 L 形 polyline 侧边轮廓线**表现“一叠层”厚度，右上角写 `×6` 角标。**绝不用错位 `<rect>` 叠底**（画板 `whiteboard-cli` 会把错位矩形判 `nodeOverlap`）。
+  3. **图例（`legend: [{ label, color, stroke } 或 { label, dashed: true, color }]`）**：在左上角一次性定义。位置按 **`minAllY`（全图节点、容器、连线、标签的最小 y 值）减 44px 动态计算**——永远位于所有图形元素上方的空白带，不与残差车道或节点相撞；图例色块画在所有连线与卡片之后的顶层。
+  4. **焦点克制**：`focus: true` 最多 2 个（超出自动降级）。
+  5. 论文方法图**默认不画大标题**（`title: ""` 或不传，图题交给 LaTeX `\caption{}`）。
+- **推荐骨架：横向 Spine-Bus（`layout: "spine"` + `direction: "RIGHT"`）**：
+  - `spine` 列出主链节点/容器 id（如 `["inp", "encBlk", "add", "core", "out"]`），所有站中心严格对齐同一水平中轴 `spineY`（偏移=0）；相邻站扇出/汇流走**垂直母线**（`busBars` 无箭头主干 + 分支带箭头，零重叠线段）；容器内子模块沿 y 竖排（内边距左右 32px、顶 52px）。
+  - **残差/跳跃连接**：从较前的节点（如 `inp`）连到跨过中间站之后的 `op` 节点（`ti > si+1`），程序自动走**上方水平旁路车道**（`laneY = 112 + k×28` 递增）绕行，从源顶向上、水平过顶、向下进 ⊕ 顶——零交叉！
+  - **反馈/回传边**（`ti < si`）：自动走**下方水平反馈车道**。
+- **技术路线图（`paperTheme: "grayscale"` + `direction: "DOWN"`）**：`spine` 写 `["q","p1","p2","p3","g"]`（科学问题 → 三个研究阶段 → 预期成果，阶段含 note 一句话小注），把每阶段「研究方法」节点不放进 `spine`，用 `aux` 虚线连向对应阶段节点——程序自动把方法卡排在右侧同高位置并用短水平虚线相连（左主线、右方法支撑），创新阶段标 `focus: true`。
+- **尺寸规范**：横幅方法图由横向 spine 自然产出约 **2.2~2.9:1** 宽高比（接近顶会中位 2.35:1），单站走廊 136px。文字字号 14~16px（受画板 ≥14px 约束）；若投稿需印刷 ≥6pt 与 LaTeX 数学字体一致，可把产出的矢量 `diagram.svg` 导入 Inkscape / Illustrator / LaTeX 微调缩放与字体。
+- **最小可复制 IR（横向顶会方法图）**：
+  ```json
+  { "style": "paper", "paperTheme": "neurips", "layout": "spine", "direction": "RIGHT", "kind": "architecture",
+    "legend": [{ "label": "输入", "color": "#FBF4E4", "stroke": "#C7A157" }, { "label": "核心方法", "color": "#FEF3E2", "stroke": "#C2610C" }, { "label": "残差 (skip)", "dashed": true, "color": "#64748B" }],
+    "containers": [{ "id": "blk", "label": "Encoder ×6" }],
+    "nodes": [
+      { "id": "emb", "label": "Input Embed", "note": "B × L × d", "icon": "layers", "colorRole": "cream" },
+      { "id": "mha", "label": "Attention", "icon": "eye", "container": "blk", "colorRole": "blue" },
+      { "id": "ffn", "label": "FFN", "icon": "cpu", "container": "blk", "colorRole": "blue" },
+      { "id": "add", "kind": "op", "symbol": "+" },
+      { "id": "mine", "label": "Our Module", "icon": "brain", "focus": true },
+      { "id": "out", "label": "Prediction", "icon": "target", "kind": "end" }
+    ],
+    "spine": ["emb", "blk", "add", "mine", "out"],
+    "edges": [
+      { "from": "emb", "to": "mha" }, { "from": "emb", "to": "ffn" },
+      { "from": "mha", "to": "add" }, { "from": "ffn", "to": "add" },
+      { "from": "add", "to": "mine" }, { "from": "mine", "to": "out" },
+      { "from": "emb", "to": "add", "label": "skip", "style": "aux" }
+    ] }
+  ```
+  （完整实测样例：`evals/samples/paper-model.ir.json` 与 `evals/samples/paper-roadmap.ir.json`，效果图 `docs/examples/paper-model.png` / `paper-roadmap.png`。）
 
 ---
 

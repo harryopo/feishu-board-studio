@@ -41,7 +41,7 @@ export const ZONE_BAR = ["#3B7BE0", "#4FA572", "#C9953C"]; // 兼容旧字段
 // 纯架构风铁律禁词（命中即硬失败）
 export const FORBIDDEN_TEXT = ["金句", "适用场景", "优势vs局限", "优势 vs 局限", "适用边界", "一句话总结", "核心启示", "示例演示", "局限性", "优势与局限"];
 
-const VALID_KINDS = new Set(["card", "process", "start", "end", "pill", "decision", "focus", "service", "db", "queue"]);
+const VALID_KINDS = new Set(["card", "process", "start", "end", "pill", "decision", "focus", "service", "db", "queue", "op"]);
 const PALETTE_KEYS = Object.keys(PALETTES);
 
 export function normalizeIR(raw) {
@@ -57,7 +57,7 @@ export function normalizeIR(raw) {
     const id = String(n.id || `n${i + 1}`);
     const nk = n.kind || (kind === "flowchart" ? "process" : "card");
     if (!VALID_KINDS.has(nk)) errors.push(`节点 ${id} 未知 kind: ${nk}`);
-    const label = String(n.label || n.name || "").trim();
+    const label = String(n.label || n.name || (nk === "op" ? (n.symbol || "+") : "")).trim();
     if (!label) errors.push(`节点 ${id} 缺少 label`);
     const note = n.note != null ? String(n.note).slice(0, 24) : "";
     if (note && estWidth(note, 14) / 14 > 14.5) errors.push(`节点 ${id} 小注过宽（超过约 14 个汉字宽）：${note}`);
@@ -69,6 +69,9 @@ export function normalizeIR(raw) {
       focus: Boolean(n.focus),
       colorRole: n.colorRole || null,
       num: n.num != null ? String(n.num) : null,
+      stackLabel: n.stack ? String(n.stack) : (n.repeat ? ("×" + n.repeat) : (n.stackLabel ? String(n.stackLabel) : null)),
+      symbol: n.symbol ? String(n.symbol) : null,
+      colorRole: n.colorRole || null,
       rawIconColor: n.iconColor || null,
     };
   });
@@ -126,7 +129,8 @@ export function normalizeIR(raw) {
     throw err;
   }
 
-  const direction = (raw.direction ? raw.direction.toUpperCase() : (styleName === "editorial" ? "RIGHT" : "DOWN")) === "RIGHT" ? "RIGHT" : "DOWN";
+    const rawDir = (raw.direction ? raw.direction.toUpperCase() : (styleName === "editorial" || (styleName === "paper" && !ir.containers) ? "RIGHT" : "DOWN"));
+  const direction = ["RIGHT", "DOWN", "UP"].includes(rawDir) ? rawDir : "DOWN";
   const palette = { ...PALETTES[themeName], ...(raw.accent ? { accent: raw.accent } : {}) };
 
   // 尺寸预算（全部 4 的倍数，4px 网格纪律）
@@ -140,6 +144,8 @@ export function normalizeIR(raw) {
   return {
     style: styleName,
     layoutMode: raw.layout === "spine" ? "spine" : (raw.layout || null),
+    legend: Array.isArray(raw.legend) ? raw.legend : null,
+    paperTheme: raw.paperTheme || "neurips",
     spine: Array.isArray(raw.spine) ? raw.spine.map(String) : [],
     kind,
     title: raw.title || "",

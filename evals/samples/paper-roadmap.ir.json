@@ -1,0 +1,117 @@
+{
+  "style": "paper",
+  "paperTheme": "grayscale",
+  "layout": "spine",
+  "direction": "DOWN",
+  "kind": "architecture",
+  "title": "",
+  "subtitle": "",
+  "legend": [
+    {
+      "label": "研究主线（阶段推进）",
+      "color": "#F4F5F7",
+      "stroke": "#64748B"
+    },
+    {
+      "label": "核心创新阶段",
+      "color": "#E8F0FE",
+      "stroke": "#2563EB"
+    },
+    {
+      "label": "研究方法支撑",
+      "dashed": true,
+      "color": "#64748B"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "q",
+      "label": "科学问题提出",
+      "icon": "help",
+      "kind": "start"
+    },
+    {
+      "id": "p1",
+      "label": "阶段一：理论建模",
+      "note": "机制分析与假设",
+      "icon": "document"
+    },
+    {
+      "id": "p2",
+      "label": "阶段二：方法构建",
+      "note": "核心模型设计（创新点）",
+      "icon": "cpu",
+      "focus": true
+    },
+    {
+      "id": "p3",
+      "label": "阶段三：实证检验",
+      "note": "对照实验与消融",
+      "icon": "eye"
+    },
+    {
+      "id": "g",
+      "label": "预期成果产出",
+      "icon": "target",
+      "kind": "end"
+    },
+    {
+      "id": "m1",
+      "label": "文献计量 / 演绎推理",
+      "note": "理论分析工具",
+      "icon": "search"
+    },
+    {
+      "id": "m2",
+      "label": "算法建模 / 消融验证",
+      "note": "实验对照设计",
+      "icon": "tool"
+    },
+    {
+      "id": "m3",
+      "label": "统计分析 / 案例交叉验证",
+      "note": "显著性检验",
+      "icon": "layers"
+    }
+  ],
+  "spine": [
+    "q",
+    "p1",
+    "p2",
+    "p3",
+    "g"
+  ],
+  "edges": [
+    {
+      "from": "q",
+      "to": "p1"
+    },
+    {
+      "from": "p1",
+      "to": "p2"
+    },
+    {
+      "from": "p2",
+      "to": "p3"
+    },
+    {
+      "from": "p3",
+      "to": "g"
+    },
+    {
+      "from": "p1",
+      "to": "m1",
+      "style": "aux"
+    },
+    {
+      "from": "p2",
+      "to": "m2",
+      "style": "aux"
+    },
+    {
+      "from": "p3",
+      "to": "m3",
+      "style": "aux"
+    }
+  ]
+}

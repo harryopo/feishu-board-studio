@@ -165,6 +165,9 @@ async function main() {
     loops: [{ label: "loop [结果不足]", from: "m3", to: "m7" }],
   };
   const allCases = { ...STYLE_SAMPLES };
+  for (const pk of ["paper-model", "paper-roadmap"]) {
+    allCases[pk] = JSON.parse(fs.readFileSync(path.join(SK, "evals", "samples", pk + ".ir.json"), "utf8"));
+  }
   for (const st of ["editorial", "claude", "blueprint", "sketch", "notion"]) {
     allCases[st + "-seq"] = { ...SEQ_BASE, style: st, title: `Agent 消息时序（${st}）` };
   }

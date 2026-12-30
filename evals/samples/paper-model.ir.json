@@ -1,0 +1,135 @@
+{
+  "style": "paper",
+  "paperTheme": "neurips",
+  "layout": "spine",
+  "direction": "RIGHT",
+  "kind": "architecture",
+  "title": "",
+  "subtitle": "",
+  "legend": [
+    {
+      "label": "输入嵌入",
+      "color": "#FBF4E4",
+      "stroke": "#C7A157"
+    },
+    {
+      "label": "编码子层",
+      "color": "#E6F1FD",
+      "stroke": "#5B8DEF"
+    },
+    {
+      "label": "本文方法",
+      "color": "#FEF3E2",
+      "stroke": "#C2610C"
+    },
+    {
+      "label": "残差连接 (skip)",
+      "dashed": true,
+      "color": "#64748B"
+    }
+  ],
+  "containers": [
+    {
+      "id": "encBlk",
+      "label": "Encoder Block ×6"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "inp",
+      "label": "Input Embed",
+      "note": "B × L × d",
+      "icon": "layers",
+      "colorRole": "cream"
+    },
+    {
+      "id": "attn",
+      "label": "Self-Attention",
+      "note": "h = 12 heads",
+      "icon": "eye",
+      "container": "encBlk",
+      "colorRole": "blue"
+    },
+    {
+      "id": "cross",
+      "label": "Cross-Attention",
+      "note": "context K, V",
+      "icon": "exchange",
+      "container": "encBlk",
+      "colorRole": "blue"
+    },
+    {
+      "id": "ffn",
+      "label": "Feed-Forward",
+      "note": "d_ff = 4d",
+      "icon": "cpu",
+      "container": "encBlk",
+      "colorRole": "blue"
+    },
+    {
+      "id": "add",
+      "kind": "op",
+      "symbol": "+"
+    },
+    {
+      "id": "core",
+      "label": "Modality Fusion",
+      "note": "Our Proposed",
+      "icon": "brain",
+      "focus": true
+    },
+    {
+      "id": "out",
+      "label": "Task Output",
+      "icon": "target",
+      "kind": "end"
+    }
+  ],
+  "spine": [
+    "inp",
+    "encBlk",
+    "add",
+    "core",
+    "out"
+  ],
+  "edges": [
+    {
+      "from": "inp",
+      "to": "attn"
+    },
+    {
+      "from": "inp",
+      "to": "cross"
+    },
+    {
+      "from": "inp",
+      "to": "ffn"
+    },
+    {
+      "from": "attn",
+      "to": "add"
+    },
+    {
+      "from": "cross",
+      "to": "add"
+    },
+    {
+      "from": "ffn",
+      "to": "add"
+    },
+    {
+      "from": "add",
+      "to": "core"
+    },
+    {
+      "from": "core",
+      "to": "out"
+    },
+    {
+      "from": "inp",
+      "to": "add",
+      "label": "skip",
+      "style": "aux"
+    }
+  ]
+}

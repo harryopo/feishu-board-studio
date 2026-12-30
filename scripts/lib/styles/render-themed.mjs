@@ -3,6 +3,7 @@
 import { estWidth, escapeXml, arrowHead, segHitsRect } from "../geometry.mjs";
 import { resolveIcon, iconTag } from "../icons.mjs";
 import { edgeVisual, resolveStyleName } from "./specs.mjs";
+import { renderPaperIR } from "./render-paper.mjs";
 
 const SPECS = {
   editorial: {
@@ -243,6 +244,7 @@ function renderZoneLabels(layout, spec, out) {
 
 export function renderThemedIR(rawLayout) {
   const styleName = resolveStyleName(rawLayout.style);
+  if (styleName === "paper") return renderPaperIR(rawLayout);
   // editorial 1-accent 焦点预算：最多 2 个强调焦点（显式 focus:true 优先于 decision），超出自动降级为中性墨色
   const layout = styleName === "editorial"
     ? { ...rawLayout, nodes: applyFocusBudget(rawLayout.nodes) }

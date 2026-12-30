@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.4.0-3B82F6" alt="version 2.4.0" />
+    <img src="https://img.shields.io/badge/version-2.5.0-3B82F6" alt="version 2.5.0" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
     <img src="https://img.shields.io/badge/paradigms-6%20styles-8B5CF6" alt="6 style paradigms" />
@@ -112,6 +112,18 @@ Change a single field — `"style"` — at the top of the IR, and the same struc
 </details>
 
 ---
+
+## Academic / Paper Figure Paradigm (`paper`)
+
+Built on the NeurIPS 2025 official style guide ("Soft Tech & Scientific Pastels") and Top-Conf Figure 1 layout statistics (median aspect ratio 2.35:1):
+
+| Top-Conf AI Method Figure (`neurips` palette, 2.32:1 banner) | Technical Roadmap (`grayscale`, proposal/grant style) |
+|---|---|
+| ![Paper method figure](docs/examples/paper-model.png) | ![Research roadmap](docs/examples/paper-roadmap.png) |
+
+- **Method figures** (`layout: "spine"` + `direction: "RIGHT"`): horizontal spine, `×N` stacked block outlines, residual `skip` dashed bypass flowing into a circular **⊕ operator**, tensor-dimension sublabels, a top-left legend, and warm-coral reserved for your core contribution.
+- **Technical roadmaps** (`paperTheme: "grayscale"` + `direction: "DOWN"`): single vertical spine (Problem → Stages → Outcomes) with research-method sidecars linked by short dashed arrows; grayscale-safe for printing.
+- Node extras: `"kind": "op"` (operator circle with `"symbol"`), `"repeat": 6` (`×6` stack), `"focus": true`; top-level `"legend"` and `"paperTheme"`.
 
 ## Quick Start in One Minute
 

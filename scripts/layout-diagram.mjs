@@ -75,7 +75,7 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
 
   // 归一平移：保证画布四边 ≥56px 且顶部标题区充足
   const hasTitle = Boolean(ir.title);
-  const targetTop = ir.kind === "sequence" ? (hasTitle ? 148 : 64) : (hasTitle ? 152 : 56);
+  const targetTop = (ir.legend && ir.legend.length) ? (hasTitle ? 204 : 180) : (ir.kind === "sequence" ? (hasTitle ? 148 : 64) : (hasTitle ? 152 : 56));
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   const allXMin = (v) => { if (v < minX) minX = v; };
   const allYMin = (v) => { if (v < minY) minY = v; };
@@ -105,6 +105,8 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
 
   const out = {
     style: ir.style,
+    paperTheme: ir.paperTheme,
+    legend: ir.legend,
     kind: ir.kind,
     title: ir.title,
     subtitle: ir.subtitle,
@@ -119,8 +121,8 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
     edges: shiftEdges,
   };
   if (best.busBars) out.busBars = shiftBusBars;
-  if (best.spineMeta) out.spineMeta = { ...best.spineMeta, spineX: best.spineMeta.spineX + dx };
-  if (ir.kind !== "sequence" && best.engine !== "spine-bus") {
+  if (best.spineMeta) out.spineMeta = { ...best.spineMeta, ...(best.spineMeta.spineX != null ? { spineX: best.spineMeta.spineX + dx } : {}), ...(best.spineMeta.spineY != null ? { spineY: best.spineMeta.spineY + dy } : {}) };
+  if (ir.kind !== "sequence" && best.engine !== "spine-bus" && best.engine !== "spine-bus-h") {
     // 端口正交修正 + 最终折线上重放标签（保证标签永远对应最终线）
     refineEdgeEndpoints(out.edges, out.nodes);
     const finalLabels = placeLabelsForEdges(out.edges, out.nodes, out.containers);

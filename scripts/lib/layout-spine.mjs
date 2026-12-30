@@ -7,8 +7,10 @@
 import { orthoSnap } from "./geometry.mjs";
 import { computeMetrics, scoreMetrics } from "./score-layout.mjs";
 import { placeLabelsForEdges } from "./label-place.mjs";
+import { layoutSpineHorizontal } from "./layout-spine-h.mjs";
 
 export function layoutSpine(ir) {
+  if (ir.direction === "RIGHT") return layoutSpineHorizontal(ir);
   const nodeById = new Map(ir.nodes.map((n) => [n.id, n]));
   const contById = new Map(ir.containers.map((c) => [c.id, c]));
 
@@ -53,7 +55,7 @@ export function layoutSpine(ir) {
   const outContainers = [];
   const nodePos = new Map();
 
-  const headerOffset = ir.title ? 152 : 60;
+  const headerOffset = (ir.legend && ir.legend.length) ? 152 : (ir.title ? 152 : 60);
   let cursorY = headerOffset;
   stations.forEach((st, si) => {
     const w = widths[si];
