@@ -12,7 +12,7 @@ description: >
   paper 范式内置 Paper Critic 两级评审与多候选择优、LaTeX/MathJax 矢量公式（无豆腐字）、出版级 TikZ/LaTeX PDF 与原生可编辑 PPTX 导出。
   纯架构图风默认（淡彩分区+数字徽章+IconPark 图标覆盖，零解释文字），另含 6 套风格范式与论文专用范式。覆盖 lark-cli 认证、写入飞书画板原生节点。
 agent_created: true
-version: 2.6.0
+version: 2.6.1
 metadata:
   requires:
     bins: ["node"]

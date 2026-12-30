@@ -1,6 +1,6 @@
 {
   "name": "feishu-board-studio",
-  "version": "2.6.0",
+  "version": "2.6.1",
   "description": "Feishu whiteboard + publication-ready paper figures (IR auto-layout, 7 paradigms, 4 hard gates, LaTeX/TikZ PDF, editable PPTX)",
   "private": true,
   "type": "commonjs",

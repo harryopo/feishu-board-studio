@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.1 (2026-12-30)
+
+### 打包补全修复
+
+- 补入 v2.6.0 提交时漏纳入 Git 索引的 （出版导出编排模块），修复全新  运行 paper 构建时的 。新增“全仓相对导入与 Git 跟踪文件一致性”核对。
+
 ## 2.6.0 (2026-12-30)
 
 ### 论文配图深度升级：吸纳 PaperBanana、FigGenie、AutoFigure、TikZ 的学术配图流水线（Paper Critic + 矢量 LaTeX 公式 + 5 大论文骨架 + 真实编译 PDF + 原生可编辑 PPTX）
