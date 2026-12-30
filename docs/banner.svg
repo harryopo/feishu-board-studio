@@ -12,7 +12,7 @@
 
   <!-- Left typography -->
   <rect x="56" y="52" width="66" height="26" rx="13" fill="#3B82F6" fill-opacity="0.25"/>
-  <text x="89" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#7DD3FC">v2.7</text>
+  <text x="89" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#7DD3FC">v2.8</text>
 
   <text x="56" y="138" font-size="50" font-weight="800" fill="#FFFFFF">feishu-board-studio</text>
   <text x="56" y="186" font-size="22" font-weight="600" fill="#DBEAFE">声明式 IR · 四重硬门禁 · 论文 PDF / TikZ / PPTX · 飞书原生节点</text>

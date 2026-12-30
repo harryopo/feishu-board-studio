@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.8.0 (2026-12-30)
+
+### 飞书原生可编辑优先 + CLI 全闭环 + 原生排版预设
+
+用户明确指出「飞书的最大特点就是可编辑」。本版本从写入侧重构，不再把 SVG 当纯视觉快照导入，完整补齐飞书 CLI 能力接线。
+
+- **原生 OpenAPI 节点编译器（`scripts/lib/feishu-native.mjs`）**：从 `layout.json` 直接编译 `diagram.openapi.json`（`build-diagram.mjs` 默认自动产出，`--no-openapi` 关闭）：
+  - `composite_shape` 原生形状（圆角矩形/菱形/梯形/立方体/椭圆）+ 原生可编辑 `text`；`text_shape` 标题/小注/图例；独立可选中 `svg` 图标节点（平衡 `<g>` 提取）。
+  - `connector` 原生直角折线 + `turning_point` + `end.arrow_style:"triangle_arrow"` + 原生可编辑 `captions.data`；**`start/end.attached_object: {id, snap_to, position}` 端点绑定到卡片节点**（遵循官方 `position` 与 `attached_object` 二选一契约），移动卡片时连线自动跟随。
+  - 数学公式落为飞书安全纯文本（无豆腐字形），避免公式变成不可编辑的静态矢量块。
+- **4 套飞书原生排版预设（`--typography-preset classic|academic|compact|presentation`）**：飞书硬编码 Noto Sans SC、不支持 `font-family` 与文本混排，预设严格只调原生 `font_weight` / `italic` / `font_size` / `horizontal_align` / `vertical_align` / `text_color`，字号 ≥14px。
+- **飞书 CLI 全闭环（`scripts/lib/feishu-cli.mjs` + `scripts/feishu-publish.mjs`）**：认证检测与两步设备流引导、文档 token 解析（`--doc-url` / `--create-doc-title`）、`--overwrite --dry-run` 覆盖探测、幂等写入（未确认拒绝覆盖）、`+export --output-type raw --output <file>` 读回复核（`feishu-readback.json`）、`+export preview` / `+query`；`whiteboard-cli -f svg -t openapi -F data` 作为对照兜底通道。Windows 下解析 `lark-cli.cmd` 真实 JS 入口用 `process.execPath` 直跑，规避 Node 22 `EINVAL` 与 `&` 拆参；token 全程遮蔽。
+- **文档与测试**：`SKILL.md` Phase 6/7、`references/write-and-verify.md` 重写、IR Schema / 质量门禁 / 中英 README / Banner 同步；新增第 7 套测试 `tests/test-feishu-native.mjs`（9 项全绿），全 7 套测试 ALL PASS。
+- **验证缺口（如实说明）**：本机 `lark-cli` user 身份 refresh token 已于 2026-09-14 过期，真实云端写入与读回未能执行；本地已完整验证原生节点结构、CLI 参数、dry-run 契约、认证状态探测与对照通道。
+
 ## 2.7.0 (2026-12-30)
 
 ### 证据溯源 + 多轮改图防漂移 + 确定性感知审计

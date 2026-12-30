@@ -76,12 +76,21 @@ npm run test:spine        # 主干总线主轴对齐与线条秩序红测
 npm run test:methodology  # 原子哈希保护、传递约简与布局方法论红测
 npm run test:paper        # 论文范式专项（6 骨架、LaTeX 真编译 0 超框、Critic 单调、PPTX 保护、跨会场重导出）
 npm run test:v27          # 证据溯源、多轮改图防漂移/防遗忘、SciFig-Eval 感知审计专项
+npm run test:feishu-native # 飞书原生可编辑节点（端点绑定/三角箭头/captions/排版预设/CLI 闭环）专项
 npm run test:fast         # 跳过 whiteboard-cli（快，适合离线迭代）
 ```
 
 `tests/test-quality-gates.mjs` 包含：
 - **绿测试**：4 个真实场景（分层架构、带回环流程图、含 loop 时序图、12 节点微服务拓扑）端到端四重门禁全过。
 - **红测试（7 个定向破坏 mutation）**：对真实合格 SVG 分别破坏（线穿字、斜切穿节点身体、孤儿标签、删箭头、删图标、文字超长溢出、加 filter 与金句），断言门禁**必须报错且命中指定的检查项名称**——防止「因为其它无关错误碰巧失败」的假阳性。
+
+## v2.8 原生可编辑性契约（除四重门禁外的写入侧校验）
+
+`compileFeishuNative` 从 `layout.json` 直接编译 `diagram.openapi.json`，测试 `tests/test-feishu-native.mjs` 校验：
+- 原生节点 id 唯一、几何字段合法、`locked: false`；类型限于 `composite_shape` / `text_shape` / `connector` / `svg`。
+- `connector` 数量 = IR 边数；`end.arrow_style === "triangle_arrow"`；`start/end` 的 `position` 与 `attached_object` **二选一**；`attached_object.id` 必须指向存在的卡片；带标签连线生成原生 `captions.data`。
+- 排版预设只输出飞书原生 Text 字段（无 `font_family`），字号 ≥14px；数学转安全纯文本无豆腐字形；图标 `<g data-icon-for>` 用平衡 `<g>` 提取为独立 `svg` 节点。
+- CLI 安全契约：未确认 `--overwrite` 一律拒绝；token 遮蔽；`user` 身份状态如实返回。
 
 ## 工程教训（写门禁必须遵守的原则）
 

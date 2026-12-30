@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.7.0-3B82F6" alt="version 2.7.0" />
+    <img src="https://img.shields.io/badge/version-2.8.0-3B82F6" alt="version 2.8.0" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
     <img src="https://img.shields.io/badge/paradigms-7%20styles-8B5CF6" alt="7 style paradigms" />
@@ -38,6 +38,7 @@ When LLMs draw architecture diagrams, the most common failure is not content —
 
 - **The model writes structure (IR JSON); code computes every coordinate.** Declare nodes, containers, and edges — orthogonal routing, arrowheads, collision avoidance, and alignment are handled by real layout engines.
 - **7 genuine Style Paradigms (not just color themes).** Each paradigm has its own card anatomy, icon placement, connector grammar, color roles, and programmatic rules (for example, `editorial` caps accent focal nodes at 2; `paper` defaults to clean typographic academic blocks with vector LaTeX math).
+- **Native editable Feishu nodes first (major v2.8 upgrade).** Instead of importing SVG as a visual snapshot, the builder compiles `diagram.openapi.json` directly from `layout.json`: `composite_shape` / `text_shape` / `connector` / `svg` native nodes, `end.arrow_style:"triangle_arrow"`, and `start/end.attached_object` endpoint binding so connectors follow cards when dragged, plus 4 native typography presets and a full `lark-cli` loop (auth check, `--overwrite --dry-run` probe, idempotent write, `+export raw` readback verification).
 - **Publication-grade academic figure pipeline (v2.7 upgrade).** The `paper` paradigm distills **PaperBanana** (two-tier evaluation & critic loop), **FigGenie** (measured rules from 3,528 top-venue Figure 1s), **Agent2Figure** (element-level evidence grounding), **PaperBanana-Interact / CRAFTER** (multi-turn drift & forgetting guards), **SciFig-Eval** (deterministic perceptual heuristics), and **TikZ** print physics — **Paper Critic multi-candidate selection + 5 archetype layouts + strict evidence audit + revision regression with history-best rollback + offline MathJax vector math (zero tofu glyphs on Feishu) + real LaTeX-compiled `figure.pdf` + `\input`-ready `figure.tex` + native editable `diagram.pptx`**, fully local with zero external LLM API calls.
 - **Four hard quality gates + automatic retry loop.** Every output must pass geometry & pixel-occlusion gates, static semantic validation, the official `whiteboard-cli --check`, and PNG visual inspection. Failures trigger automatic engine/spacing retries (up to 4 rounds).
 - **~6-second rendering with 100% IconPark icon coverage.** Programmatically embedded [IconPark](https://iconpark.oceanengine.com/) icons (same library as Feishu whiteboard), semantic synonym correction, and 35 hand-crafted fallback icons. Zero `[Icon]` placeholders.
@@ -284,11 +285,12 @@ We combine the upstream best practice of **making aesthetics a CI hard-fail** wi
 | 4. Render & visual check | Export `diagram.png`; in Agent mode the model must visually inspect it | Edit IR & rebuild |
 
 ```bash
-npm run test:all      # Run all six test suites
+npm run test:all      # Run all seven test suites
 npm test              # Gate red-green suite: 4 E2E green cases + 7 mutation red cases
 npm run test:styles   # Style suite: cross-kind + paper regression + focus budget (13/13, 0 error / 0 warning)
 npm run test:paper    # Paper suite: 6 archetypes, real LaTeX 0-overflow check, Critic monotonicity, PPTX safety, venue re-export
 npm run test:v27      # v2.7 suite: strict evidence red/green, forgetting/drift rollback, perceptual monotonicity
+npm run test:feishu-native # v2.8 suite: OpenAPI native nodes, bound connectors, typography presets, CLI safety
 npm run test:fast     # Fast mode (skips network-dependent whiteboard-cli)
 ```
 

@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.7.0-3B82F6" alt="version 2.7.0" />
+    <img src="https://img.shields.io/badge/version-2.8.0-3B82F6" alt="version 2.8.0" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
     <img src="https://img.shields.io/badge/paradigms-7%20styles-8B5CF6" alt="7 style paradigms" />
@@ -38,6 +38,7 @@
 
 - **模型只写结构（IR JSON），程序算所有坐标**：声明节点、分区和连线即可，正交走线、箭头方向、避让与对齐全部交给布局引擎。
 - **7 套「风格范式」（Style Paradigms），不是换色调**：每套范式有独立的卡片造型、图标摆位、线型语言、色彩角色和程序强制纪律（例如 `editorial` 强制全图最多 2 个焦点，`paper` 默认纯排版学术块与 LaTeX 矢量公式）。
+- **飞书原生可编辑优先（v2.8 重磅升级）**：不再把 SVG 当视觉快照导入。直接从 `layout.json` 编译飞书 OpenAPI 原生节点 `diagram.openapi.json`（`composite_shape` 原生形状 + `text_shape` 原生文本 + `connector` 原生三角箭头且 `start/end.attached_object` 端点绑定卡片，移动卡片时连线自动跟随 + 独立可选中 `svg` 图标），配套 4 套原生排版预设与 `lark-cli` 认证检测 / dry-run 覆盖探测 / 幂等写入 / `+export raw` 读回复核完整闭环。
 - **论文级学术配图流水线（v2.7 升级）**：内置 `paper` 范式吸收 PaperBanana（两级评审与 Critic 迭代）、FigGenie（3,528 篇顶会 Figure 1 统计骨架）、Agent2Figure（元素级证据溯源）、PaperBanana-Interact / CRAFTER（多轮改图防遗忘与防漂移）、SciFig-Eval（确定性感知审计）与 TikZ 排版规范——**Paper Critic 多候选择优 + 五大论文骨架 + 证据溯源 strict 门禁 + 回归门禁与历史最优回退 + 离线 LaTeX 矢量公式（杜绝画板豆腐字）+ 真实 LaTeX 编译 `figure.pdf` + `figure.tex` + 原生可编辑 `diagram.pptx`**，本地离线、零外部模型 API。
 - **四重硬门禁 + 自动重试闭环**：任何一张图在交付前必须通过几何/像素遮挡检查、静态语义校验、官方画板兼容检查和渲染目检；不过关自动换引擎或加间距重排。
 - **6 秒级出图，100% IconPark 真图标**：图标程序化内嵌（与飞书画板内置 IconPark 同源），带同义词纠偏与兜底，禁止 `[Icon]` 占位。
@@ -177,6 +178,8 @@
 | **元素级证据溯源（v2.7，Agent2Figure）** | 每个节点与连线可标注 `evidence:"explicit"\|"derived"\|"missing"` 与 `source:"§3.2 Eq.(4)"`；`evidencePolicy:"strict"` 下任何未溯源元素触发 Tier 1 `evidence-missing` 否决，`evidenceAudit` 输出覆盖率与来源清单，杜绝「模块瞎编、连线反了」 |
 | **多轮改图防漂移 / 防遗忘（v2.7，PaperBanana-Interact / CRAFTER）** | 用 `requirements.json` 固化 `must-keep` / `must-remove` / `constraint`、`preserveBaseline` 与 `driftThreshold`；基线元素丢失或 Critic 分滑坡即触发**历史最优回退**（原 SVG/PDF 不被覆盖），成功时写 `revision-regression.json` 与类型化 `edit_log.json` |
 | **SciFig-Eval 确定性感知审计（v2.7）** | `perceptualAudit` 输出画布利用率、留白均衡、数据墨水比、对齐一致性、无重叠、色相克制等 0–10 客观诊断；WCAG 对比度由几何门禁负责，不伪造未测数值 |
+| **飞书原生可编辑节点与排版预设（v2.8）** | 从 `layout.json` 直接编译 `diagram.openapi.json`：`composite_shape`/`text_shape`/`connector`/`svg` 原生节点，`end.arrow_style:"triangle_arrow"` + `attached_object` 端点绑定（拖卡片连线自动跟随）+ 原生 `captions`；4 套原生排版预设 `classic/academic/compact/presentation` 只用飞书支持的 `font_weight`/`italic`/`font_size`/对齐/主题色（飞书硬编码 Noto Sans SC，无 `font-family`） |
+| **飞书 CLI 全闭环（v2.8）** | `scripts/feishu-publish.mjs` 串起 `lark-cli` 认证检测与两步设备流引导、文档 token 解析、`--overwrite --dry-run` 覆盖探测、幂等写入（未确认拒绝覆盖）、`+export raw` 读回复核与 `preview` 导出；Windows 自动解析 `lark-cli.cmd` 的真实 JS 入口直跑 |
 
 一条命令出全套论文产物（有 TinyTeX / TeX Live 时自动多出 `figure.pdf`）：
 
@@ -291,11 +294,12 @@ lark-cli whiteboard +update --as user --whiteboard-token <你的画板token> \
 | 4. 渲染目检 | 导出 `diagram.png`，Agent 模式下模型必须看图复核 | 改 IR 重排 |
 
 ```bash
-npm run test:all      # 一键跑完全部 6 套测试套件
+npm run test:all      # 一键跑完全部 7 套测试套件
 npm test              # 门禁红绿测试：4 类图端到端全绿 + 7 个定向破坏样本精确拦截
 npm run test:styles   # 多风格测试：跨图种 + paper 回归 + 焦点配额共 13 项，全部 0 error 0 warning
 npm run test:paper    # 论文范式专项：6 大骨架、LaTeX 真编译 0 超框、Critic 单调性红测、PPTX 保护、跨会场导出
 npm run test:v27      # v2.7 专项：证据溯源 strict 红绿、遗忘/漂移回归与历史最优回退、感知审计单调性
+npm run test:feishu-native # v2.8 专项：OpenAPI 原生节点、端点绑定、排版预设、CLI 安全契约
 npm run test:fast     # 快速模式（跳过需联网的 whiteboard-cli 检查）
 ```
 

@@ -10,9 +10,10 @@ description: >
   IR 声明式输入 + 自动布局（TALA 网格锁定/自由 TALA/ELK 多策略寻优/时序确定性布局/横纵主干总线/U 型对称/双柱/镜像对比泳道/网格），模型不再手算坐标；
   四重硬门禁（几何与像素级遮挡门禁、静态语义校验、官方 whiteboard-cli 兼容检查、渲染 PNG）+ 自动重试；
   paper 范式内置 Paper Critic 两级评审与多候选择优、元素级证据溯源（explicit/derived/missing）、多轮改图回归门禁（防遗忘/防质量漂移/历史最优回退）、SciFig-Eval 确定性感知审计、LaTeX/MathJax 矢量公式（无豆腐字）、出版级 TikZ/LaTeX PDF 与原生可编辑 PPTX 导出。
+  v2.8 从 layout 直接编译飞书 OpenAPI 原生可编辑节点（composite_shape/text_shape/connector 端点附着绑定 + 原生三角箭头 + captions + 独立 svg 图标），4 套飞书原生排版预设（仅字重/斜体/字号/对齐/主题色，不臆造 font-family），并提供 lark-cli 认证检测、dry-run 覆盖探测、幂等写入、+export raw 读回复核的完整 CLI 闭环。
   纯架构图风默认（淡彩分区+数字徽章+IconPark 图标覆盖，零解释文字），另含 6 套风格范式与论文专用范式。覆盖 lark-cli 认证、写入飞书画板原生节点。
 agent_created: true
-version: 2.7.0
+version: 2.8.0
 metadata:
   requires:
     bins: ["node"]
@@ -187,35 +188,35 @@ node <本skill目录>/scripts/build-diagram.mjs ./ir.json \
 
 向用户展示：`diagram.png`（本地预览）+ 一句话「选了什么构图与布局后端 + 为什么」+ 最多 3 项「待确认」。**此时停止，不写飞书。** 用户改 → 改 IR 局部重跑预览；用户确认 → Phase 6。（用户明确说「直接写入 / 不用确认」可跳过。）
 
-### Phase 6 · 写入飞书
+### Phase 6 · 写入飞书（原生可编辑优先）
 
-细节与坑 → [`references/write-and-verify.md`](references/write-and-verify.md)。推荐路径（SVG 纯架构风转成飞书原生可编辑节点）：
+**v2.8 主路径：原生 OpenAPI 节点，不再把 SVG 当视觉快照导入。** `build-diagram.mjs` 已自动产出 `diagram.openapi.json`（`composite_shape` 原生形状 + `text_shape` 原生文本 + `connector` 原生三角箭头且 `start/end.attached_object` 端点绑定到卡片，移动卡片时连线自动跟随 + 独立可选中 `svg` 图标节点）。飞书不支持 `font-family` 与文本混排；用 `--typography-preset classic|academic|compact|presentation` 选 4 套**原生排版预设**（仅字重 `font_weight`、斜体 `italic`、字号 `font_size`、对齐、主题色）。
 
 ```bash
-# A. 新建文档承载（多图/首次交付推荐）
-lark-cli docs +create --as user --doc-format xml --content @./doc.xml
-#   doc.xml 里放 <whiteboard type="svg"></whiteboard> 结构或先建 blank 画板再写入
+# 1. 检查认证与工具（画板写入必须 user 身份；user 过期时按提示走两步设备流授权）
+node scripts/feishu-publish.mjs --check
 
-# B. 追加到已有文档
-lark-cli docs +update --doc <doc_id> --command append \
-  --content '<whiteboard type="blank"></whiteboard>' --as user
-#   取响应 new_blocks[].block_token，然后：
+# 2. 生成原生节点 + dry-run 探测（不写入）
+node scripts/feishu-publish.mjs --publish ./out/layout.json --out-dir ./out \
+  --svg ./out/diagram.svg --whiteboard-token wbcnXXX --typography-preset academic
 
-# C. 写入画板（token 来自 A/B 或用户直接给的 wbcn Token）
-lark-cli whiteboard +update --as user --whiteboard-token <token> \
-  --input_format svg --source @./diagram.svg \
-  --idempotent-token "<10字符以上唯一串>"
-#   覆盖已有画板才加 --overwrite（整板重建，须先确认）
+# 3. 用户确认后再写入（--overwrite 整板重建必须 --yes，且先完成第 2 步影响告知）
+node scripts/feishu-publish.mjs --publish ./out/layout.json --out-dir ./out \
+  --svg ./out/diagram.svg --whiteboard-token wbcnXXX --overwrite --yes --preview
 ```
 
-- 幂等 token：同一次逻辑更新复用同一个，重试不换新。
-- 原生文本图备选通道（用户点名要 mermaid / plantuml 时）：`--input_format mermaid` 或 `--input_format plantuml`（画板原生支持，但样式是画板默认风格，不走纯架构风）。
+- 未给 whiteboard token 时可用 `--doc-url <URL>` 自动寻找已有画板，或 `--create-doc-title` 追加空白画板（需显式授权）。
+- 幂等 token 同一次逻辑更新复用同一个，重试不换新；`--idempotent-token` 可显式指定。
+- 对照通道：`node scripts/feishu-publish.mjs --from-svg-openapi ./out/diagram.svg --out-dir ./out` 调 `whiteboard-cli -f svg -t openapi -F data` 产出纯 `{nodes:[]}`（SVG 快照语义有损，仅作兜底）。
+- 用户点名要 mermaid / plantuml 时才用 `--input_format mermaid|plantuml`（画板默认样式，不走纯架构风）。
 
-### Phase 7 · 导出复核
+### Phase 7 · 导出复核（读回核对原生可编辑性）
+
+`--publish ... --yes` 默认自动执行 `+export --output-type raw --output feishu-readback.raw.json` 读回核对，写 `feishu-readback.json`（节点数、端点绑定数、三角箭头数、关键文案）；`--preview` 额外导出 `feishu-board-final.jpg`。也可单独调用：
 
 ```bash
-lark-cli whiteboard +export --as user --whiteboard-token <token> \
-  --output-type preview --output ./board-final.jpg   # 必须 .jpg + 相对路径
+node scripts/feishu-publish.mjs --export raw --whiteboard-token wbcnXXX --out-dir ./out
+node scripts/feishu-publish.mjs --query svg --whiteboard-token wbcnXXX --out-dir ./out
 ```
 
 核对飞书重排后的文字/连线/边界（注意 preview 缓存：覆盖更新后换文件名重新导出）。最终回复：飞书链接 + 本地预览 + 「仍可调整结构/文案/配色」。

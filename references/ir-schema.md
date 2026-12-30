@@ -22,6 +22,7 @@
 | `edges` | Edge[] | 是 | 连线（时序图中**数组顺序就是消息发生的时间顺序**） |
 | `loops` | Loop[] | 否 | 仅 `sequence`：循环帧声明 |
 | `evidencePolicy` | `"strict" \| "report"` | 否（v2.7） | 论文图元素级证据溯源策略。`"strict"` 下任何节点/边缺少 `evidence` 触发 Paper Critic Tier 1 硬否决；`"report"`（默认）只统计覆盖率与来源并给改进建议。吸收 Agent2Figure（AAAI 2027）证据契约 |
+| `typographyPreset` | `"classic" \| "academic" \| "compact" \| "presentation"` | 否（v2.8） | 飞书原生排版预设（只调 `font_weight` / `italic` / `font_size` / 对齐 / 主题色；飞书不支持 `font-family` 与文本混排）。构建时也可传 `--typography-preset` 覆盖 |
 
 ## Node 字段
 

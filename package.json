@@ -1,6 +1,6 @@
 {
   "name": "feishu-board-studio",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "description": "Feishu whiteboard + publication-ready paper figures (IR auto-layout, 7 paradigms, 4 hard gates, LaTeX/TikZ PDF, editable PPTX)",
   "private": true,
   "type": "commonjs",
@@ -9,7 +9,8 @@
     "fbs-layout": "scripts/layout-diagram.mjs",
     "fbs-render": "scripts/render-ir.mjs",
     "fbs-verify": "scripts/verify-geometry.mjs",
-    "fbs-export-pub": "scripts/export-publication.mjs"
+    "fbs-export-pub": "scripts/export-publication.mjs",
+    "fbs-feishu-publish": "scripts/feishu-publish.mjs"
   },
   "scripts": {
     "test": "node tests/test-quality-gates.mjs",
@@ -19,7 +20,8 @@
     "test:methodology": "node tests/test-methodology.mjs",
     "test:paper": "node tests/test-paper.mjs",
     "test:v27": "node tests/test-v27.mjs",
-    "test:all": "npm test && npm run test:styles && npm run test:spine && npm run test:methodology && npm run test:paper && npm run test:v27"
+    "test:feishu-native": "node tests/test-feishu-native.mjs",
+    "test:all": "npm test && npm run test:styles && npm run test:spine && npm run test:methodology && npm run test:paper && npm run test:v27 && npm run test:feishu-native"
   },
   "dependencies": {
     "elkjs": "^0.10.2",

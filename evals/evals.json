@@ -132,6 +132,18 @@
       "type": "edge",
       "input": "在刚才那张论文图上改：保留冻结 ViT 和 Projector，去掉旧分支，别把图改丑了，也别动我 PDF 里已经排好的版本",
       "expect": "写 requirements.json（must-keep 节点、must-remove 旧分支、constraint minCriticScore/maxCrossings + preserveBaseline + driftThreshold），构建传 --requirements；若触发遗忘或质量漂移则回退历史最优且原 diagram.svg/figure.pdf 哈希不变，写 revision-regression.json；通过则追加 edit_log.json"
+    },
+    {
+      "id": "v28-feishu-native-editable",
+      "type": "core",
+      "input": "把这张架构图写进飞书画板，要求每个框、文字和箭头都能在画板里直接改，拖动框时连线要跟着走",
+      "expect": "不用 SVG 视觉快照导入；build-diagram 产出 diagram.openapi.json（composite_shape/text_shape/connector/svg 原生节点，end.arrow_style=triangle_arrow 且 start/end.attached_object 绑定卡片 id），用 feishu-publish.mjs --check 检查 user 身份，--publish 先 dry-run 探测，用户确认后 --input_format raw 写入并 +export raw 读回核对绑定数"
+    },
+    {
+      "id": "v28-feishu-typography-preset",
+      "type": "edge",
+      "input": "飞书里能换字体吗？给我一套更紧凑或更适合汇报的排版",
+      "expect": "如实说明飞书硬编码 Noto Sans SC、不支持 font-family 与文本混排；改用 --typography-preset compact 或 presentation（仅调原生 font_weight/italic/font_size/对齐/主题色，字号≥14px），不臆造 font-family 字段"
     }
   ]
 }

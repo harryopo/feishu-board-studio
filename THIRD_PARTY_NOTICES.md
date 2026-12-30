@@ -60,14 +60,22 @@ SOFTWARE.
   arXiv:2601.04390): deterministic perceptual heuristic axes (canvas utilization, whitespace balance, Tufte ink
   economy, alignment uniformity, overlap freedom, WCAG contrast, typography consistency).
 
-## 4. Runtime npm dependencies
+## 4. Feishu OpenAPI / lark-cli reference (documentation only, no code copied)
+
+- **Feishu Board OpenAPI data structure** (`open.feishu.cn/document/docs/board-v1/data-structure`) and official
+  `lark-whiteboard` skill shipped inside `lark-cli` (`lark-cli skills read lark-whiteboard`): used as the authoritative
+  specification for `composite_shape` / `text_shape` / `connector` / `svg` native node fields, `attached_object`,
+  `arrow_style` enums, `Text` native typography fields, `--overwrite --dry-run` confirmation workflow, and raw readback
+  requirements. No source code from the CLI or skill is copied into this repository.
+
+## 5. Runtime npm dependencies
 
 - `elkjs` (`^0.10.2`, EPL-2.0 / Apache-2.0 dual licensed — ELK layout engine)
 - `mathjax-full` (`^3.2.2`, Apache-2.0 — offline TeX-to-SVG math typesetting)
 - `pptxgenjs` (`^4.0.1`, MIT — native PowerPoint generation)
 - `@icon-park/svg` (Apache-2.0 — icons)
 
-## 5. Local tools auto-discovered (not bundled)
+## 6. Local tools auto-discovered (not bundled)
 
 - D2 + TALA layout engine (portable binary discovery via `D2_BIN`)
 - Feishu `@larksuite/whiteboard-cli` (npm cache lookup for `--check` and PNG rendering)

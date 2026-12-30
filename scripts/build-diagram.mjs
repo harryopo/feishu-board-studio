@@ -15,6 +15,7 @@ import { layoutIR } from "./layout-diagram.mjs";
 import { renderIR } from "./render-ir.mjs";
 import { verifySvg } from "./verify-geometry.mjs";
 import { buildPaperWithCritic } from "./lib/paper-builder.mjs";
+import { compileFeishuNative } from "./lib/feishu-native.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -252,6 +253,19 @@ function canReachViaTwoHops(src, dst, edgeSet) {
   return false;
 }
 
+function emitNativeOpenApi(layout, outDir, opts = {}) {
+  if (opts.emitOpenApi === false) return null;
+  try {
+    const svgPath = path.join(outDir, "diagram.svg");
+    const svgText = fs.existsSync(svgPath) ? fs.readFileSync(svgPath, "utf8") : null;
+    const native = compileFeishuNative(layout, { typographyPreset: opts.typographyPreset || "classic", svgText });
+    atomicWrite(path.join(outDir, "diagram.openapi.json"), JSON.stringify({ nodes: native.nodes }, null, 2));
+    return native.meta;
+  } catch (e) {
+    return { ok: false, error: String(e.message || e) };
+  }
+}
+
 export async function buildDiagram(rawIR, opts = {}) {
   const outDir = path.resolve(opts.outDir || path.join(process.cwd(), "diagram-output"));
   fs.mkdirSync(outDir, { recursive: true });
@@ -262,10 +276,15 @@ export async function buildDiagram(rawIR, opts = {}) {
 
   // paper 范式（或显式 optimize）：启用 PaperBanana 式 Critic 多候选闭环 + 出版级导出；其它风格保持原有稳定构建路径
   if (rawIR.style === "paper" || opts.optimize === true) {
-    return buildPaperWithCritic(rawIR, {
+    const rep = await buildPaperWithCritic(rawIR, {
       outDir, stagingDir, skipWb, opts: { ...opts, maxAttempts },
       layoutIR, renderIR, verifySvg, runLegacyValidate, runWhiteboardCheck, runWhiteboardRender, generateFixPlan, atomicWrite,
     });
+    if (rep.ok) {
+      const layout = JSON.parse(fs.readFileSync(path.join(outDir, "layout.json"), "utf8"));
+      rep.feishuNative = emitNativeOpenApi(layout, outDir, opts);
+    }
+    return rep;
   }
 
   const plan = [];
@@ -365,6 +384,7 @@ export async function buildDiagram(rawIR, opts = {}) {
         gates: { geometry: { ok: true, ...geometry.summary, domMode: geometry.domMode, metrics: geometry.metrics }, legacy: { ok: true, ...legacy.summary }, whiteboard: wb.skipped ? { skipped: true } : { ok: true, errors: wb.errors, warnings: wb.warnings, summary: wb.summary } },
         render: rendered,
         fidelityLedger,
+        feishuNative: emitNativeOpenApi(layout, outDir, opts),
         layoutMetrics: layout.metrics,
         attemptHistory,
       };
@@ -392,7 +412,7 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
   const input = args.find((a) => !a.startsWith("--") && a.endsWith(".json"));
   const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
   if (!input || args.includes("--help")) {
-    console.log("Usage: node build-diagram.mjs <ir.json> [--out-dir dir] [--engine auto] [--venue neurips|cvpr|iclr|icml|acl|aaai] [--column double|single] [--skip-whiteboard-cli] [--strict] [--no-latex-pdf] [--no-pptx] [--force-pptx] [--preview-png] [--evidence-policy strict|report] [--requirements req.json] [--baseline dir] [--preserve-baseline] [--revision-log log.json]");
+    console.log("Usage: node build-diagram.mjs <ir.json> [--out-dir dir] [--engine auto] [--venue neurips|cvpr|iclr|icml|acl|aaai] [--column double|single] [--skip-whiteboard-cli] [--strict] [--no-latex-pdf] [--no-pptx] [--force-pptx] [--preview-png] [--evidence-policy strict|report] [--requirements req.json] [--baseline dir] [--preserve-baseline] [--revision-log log.json] [--typography-preset classic|academic|compact|presentation] [--no-openapi]");
     process.exit(input ? 0 : 2);
   }
   const rawIR = JSON.parse(fs.readFileSync(path.resolve(input), "utf8"));
@@ -414,8 +434,10 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
     baseline: opt("--baseline", undefined),
     preserveBaseline: args.includes("--preserve-baseline"),
     revisionLog: opt("--revision-log", undefined),
+    typographyPreset: opt("--typography-preset", "classic"),
+    emitOpenApi: !args.includes("--no-openapi"),
   }).then((rep) => {
-    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, paperCritic: rep.paperCritic, publication: rep.publication, fidelityLedger: rep.fidelityLedger, revision: rep.revision, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
+    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, paperCritic: rep.paperCritic, publication: rep.publication, fidelityLedger: rep.fidelityLedger, revision: rep.revision, feishuNative: rep.feishuNative, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
     console.log(JSON.stringify(brief, null, 2));
     process.exit(rep.ok ? 0 : 1);
   }).catch((e) => { console.error(e.stack || e); process.exit(1); });
