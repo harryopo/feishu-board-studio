@@ -9,7 +9,7 @@ description: >
   纯架构图风默认（淡彩分区+数字徽章+IconPark 图标 100% 覆盖，零解释文字），另含海报风/商务风/科研论文风。
   覆盖 lark-cli 认证、写入飞书画板原生节点、导出复核。独立自包含。
 agent_created: true
-version: 2.1.0
+version: 2.2.0
 metadata:
   requires:
     bins: ["node"]
@@ -88,7 +88,9 @@ metadata:
 | `sketch` | **手绘铅笔草图风** | 暖纸底，**程序化双道手绘抖线边框**（替代画板禁用的 filter，文字 100% 锐利不抖），墨色手绘线条 + 陶土焦点 | 方案讨论稿、头脑风暴、文章手绘配图 |
 | `notion` | **Notion 极简文档风** | 纯白底、浅灰卡、虚线分组框、**全图统一细蓝箭头**；左侧 **pastel 圆角方块图标底托 + 单色小图标** | 嵌入文档/Wiki/Notion 风格页面、SaaS 方案介绍 |
 
-用户没指定风格时**默认 `pure-arch`**；用户说「换个风格」「来杂志风/手绘风/蓝图风/Notion 风/Claude 暖色风」时直接改 IR 的 `style` 字段重新构建即可，无需改结构（也可顺手微调 `title`/`subtitle` 语气以贴合场景）。纯架构风铁律（禁金句/示例/适用场景/优势局限、禁 `<filter>`）对**全部 IR 风格**生效（已由门禁强制拦截）。
+用户没指定风格时**默认 `pure-arch`**；用户说「换个风格」「来杂志风/手绘风/蓝图风/Notion 风/Claude 暖色风」时直接改 IR 的 `style` 字段重新构建即可，无需改结构（也可顺手微调 `title`/`subtitle` 语气以贴合场景）。
+
+**权威范式规范**：6 套范式的精确 Token 表、造型尺寸、连线参数、程序强制纪律（如 `editorial` **Focus Budget 程序强制全图最多 2 个焦橘焦点**，超出自动降为墨色中性卡；`sketch` 只抖图形不抖文字；`notion` 单一箭头色）、最小可复制 IR 骨架，以及如何扩展第 7 套范式的 SOP → 必读 [`references/style-paradigms.md`](references/style-paradigms.md)。以上 6 套范式在架构、流程、时序三类图种上均已通过四重门禁与 0 对比度警告测试。纯架构风铁律（禁金句/示例/适用场景/优势局限、禁 `<filter>`）对**全部 IR 风格**生效（已由门禁强制拦截）。
 - 卡片结构：IconPark 真图标（**100% 覆盖，程序内嵌，禁 `[Icon]` 占位**）+ 名称 + 可选一行小注（≤14 字）；分区容器带圆形数字徽章与左色条。
 - **纯架构风铁律（门禁强制拦截）**：禁金句收尾、示例演示区、适用场景卡、优势 vs 局限、关系总结文字块；禁 `<filter>`（含 `feDropShadow`）/`pattern`/`clipPath`/`mask`/`radialGradient`/`font-family`；文字 ≥14px；只允许实线主流程 + 虚线辅助回流两种线义。规范细节 → [`references/style-architecture.md`](references/style-architecture.md)。
 - **海报风 / 商务风 / 科研论文风**（非纯架构风需求才走）：沿用 `assets/templates/` 中的 `poster.svg` 等模板与 [`references/style-poster.md`](references/style-poster.md) / [`references/style-business.md`](references/style-business.md) / [`references/style-paper.md`](references/style-paper.md)，仍须过 Phase 4 门禁。其中 `templates/flowchart.svg`、`sequence.svg` 是已验收的效果参考样张，纯架构三图请优先走 IR 流水线。

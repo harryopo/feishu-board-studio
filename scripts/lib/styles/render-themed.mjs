@@ -123,10 +123,22 @@ function nodeColors(n, spec, layout) {
     return { fill: spec.cardFill, stroke: n.focus ? spec.focusStroke : spec.cardStroke, sw: n.focus ? spec.focusSw : spec.cardSw, tintBg: tint.bg, iconColor: n.focus ? spec.iconFocus : tint.icon };
   }
   if (spec.name === "editorial") {
-    const focal = n.focus || n.kind === "decision";
-    return { fill: n.kind === "decision" ? spec.decisionFill : (n.focus ? spec.focusFill : spec.cardFill), stroke: focal ? spec.focusStroke : spec.cardStroke, sw: focal ? spec.focusSw : spec.cardSw, iconColor: focal ? spec.iconFocus : spec.iconDefault };
+    const focal = n._effectiveFocus != null ? n._effectiveFocus : (n.focus || n.kind === "decision");
+    return { fill: focal ? spec.focusFill : spec.cardFill, stroke: focal ? spec.focusStroke : spec.cardStroke, sw: focal ? spec.focusSw : spec.cardSw, iconColor: focal ? spec.iconFocus : spec.iconDefault };
   }
   return { fill: n.kind === "decision" ? spec.decisionFill : spec.cardFill, stroke: n.focus ? spec.focusStroke : spec.cardStroke, sw: n.focus ? spec.focusSw : spec.cardSw, iconColor: n.focus ? spec.iconFocus : spec.iconDefault };
+}
+
+function applyFocusBudget(nodes) {
+  const explicit = nodes.filter((n) => n.focus === true).map((n) => n.id);
+  const kept = new Set(explicit.slice(0, 2));
+  if (kept.size < 2) {
+    for (const n of nodes) {
+      if (kept.size >= 2) break;
+      if (n.kind === "decision" && !kept.has(n.id)) kept.add(n.id);
+    }
+  }
+  return nodes.map((n) => ({ ...n, _effectiveFocus: kept.has(n.id) }));
 }
 
 function hashCode(s) {
@@ -229,8 +241,12 @@ function renderZoneLabels(layout, spec, out) {
   }
 }
 
-export function renderThemedIR(layout) {
-  const styleName = resolveStyleName(layout.style);
+export function renderThemedIR(rawLayout) {
+  const styleName = resolveStyleName(rawLayout.style);
+  // editorial 1-accent 焦点预算：最多 2 个强调焦点（显式 focus:true 优先于 decision），超出自动降级为中性墨色
+  const layout = styleName === "editorial"
+    ? { ...rawLayout, nodes: applyFocusBudget(rawLayout.nodes) }
+    : rawLayout;
   const spec = SPECS[styleName] || SPECS.editorial;
   const W = layout.width, H = layout.height;
   const out = [];
@@ -277,7 +293,7 @@ export function renderThemedIR(layout) {
       out.push(`  <polyline points="${pts}" fill="none" stroke="${edgeVisual({ style: "main" }, spec, layout).stroke}" stroke-width="1.5"/>`);
       const tabFill = styleName === "editorial" ? "#2D3142" : (styleName === "blueprint" ? "#4CC3F0" : (styleName === "claude" ? "#4A4A4A" : "#3D3A33"));
       out.push(`  <polygon points="${l.x1},${l.y1 + 32} ${l.x1 + l.tabW},${l.y1 + 32} ${l.x1 + l.tabW},${l.y1} ${l.x1},${l.y1}" fill="${tabFill}"/>`);
-      out.push(`  <text x="${l.x1 + 14}" y="${l.y1 + 22}" font-size="14" font-weight="700" fill="#FFFFFF">${escapeXml(l.label)}</text>`);
+      out.push(`  <text x="${l.x1 + 14}" y="${l.y1 + 22}" font-size="14" font-weight="700" fill="${styleName === "blueprint" ? "#0B223D" : "#FFFFFF"}">${escapeXml(l.label)}</text>`);
     }
   }
 

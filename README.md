@@ -6,6 +6,8 @@
 
 ## 六套视觉风格画廊（同一 IR 结构换 `"style"` 即可切换，全部自动布局 + 四重门禁）
 
+> 完整的范式 Token 表、造型规格、程序强制纪律（如 `editorial` 全图最多 2 个焦点）、最小可复制 IR 骨架与「如何新增第 7 套范式」SOP，见权威规范 [`references/style-paradigms.md`](references/style-paradigms.md)。
+
 | `style` | 视觉风格与来源基因 | 最适合 |
 |---|---|---|
 | `pure-arch`（默认） | 纯架构风：白底淡彩层带 + 数字徽章 + 图标卡，零解释文字 | 正式架构评审与技术文档 |

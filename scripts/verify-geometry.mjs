@@ -213,25 +213,44 @@ export function runStaticChecks(svg, opts = {}) {
     }
   }
 
-  // F. WCAG 对比度契约（吸收 diagram-design verify-contrast 原则）：正文/标签文字 vs 背景 ≥4.3:1（徽章白数字除外）
+  // F. WCAG 对比度契约（严格按 DOM 绘制顺序：文字只把“在它之前绘制、位于其下层的最小填充形状”当背景）
   {
-    const allRects = [...svg.matchAll(/<rect\b([^>]*)\/?>/g)].map((m) => {
-      const a = attrs(m[1]);
-      return { x: Number(a.x || 0), y: Number(a.y || 0), w: Number(a.width || 0), h: Number(a.height || 0), fill: a.fill || "" };
-    });
-    const bgRect = allRects.find((r) => r.w >= W * 0.95 && r.h >= H * 0.95) || { fill: "#FFFFFF" };
-    const circles = [...svg.matchAll(/<circle\b([^>]*)\/?>/g)].map((m) => attrs(m[1])).map((a) => ({ cx: Number(a.cx || 0), cy: Number(a.cy || 0), r: Number(a.r || 0) }));
-    for (const t of texts) {
-      // 徽章内数字豁免（位于某个小圆内部、内容为 1-2 位数字）
+    const items = [];
+    for (const m of svg.matchAll(/<(rect|polygon|circle|text)\b([^>]*)>([\s\S]*?)<\/\2>|<(rect|polygon|circle)\b([^>]*)\/?>/g)) { /* 占位 */ }
+    // 用简洁的顺序扫描（分别匹配开标签位置排序）
+    const shapes = [], textsSeq = [];
+    for (const m of svg.matchAll(/<(rect|polygon|circle)\b([^>]*)\/?>|<text\b([^>]*)>([\s\S]*?)<\/text>/g)) {
+      if (m[4] !== undefined) {
+        const a = attrs(m[3]);
+        textsSeq.push({ text: decode(m[4]), x: Number(a.x || 0), y: Number(a.y || 0), size: Number(a["font-size"] || 16), fill: a.fill || "", anchor: a["text-anchor"] || "start", order: m.index });
+      } else {
+        const tag = m[1], a = attrs(m[2]);
+        const fill = a.fill || "";
+        if (!fill || fill === "none" || fill === "transparent" || a["data-arrow-for"]) continue;
+        if (tag === "rect") {
+          const x = Number(a.x || 0), y = Number(a.y || 0), w = Number(a.width || 0), h = Number(a.height || 0);
+          shapes.push({ x, y, w, h, fill, area: w * h, order: m.index });
+        } else if (tag === "polygon") {
+          const b = bboxOf(parsePoints(a.points));
+          shapes.push({ ...b, fill, area: b.w * b.h, order: m.index });
+        } else {
+          const cx = Number(a.cx || 0), cy = Number(a.cy || 0), r = Number(a.r || 0);
+          shapes.push({ x: cx - r, y: cy - r, w: r * 2, h: r * 2, fill, area: r * r * Math.PI, order: m.index });
+        }
+      }
+    }
+    const circles = shapes.filter((s) => Math.abs(s.area / (s.w * s.h || 1) - Math.PI / 4) < 0.08);
+    for (const t of textsSeq) {
+      if (!t.text.trim()) continue;
       if (/^\d{1,2}$/.test(t.text)) {
-        const onCircle = circles.some((c) => c.r >= 8 && c.r <= 20 && Math.abs(t.x - c.cx) < 18 && Math.abs(t.y - c.cy) < 18);
+        const onCircle = circles.some((c) => c.r >= 8 && c.r <= 20 && Math.abs(t.x - c.x - c.w / 2) < 18 && Math.abs(t.y - (c.y + c.h)) < 22);
         if (onCircle) continue;
       }
-      const cx = t.anchor === "middle" ? t.x : t.x + estWidth(t.text, t.size) / 2, cy = t.y - t.size / 2;
-      // 找包含文字中心的最小（最内层）可见背景 rect
-      const behind = allRects.filter((r) => r.fill && r.fill !== "none" && r.fill !== "transparent" && cx >= r.x - 2 && cx <= r.x + r.w + 2 && cy >= r.y - 2 && cy <= r.y + r.h + 2)
-        .sort((a, b) => (a.w * a.h) - (b.w * b.h));
-      const bg = behind.length ? behind[0].fill : bgRect.fill;
+      const tw = estWidth(t.text, t.size);
+      const cx = t.anchor === "middle" ? t.x : t.x + tw / 2, cy = t.y - t.size * 0.55;
+      const behind = shapes.filter((s) => s.order < t.order && cx >= s.x - 1 && cx <= s.x + s.w + 1 && cy >= s.y - 1 && cy <= s.y + s.h + 1)
+        .sort((a, b) => a.area - b.area);
+      const bg = behind.length ? behind[0].fill : "#FFFFFF";
       const ratio = contrastRatio(t.fill || "", bg);
       if (ratio < 4.2) add("warning", "contrast-ratio", `文字"${t.text}"对比度 ${ratio.toFixed(2)}:1 低于 4.2:1（WCAG 契约要求 ≥4.5）`);
     }

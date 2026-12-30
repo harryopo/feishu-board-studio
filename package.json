@@ -1,6 +1,6 @@
 {
   "name": "feishu-board-studio",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Feishu whiteboard architecture / flow / sequence diagrams with auto-layout and hard geometry gates",
   "private": true,
   "type": "commonjs",

@@ -141,8 +141,36 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const skipWb = args.includes("--skip-whiteboard-cli");
 
+  // 跨图种验证：5 套新风格全部再各测一张时序图（验证生命线/激活条/loop 帧在各主题下的兼容性）
+  const SEQ_BASE = {
+    kind: "sequence",
+    title: "Agent 消息时序",
+    subtitle: "提问 → 循环（思考 / 行动 / 观察） → 最终答案",
+    nodes: [
+      { id: "u", label: "用户", icon: "user" },
+      { id: "a", label: "Agent 核心", icon: "robot" },
+      { id: "t", label: "工具集", icon: "tool" },
+      { id: "m", label: "记忆库", icon: "disk" },
+    ],
+    edges: [
+      { id: "m1", from: "u", to: "a", label: "用户提问" },
+      { id: "m2", from: "a", to: "m", label: "读取上下文", style: "aux" },
+      { id: "m3", from: "a", to: "m", label: "注入历史轨迹", style: "aux" },
+      { id: "m4", from: "a", to: "a", label: "Thought 思考下一步" },
+      { id: "m5", from: "a", to: "t", label: "Action 调用工具" },
+      { id: "m6", from: "t", to: "a", label: "Observation 结果", style: "aux" },
+      { id: "m7", from: "a", to: "m", label: "写入轨迹" },
+      { id: "m8", from: "a", to: "u", label: "最终答案" },
+    ],
+    loops: [{ label: "loop [结果不足]", from: "m3", to: "m7" }],
+  };
+  const allCases = { ...STYLE_SAMPLES };
+  for (const st of ["editorial", "claude", "blueprint", "sketch", "notion"]) {
+    allCases[st + "-seq"] = { ...SEQ_BASE, style: st, title: `Agent 消息时序（${st}）` };
+  }
+
   const results = [];
-  for (const [key, ir] of Object.entries(STYLE_SAMPLES)) {
+  for (const [key, ir] of Object.entries(allCases)) {
     const t0 = Date.now();
     const res = await buildDiagram(ir, { outDir: path.join(outDir, key), skipWhiteboardCli: skipWb, maxAttempts: 4 });
     const secs = ((Date.now() - t0) / 1000).toFixed(1);
@@ -153,6 +181,28 @@ async function main() {
     console.log(`${ok ? "PASS" : "FAIL"} ${key} | engine=${res.engine} attempts=${res.attemptsUsed} ${secs}s geoWarn=${gWarns}`);
     if (!ok) console.log("   last issues:", JSON.stringify(res.attemptHistory?.slice(-1)?.[0]?.geometryIssues), "wb:", JSON.stringify(res.gates));
   }
+  // 范式纪律测试：editorial 焦点配额（5 个 focus:true 输入，实际焦橘描边节点必须 ≤2）
+  const fbIR = {
+    style: "editorial", kind: "architecture", title: "多焦点配额测试",
+    nodes: [
+      { id: "a", label: "节点甲", icon: "server", focus: true },
+      { id: "b", label: "节点乙", icon: "brain", focus: true },
+      { id: "c", label: "节点丙", icon: "cpu", focus: true },
+      { id: "d", label: "节点丁", icon: "disk", focus: true },
+      { id: "e", label: "节点戊", icon: "tool", focus: true },
+    ],
+    edges: [{ from: "a", to: "b" }, { from: "b", to: "c" }, { from: "c", to: "d" }, { from: "d", to: "e" }],
+  };
+  const fbRes = await buildDiagram(fbIR, { outDir: path.join(outDir, "editorial-focus-budget"), skipWhiteboardCli: skipWb, maxAttempts: 2 });
+  let orangeCount = -1;
+  if (fbRes.ok) {
+    const svgText = fs.readFileSync(fbRes.svgPath, "utf8");
+    orangeCount = [...svgText.matchAll(/<rect[^>]*data-box="[^"]+"[^>]*>/g)].map((m) => m[0]).filter((b) => b.includes("stroke=\"#BF4520\"")).length;
+  }
+  const fbOk = fbRes.ok && orangeCount === 2;
+  console.log(`${fbOk ? "PASS" : "FAIL"} editorial-focus-budget | 5 focus inputs → orange nodes = ${orangeCount} (expect 2)`);
+  results.push({ key: "editorial-focus-budget", ok: fbOk, orangeCount });
+
   const allOk = results.every((r) => r.ok);
   fs.writeFileSync(path.join(outDir, "style-test-report.json"), JSON.stringify({ ok: allOk, results }, null, 2));
   console.log(`\n======== 多风格测试：${allOk ? "ALL PASS" : "SOME FAILED"} (${results.filter((r) => r.ok).length}/${results.length}) ========`);

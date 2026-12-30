@@ -50,7 +50,7 @@ export function normalizeIR(raw) {
   const kind = raw.kind || "architecture";
   if (!["architecture", "flowchart", "sequence"].includes(kind)) errors.push(`未知 kind: ${kind}`);
   const styleName = resolveStyleName(raw.style || (raw.palette && !PALETTES[raw.palette] && STYLE_NAMES.includes(raw.palette) ? raw.palette : undefined));
-  const themeName = PALETTES[raw.palette] ? raw.palette : (styleName === "pure-arch" ? "tech-blue" : "tech-blue");
+  const themeName = PALETTES[raw.palette] ? raw.palette : "tech-blue";
   if (raw.style && !STYLE_NAMES.includes(raw.style)) errors.push(`未知 style: ${raw.style}（可选 ${STYLE_NAMES.join("/")}）`);
 
   const nodes = (raw.nodes || []).map((n, i) => {

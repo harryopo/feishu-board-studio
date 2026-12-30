@@ -43,7 +43,7 @@ export function edgeVisual(e, styleSpec, layout) {
   if (styleSpec.name === "editorial") {
     // diagram-design 色彩角色：默认蓝石灰 muted、外部 link 蓝 #2E5AA8、仅焦点链路用焦橘 accent
     if (e.style === "link" || e.role === "api") return { stroke: "#2E5AA8", width: 1.8, dash: "", labelColor: "#2E5AA8", arrowLen: 11, halfW: 5 };
-    if (targetNode && targetNode.focus && e.style === "main") return { stroke: "#BF4520", width: 2, dash: "", labelColor: "#BF4520", arrowLen: 11, halfW: 5 };
+    if (targetNode && (targetNode._effectiveFocus ?? targetNode.focus) && e.style === "main") return { stroke: "#BF4520", width: 2, dash: "", labelColor: "#BF4520", arrowLen: 11, halfW: 5 };
     return e.style === "aux"
       ? { stroke: "#4F5D75", width: 1.4, dash: "4 3", labelColor: "#4F5D75", arrowLen: 10, halfW: 4.8 }
       : { stroke: "#4F5D75", width: 1.8, dash: "", labelColor: "#4F5D75", arrowLen: 11, halfW: 5 };
