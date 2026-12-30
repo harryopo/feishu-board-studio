@@ -1,14 +1,33 @@
 {
+  "layout": "spine",
   "kind": "architecture",
   "title": "feishu-board-studio 工作原理",
-  "subtitle": "声明式结构输入 → 多后端自动布局 → 范式渲染 → 四重硬门禁闭环 → 原生交付",
+  "subtitle": "声明式结构输入 → 多后端自动布局 → 范式渲染 → 四重硬门禁 → 原生交付",
   "palette": "tech-blue",
-  "engine": "tala",
+  "containers": [
+    {
+      "id": "engines",
+      "label": "多引擎自动布局"
+    },
+    {
+      "id": "outputs",
+      "label": "原生交付"
+    }
+  ],
+  "spine": [
+    "ir",
+    "plan",
+    "engines",
+    "render",
+    "gate",
+    "svg",
+    "outputs"
+  ],
   "nodes": [
     {
       "id": "ir",
       "label": "结构 IR JSON",
-      "note": "节点/容器/连线描述",
+      "note": "声明节点与关系",
       "icon": "document",
       "kind": "start"
     },
@@ -21,58 +40,62 @@
     {
       "id": "tala",
       "label": "TALA 布局",
-      "note": "网格锁定/自由正交走线",
-      "icon": "exchange"
+      "note": "网格锁定正交走线",
+      "icon": "exchange",
+      "container": "engines"
     },
     {
       "id": "elk",
       "label": "ELK 寻优",
-      "note": "多策略评分择优兜底",
-      "icon": "cpu"
+      "note": "多策略评分择优",
+      "icon": "cpu",
+      "container": "engines"
     },
     {
       "id": "seq",
-      "label": "时序确定性布局",
-      "note": "生命线与循环帧包络",
-      "icon": "hourglass"
+      "label": "时序布局",
+      "note": "确定性循环帧包络",
+      "icon": "hourglass",
+      "container": "engines"
     },
     {
       "id": "render",
       "label": "六范式渲染器",
-      "note": "6 种风格 · 正交折线",
+      "note": "6 种风格 · 统一正交线",
       "icon": "tool"
-    },
-    {
-      "id": "icon",
-      "label": "IconPark 引擎",
-      "note": "100% 图标语义内嵌",
-      "icon": "box"
     },
     {
       "id": "gate",
       "label": "四重硬门禁",
-      "note": "像素遮挡/画板/对比度",
+      "note": "像素遮挡与画板校验",
       "icon": "shield",
       "focus": true
     },
     {
       "id": "svg",
-      "label": "合规 SVG",
-      "note": "零 filter · 画板原生",
+      "label": "合规 SVG 矢量源",
       "icon": "code",
-      "kind": "end"
+      "kind": "start"
     },
     {
       "id": "feishu",
       "label": "飞书画板",
-      "note": "写入原生可编辑节点",
-      "icon": "message"
+      "note": "原生可编辑节点",
+      "icon": "message",
+      "container": "outputs"
     },
     {
       "id": "png",
       "label": "PNG 预览目检",
-      "note": "模型看图二次把关",
-      "icon": "eye"
+      "note": "模型看图复核",
+      "icon": "eye",
+      "container": "outputs"
+    },
+    {
+      "id": "icon",
+      "label": "IconPark 引擎",
+      "note": "图标 100% 内嵌",
+      "icon": "box"
     }
   ],
   "edges": [
@@ -118,18 +141,18 @@
       "label": "通过"
     },
     {
-      "from": "gate",
-      "to": "plan",
-      "label": "失败自动重排",
-      "style": "aux"
+      "from": "svg",
+      "to": "feishu"
     },
     {
       "from": "svg",
       "to": "png"
     },
     {
-      "from": "svg",
-      "to": "feishu"
+      "from": "gate",
+      "to": "plan",
+      "label": "失败重排",
+      "style": "aux"
     }
   ]
 }

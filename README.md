@@ -49,7 +49,7 @@
 <div align="center">
   <img src="./docs/examples/how-it-works.png" alt="feishu-board-studio 工作原理（由本工具自动生成）" width="88%" />
   <br />
-  <sub>上图由本仓库 IR 自动生成并通过全部四重门禁（复现：<code>node scripts/build-diagram.mjs docs/examples/how-it-works.ir.json --out-dir ./out/how</code>）</sub>
+  <sub>上图使用主干总线布局（Spine-Bus）：主轴零偏移、对称母线零叠线，由本工具自动生成并通过四重门禁（复现：<code>node scripts/build-diagram.mjs docs/examples/how-it-works.ir.json --out-dir ./out/how</code>）</sub>
 </div>
 
 核心流水线：**IR 校验与尺寸预算 → 多后端布局（TALA 网格锁定 / 自由 TALA / ELK 寻优 / 时序确定性布局）→ 六范式渲染 → 四重门禁 → 失败自动重试（最多 4 轮）→ SVG / PNG / 飞书画板**。

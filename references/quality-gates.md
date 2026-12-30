@@ -18,7 +18,11 @@
 - **铁律**：文字 ≥14px（<12px 直接 error）；标题/副标题/正文含「金句/适用场景/优势vs局限/核心启示/示例演示」等纯架构风禁词即报错。
 - **图标覆盖**：每个 `data-box` 节点必须恰好有对应的 `data-icon-for` 内嵌图标 → **图标覆盖率 = 100%**，缺一个即拦截。
 - **重叠与走线**：节点 bbox 互叠（含菱形 polygon）；非正交斜段；`data-connector` 连线缺少对应 `polygon` 箭头（断头线）；连线穿过非端点节点；连线深入源/目标节点身体（`edge-pierces-own-node`，防回环斜切穿菱形内部）。
-- **边距与容器**：节点与连线距画布四边 ≥40px；分区容器（`data-zone`）内节点左右下净距 ≥30px、顶部 ≥46px；连线端点不悬空脱钩（`endpoint-detached`，时序图生命线语义豁免）。
+- **边距与容器**：节点与连线距画布四边 ≥40px；分区容器（`data-zone`）内节点左右下净距 ≥30px、顶部 ≥46px；连线端点不悬空脱钩（`endpoint-detached`，时序图生命线语义豁免；母线分配支线豁免，改查精确接母线）。
+- **线条秩序三项硬门禁（Spine-Bus 沉淀）**：
+  - `overlapping-segments`：任意两条流向线/汇流支线之间共线重叠 >4px 即报错（拦截画板里的叠压线）；
+  - `bus-branch-off-bus`：分配支线（`data-from-bus`）起点、汇流支线（`data-bus-branch`）终点必须精确落在公共母线段上（≤2px），母线支线本身也须正交不穿节点；
+  - `dom-arrow-occluded`（DOM 层）：Chromium `elementsFromPoint` 检查每个箭头多边形中心像素是否被后绘制的不透明块/文字遮挡，箭头不可见直接报错。标题胶囊选择位置时会自动避开连线与箭头扫描。
 - **文字与标签**：文字不得骑跨分区容器边线（`text-crosses-zone-border`）；边标签与节点外框净距 ≥4px（不贴框）；边标签距所属连线 ≤52px（`orphan-edge-label`，防孤儿标签）。
 
 ### 浏览器实测层（有 Chromium 时自动开启，报告 `domMode: "chromium-getBBox"`）

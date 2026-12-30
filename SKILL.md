@@ -9,7 +9,7 @@ description: >
   纯架构图风默认（淡彩分区+数字徽章+IconPark 图标 100% 覆盖，零解释文字），另含海报风/商务风/科研论文风。
   覆盖 lark-cli 认证、写入飞书画板原生节点、导出复核。独立自包含。
 agent_created: true
-version: 2.2.0
+version: 2.3.0
 metadata:
   requires:
     bins: ["node"]
@@ -74,6 +74,12 @@ metadata:
 | `architecture`（无容器） / `engine: "tala"` | 微服务依赖图、hub-spoke 网络拓扑、自由关系图 | TALA 自由布局与 ELK 多策略寻优**评分择优**（交叉/折点/穿线最少者胜） |
 | `flowchart` | 流程图、判断分支、含循环流程 | TALA / ELK 自动择优；`kind: start/end` 药丸、`kind: decision` 菱形四顶点自动正交接线 |
 | `sequence` | 时序图、交互消息顺序 | **确定性时序布局器**：等距生命线、自动激活条、自消息折角、`loops` 循环帧自动包络避字 |
+
+**线条秩序特殊模式：`layout: "spine"`（主干总线布局）**
+当用户反馈「线条太乱、交叉换道、想要更规范舒服/一气呵成」，或结构本身就是「**清晰线性主链 + 某站内部并行分支（扇出/汇流）+ 侧挂支撑模块 + 回流反馈**」时，在 IR 顶层加 `"layout": "spine"` 与 `"spine": [...]`：
+- `"spine"` 数组按主链从上到下的顺序列出节点 id 或容器 id（例如 `["ir", "plan", "engines", "render", "gate"]`，其中 `engines` 是内含多个并列引擎卡的 `container.id`）。
+- 不在 `spine` 里的节点自动作为**右侧侧挂节点**（与目标同高，一条短水平线直连）；回流边自动走**左侧车道化虚线通道**。
+- 程序保证主轴中心偏移 `maxDeviation = 0`、扇出/汇流走**零重叠母线**（箭头只在进卡处）。规范参数见 [`references/ir-schema.md`](references/ir-schema.md)。
 
 ### Phase 2 · 风格与色板
 

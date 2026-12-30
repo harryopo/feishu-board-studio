@@ -139,6 +139,8 @@ export function normalizeIR(raw) {
 
   return {
     style: styleName,
+    layoutMode: raw.layout === "spine" ? "spine" : (raw.layout || null),
+    spine: Array.isArray(raw.spine) ? raw.spine.map(String) : [],
     kind,
     title: raw.title || "",
     subtitle: raw.subtitle || "",

@@ -40,7 +40,7 @@ export function renderIR(layout) {
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">`);
   out.push(`  <rect width="${W}" height="${H}" fill="#FFFFFF"/>`);
   if (layout.title) out.push(`  <text x="${Math.round(W / 2)}" y="60" text-anchor="middle" font-size="36" font-weight="700" fill="${P.text}">${escapeXml(layout.title)}</text>`);
-  if (layout.subtitle) out.push(`  <text x="${Math.round(W / 2)}" y="96" text-anchor="middle" font-size="16" fill="#7C8798">${escapeXml(layout.subtitle)}</text>`);
+  if (layout.subtitle) out.push(`  <text x="${Math.round(W / 2)}" y="96" text-anchor="middle" font-size="16" fill="#475569">${escapeXml(layout.subtitle)}</text>`);
 
   // 禁词前置检查（纯架构风零冗余文字）
   for (const t of [layout.title, layout.subtitle]) {
@@ -74,6 +74,13 @@ export function renderIR(layout) {
     }
   }
 
+  // 2.9) 公共母线（Bus Bar：无箭头、不带 data-connector，线段互不重叠）
+  if (layout.busBars && layout.busBars.length) {
+    for (const b of layout.busBars) {
+      out.push(`  <polyline data-bus-bar="1" points="${fmtPts(b.points)}" fill="none" stroke="${P.mainStroke}" stroke-width="2.2" stroke-linecap="round"/>`);
+    }
+  }
+
   // 3) 连线与箭头
   for (const e of layout.edges) {
     const isMain = layout.kind === "sequence" ? e.style === "main" : e.style === "main";
@@ -83,6 +90,11 @@ export function renderIR(layout) {
     let pts = e.points.map((p) => [p[0], p[1]]);
     if (pts.length < 2) continue;
     const prev = findPrevPoint(pts);
+    if (e.isBranch) {
+      const body = cleanPoly(pts);
+      out.push(`  <polyline data-bus-branch="${escapeXml(e.id)}" data-from="${escapeXml(e.from)}" points="${fmtPts(body)}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`);
+      continue;
+    }
     const ah = arrowHead(pts[pts.length - 1], prev, 14, 6.5);
     if (!ah) continue;
     // 线段主体截断到三角底边，最后一截改为从倒数第二参考点连到 lineEnd，确保线体直达底边中心
@@ -90,7 +102,7 @@ export function renderIR(layout) {
     let bodyPts = pts.slice(0, -1).concat([lineEnd]);
     // 清理共线/重复端点，保证严格正交
     bodyPts = cleanPoly(bodyPts);
-    out.push(`  <polyline data-connector="${escapeXml(e.id)}" data-from="${escapeXml(e.from)}" data-to="${escapeXml(e.to)}" points="${fmtPts(bodyPts)}" fill="none" stroke="${color}" stroke-width="${sw}"${dash}/>`);
+    out.push(`  <polyline data-connector="${escapeXml(e.id)}" data-from="${e.isTrunk ? "bus" : escapeXml(e.from)}" data-to="${escapeXml(e.to)}"${e.fromBus ? ' data-from-bus="1"' : ""} points="${fmtPts(bodyPts)}" fill="none" stroke="${color}" stroke-width="${sw}"${dash}/>`);
     out.push(`  <polygon data-arrow-for="${escapeXml(e.id)}" points="${ah.pointsStr}" fill="${color}"/>`);
   }
 
@@ -113,24 +125,44 @@ export function renderIR(layout) {
     }
   }
 
-  // 4.5) 容器标题胶囊（带不透明衬底，画在连线之上：任何从下方经过的线被衬底自然遮挡，标题永不被穿）
+  // 4.5) 容器标题胶囊（带不透明衬底画在连线之上，但必须避开连线与箭头尖端，绝不挡箭头）
   for (const c of layout.containers) {
     const z = P.zones[c.colorIndex % P.zones.length];
     const labelW = estWidth(c.label, 15);
     const capW = Math.round(26 + 6 + labelW + 50), capH = 36;
-    // 默认放容器内顶部左侧；检查是否与任何节点卡片重叠，若重叠则向右移
-    let cxPos = c.x + 14;
-    const cyPos = c.y + 10;
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      const capBox = { x: cxPos, y: cyPos, w: capW, h: capH };
-      const hitNode = layout.nodes.some((n) => !(cxPos + capW <= n.x || cxPos >= n.x + n.w || cyPos + capH <= n.y || cyPos >= n.y + n.h));
-      if (!hitNode || cxPos + capW + 24 > c.x + c.w - 14) break;
-      cxPos += 24;
+    const deepBar = ["#2563EB", "#15803D", "#B45309"][c.colorIndex % 3];
+    const ly = c.y + 10;
+    const hitsEdge = (bx, by) => {
+      const box = { x: bx, y: by, w: capW, h: capH };
+      for (const e of layout.edges) {
+        for (let i = 0; i < e.points.length - 1; i += 1) {
+          if (segHitsRect(e.points[i], e.points[i + 1], box, 0)) return true;
+        }
+      }
+      return false;
+    };
+    const hitsNode = (bx, by) => layout.nodes.some((n) => bx < n.x + n.w + 4 && bx + capW > n.x - 4 && by < n.y + n.h + 2 && by + capH > n.y - 2);
+    let chosenX = null;
+    for (let x = c.x + 12; x <= c.x + c.w - capW - 12; x += 10) {
+      if (!hitsEdge(x, ly) && !hitsNode(x, ly)) { chosenX = x; break; }
     }
-    out.push(`  <rect x="${Math.round(cxPos)}" y="${cyPos}" width="${capW}" height="${capH}" rx="17" fill="#FFFFFF" stroke="${z.stroke}" stroke-width="1.5"/>`);
-    out.push(`  <circle cx="${Math.round(cxPos + 17)}" cy="${cyPos + 18}" r="11" fill="${z.bar}"/>`);
-    out.push(`  <text x="${Math.round(cxPos + 18)}" y="${cyPos + 23}" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">${c._num || (layout.containers.indexOf(c) + 1)}</text>`);
-    out.push(`  <text x="${Math.round(cxPos + 35)}" y="${cyPos + 23}" font-size="15" font-weight="700" fill="${z.bar}">${escapeXml(c.label)}</text>`);
+    if (chosenX === null) {
+      // 顶行均被线穿过时，试下移一档到容器底部内侧空白（避开连线与节点）
+      const lyBot = c.y + c.h - capH - 10;
+      let bx2 = c.x + 12;
+      for (let x = c.x + 12; x <= c.x + c.w - capW - 12; x += 10) {
+        if (!hitsEdge(x, lyBot) && !hitsNode(x, lyBot)) { bx2 = x; break; }
+      }
+      out.push(`  <rect data-title-capsule="1" x="${bx2}" y="${lyBot}" width="${capW}" height="${capH}" rx="18" fill="#FFFFFF" stroke="${z.stroke}" stroke-width="1.5"/>`);
+      out.push(`  <circle cx="${bx2 + 18}" cy="${lyBot + 18}" r="11" fill="${deepBar}"/>`);
+      out.push(`  <text x="${bx2 + 18}" y="${lyBot + 23}" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">${layout.containers.indexOf(c) + 1}</text>`);
+      out.push(`  <text x="${bx2 + 35}" y="${lyBot + 23}" font-size="15" font-weight="700" fill="${deepBar}">${escapeXml(c.label)}</text>`);
+      continue;
+    }
+    out.push(`  <rect data-title-capsule="1" x="${chosenX}" y="${ly}" width="${capW}" height="${capH}" rx="18" fill="#FFFFFF" stroke="${z.stroke}" stroke-width="1.5"/>`);
+    out.push(`  <circle cx="${chosenX + 18}" cy="${ly + 18}" r="11" fill="${deepBar}"/>`);
+    out.push(`  <text x="${chosenX + 18}" y="${ly + 23}" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">${layout.containers.indexOf(c) + 1}</text>`);
+    out.push(`  <text x="${chosenX + 35}" y="${ly + 23}" font-size="15" font-weight="700" fill="${deepBar}">${escapeXml(c.label)}</text>`);
   }
 
   // 5) 图标与文字（左对齐 data-for，精确满足校验器公式）
@@ -190,7 +222,7 @@ export function renderIR(layout) {
     const tw = estWidth(e.label, 14);
     const x = Math.round(b.x + (b.w - tw) / 2);
     const y = Math.round(b.y + 18); // 包络高 26，文字基线 y+19 → 实测框约 [y+4, y+23] 落于包络内
-    const color = e.style === "main" ? P.mainStroke : "#5F6B7A";
+    const color = e.style === "main" ? "#1D4ED8" : "#475569";
     out.push(`  <text data-edge-label="${escapeXml(e.id)}" x="${x}" y="${y}" font-size="14" font-weight="600" fill="${color}">${escapeXml(e.label)}</text>`);
   }
 

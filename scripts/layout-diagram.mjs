@@ -7,6 +7,7 @@ import { normalizeIR } from "./lib/ir.mjs";
 import { layoutWithElk } from "./lib/layout-elk.mjs";
 import { layoutWithTala, findD2Bin } from "./lib/layout-tala.mjs";
 import { layoutSequence } from "./lib/layout-sequence.mjs";
+import { layoutSpine } from "./lib/layout-spine.mjs";
 import { computeMetrics, scoreMetrics } from "./lib/score-layout.mjs";
 import { snap4 } from "./lib/geometry.mjs";
 import { refineEdgeEndpoints } from "./lib/port-fix.mjs";
@@ -17,7 +18,11 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
   const candidates = [];
   const errors = [];
 
-  if (ir.kind === "sequence") {
+  if (ir.layoutMode === "spine" || engine === "spine") {
+    const sp = layoutSpine(ir);
+    sp._skipEdgeCheck = true;
+    candidates.push(sp);
+  } else if (ir.kind === "sequence") {
     candidates.push(layoutSequence(ir));
   } else if ((ir.kind === "architecture" && ir.containers.length >= 1 && engine === "auto") || engine === "tala-grid") {
     // 层带架构：网格锁定 TALA 优先（保证自上而下分层、同层水平展开），ELK 寻优作备选/无 D2 回退
@@ -50,7 +55,7 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
     const missing = ir.edges.filter((e) => !edgeIds.has(e.id)).map((e) => `${e.id}(${e.from}->${e.to})`);
     const nodeIds = new Set(c.nodes.map((n) => n.id));
     const missingNodes = ir.nodes.filter((n) => !nodeIds.has(n.id)).map((n) => n.id);
-    if (missing.length || missingNodes.length) {
+    if ((!c._skipEdgeCheck && missing.length) || missingNodes.length) {
       errors.push({ engine: c.engine, error: `布局结果不完整：漏边 ${missing.join(",")} 漏节点 ${missingNodes.join(",")}` });
     } else complete.push(c);
   }
@@ -91,6 +96,7 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
 
   const shiftNodes = best.nodes.map((n) => ({ ...n, x: Math.round(n.x + dx), y: Math.round(n.y + dy) }));
   const shiftConts = best.containers.map((c) => ({ ...c, x: Math.round(c.x + dx), y: Math.round(c.y + dy) }));
+  const shiftBusBars = (best.busBars || []).map((b) => ({ ...b, points: b.points.map(([x, y]) => [Math.round(x + dx), Math.round(y + dy)]) }));
   const shiftEdges = best.edges.map((e) => ({
     ...e,
     points: e.points.map(([x, y]) => [Math.round(x + dx), Math.round(y + dy)]),
@@ -112,7 +118,9 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
     containers: shiftConts,
     edges: shiftEdges,
   };
-  if (ir.kind !== "sequence") {
+  if (best.busBars) out.busBars = shiftBusBars;
+  if (best.spineMeta) out.spineMeta = { ...best.spineMeta, spineX: best.spineMeta.spineX + dx };
+  if (ir.kind !== "sequence" && best.engine !== "spine-bus") {
     // 端口正交修正 + 最终折线上重放标签（保证标签永远对应最终线）
     refineEdgeEndpoints(out.edges, out.nodes);
     const finalLabels = placeLabelsForEdges(out.edges, out.nodes, out.containers);

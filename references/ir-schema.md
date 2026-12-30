@@ -11,7 +11,9 @@
 | `title` | string | 建议 | 顶部主标题（36px bold），客观命名，**禁口号/金句** |
 | `subtitle` | string | 否 | 一行客观副标题（16px 灰），如「多端接入 → 规划推理 → 工具执行」 |
 | `palette` | `"tech-blue" \| "warm-amber" \| "graphite"` | 否 | 色板，默认 `tech-blue`（科技蓝） |
-| `engine` | `"auto" \| "tala-grid" \| "tala" \| "elk"` | 否 | 默认 `auto` 自动选引擎；指定 `tala` 强制自由拓扑布局 |
+| `engine` | `"auto" \| "tala-grid" \| "tala" \| "elk" \| "spine"` | 否 | 默认 `auto` 自动选引擎；指定 `tala` 强制自由拓扑布局；设 `layout: "spine"` 时自动用主干总线布局 |
+| `layout` | `"spine"` | 否 | **主干总线模式**：主链严格同 x 居中、扇出/汇流走对称母线零叠线、支撑节点右侧短直连、回流走左侧车道 |
+| `spine` | string[] | 配 `layout` | 主链顺序数组，元素可混写节点 id 或容器 id（容器内并列节点作为该站内部子模块）。留空时若有容器自动按 `containers` 顺序作为主链 |
 | `direction` | `"DOWN" \| "RIGHT"` | 否 | 主阅读方向，默认 `DOWN`（主要用于 `elk` 与自由拓扑） |
 | `gapLayer` | number | 否 | 层间基础间距（默认 72，流程图 76）。标签拥挤时增大到 88~104 |
 | `gapNode` | number | 否 | 同层节点水平间距（默认 48） |

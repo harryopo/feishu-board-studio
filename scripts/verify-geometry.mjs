@@ -119,6 +119,7 @@ export function runStaticChecks(svg, opts = {}) {
   // 连线检查（带 data-connector 的 polyline）
   const polylines = [...svg.matchAll(/<polyline\b([^>]*)\/?>/g)].map((m) => ({ a: attrs(m[1]), pts: parsePoints(attrs(m[1]).points) }));
   const connectors = polylines.filter((p) => p.a["data-connector"]);
+  const branches = polylines.filter((p) => p.a["data-bus-branch"]);
   const arrows = new Set([...svg.matchAll(/<polygon\b([^>]*data-arrow-for="[^"]+"[^>]*)\/?>/g)].map((m) => attrs(m[1])["data-arrow-for"]));
   for (const c of connectors) {
     const cid = c.a["data-connector"], from = c.a["data-from"], to = c.a["data-to"];
@@ -131,6 +132,34 @@ export function runStaticChecks(svg, opts = {}) {
         if (segHitsRect(p1, p2, n, 4)) add("error", "edge-cross-node", `连线 ${cid} 穿过节点 ${n.id}（线段 (${p1})->(${p2})）`);
       }
       if (p1[0] < 40 || p1[0] > W - 40 || p1[1] < 40 || p1[1] > H - 40) add("error", "line-canvas-margin", `连线 ${cid} 超出 40px 画布安全边距`);
+    }
+  }
+
+  // 母线支线门禁：正交、不穿非源节点、边距（不要求箭头，因末端接在母线上）
+  for (const b of branches) {
+    const from = b.a["data-from"];
+    for (let i = 0; i < b.pts.length - 1; i += 1) {
+      const [p1, p2] = [b.pts[i], b.pts[i + 1]];
+      if (p1[0] !== p2[0] && p1[1] !== p2[1]) add("error", "diagonal-segment", `母线支线含非正交段`);
+      for (const n of nodes) {
+        if (n.id === from) continue;
+        if (segHitsRect(p1, p2, n, 4)) add("error", "edge-cross-node", `母线支线穿过节点 ${n.id}`);
+      }
+    }
+  }
+  // 线段重叠门禁：任意两条流向线/支线之间若存在共线重叠 >4px（画板里叠压线、视觉加重），直接拦截
+  {
+    const flowLines = [...connectors.map((c) => ({ id: c.a["data-connector"], pts: c.pts })), ...branches.map((b) => ({ id: b.a["data-bus-branch"], pts: b.pts }))];
+    for (let i = 0; i < flowLines.length; i += 1) {
+      for (let j = i + 1; j < flowLines.length; j += 1) {
+        const a = flowLines[i], b = flowLines[j];
+        for (const sa of segsOf(a.pts)) {
+          for (const sb of segsOf(b.pts)) {
+            const ov = overlapLength(sa, sb);
+            if (ov > 4) { add("error", "overlapping-segments", `线段重叠（>4px）：${a.id} 与 ${b.id}（重叠约 ${Math.round(ov)}px）`); break; }
+          }
+        }
+      }
     }
   }
 
@@ -161,16 +190,30 @@ export function runStaticChecks(svg, opts = {}) {
   // —— 新增几何硬规则（针对目检暴露的问题闭环）——
   // A. 连线不深入自身源/目标节点身体（含回环穿菱形内部）
   const isSeq = opts.kind === "sequence";
+  const busBarSegs = [...svg.matchAll(/<polyline\b([^>]*data-bus-bar="1"[^>]*)\/?>/g)].flatMap((m) => segsOf(parsePoints(attrs(m[1]).points)));
   for (const c of connectors) {
     const from = c.a["data-from"], to = c.a["data-to"];
     if (pathHitsNodes(c.pts, nodes, from, to)) {
       add("error", "edge-pierces-own-node", `连线 ${c.a["data-connector"]} 穿入源/目标节点内部身体`);
     }
-    // B. 起点贴源节点轮廓（仅非时序图；时序消息从生命线引出）
+    // B. 起点连接完整性：普通线贴源节点轮廓；母线分配线（data-from-bus）起点必须精确落在公共母线段上
     const sN = nodes.find((n) => n.id === from);
     if (!isSeq && sN && c.pts.length) {
-      const d0 = distToRectBorder(c.pts[0], sN);
-      if (d0 > 8 || d0 < -10) add("error", "endpoint-detached", `连线 ${c.a["data-connector"]} 起点距源节点 ${from} 轮廓异常（距离 ${Math.round(d0)}px）`);
+      if (c.a["data-from-bus"]) {
+        const dBus = distPointToPolylineExact(c.pts[0], busBarSegs);
+        if (dBus > 2) add("error", "bus-branch-off-bus", `分配支线 ${c.a["data-connector"]} 起点未接在母线上（距离 ${dBus.toFixed(1)}px）`);
+      } else {
+        const d0 = distToRectBorder(c.pts[0], sN);
+        if (d0 > 8 || d0 < -10) add("error", "endpoint-detached", `连线 ${c.a["data-connector"]} 起点距源节点 ${from} 轮廓异常（距离 ${Math.round(d0)}px）`);
+      }
+    }
+  }
+  // B2. 汇流支线（无箭头）终点必须精确落在公共母线上
+  for (const br of branches) {
+    if (br.pts.length >= 2) {
+      const endPt = br.pts[br.pts.length - 1];
+      const dEnd = distPointToPolylineExact(endPt, busBarSegs);
+      if (dEnd > 2) add("error", "bus-branch-off-bus", `汇流支线 ${br.a["data-bus-branch"]} 终点未接在母线上（距离 ${dEnd.toFixed(1)}px）`);
     }
   }
   // C. loop 标签块不被任何连线穿过
@@ -281,6 +324,30 @@ function contrastRatio(hex1, hex2) {
   if (!a || !b || hex1 === "none" || hex2 === "none") return 21; // 非实色不做该判定
   const l1 = relLum(a), l2 = relLum(b);
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function distPointToPolylineExact(p, segs) {
+  let best = Infinity;
+  for (const [a, b] of segs) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    let t = L2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+    if (d < best) best = d;
+  }
+  return best;
+}
+function segsOf(pts) {
+  const s = [];
+  for (let i = 0; i < pts.length - 1; i += 1) s.push([pts[i], pts[i + 1]]);
+  return s;
+}
+function overlapLength(a, b) {
+  const x1 = a[0][0], y1 = a[0][1], x2 = a[1][0], y2 = a[1][1];
+  const X1 = b[0][0], Y1 = b[0][1], X2 = b[1][0], Y2 = b[1][1];
+  if (x1 === x2 && X1 === X2 && x1 === X1) return Math.min(Math.max(y1, y2), Math.max(Y1, Y2)) - Math.max(Math.min(y1, y2), Math.min(Y1, Y2));
+  if (y1 === y2 && Y1 === Y2 && y1 === Y1) return Math.min(Math.max(x1, x2), Math.max(X1, X2)) - Math.max(Math.min(x1, x2), Math.min(X1, X2));
+  return 0;
 }
 
 function inRectCenter(n, z) {
@@ -622,7 +689,22 @@ export async function runDomChecks(svgPath) {
         return flags;
       });
       const zones = [...root.querySelectorAll("[data-zone]")].map((z) => { const b = z.getBBox(); return { id: z.getAttribute("data-zone"), x: b.x, y: b.y, w: b.width, h: b.height }; });
-      return { vb: { x: vb.x, y: vb.y, w: vb.width, h: vb.height }, texts, boxes, zones, pls, lineOverTextHits, segOccluded, usedPixelSampling: true };
+      const arrowOccluded = [];
+      for (const ap of root.querySelectorAll("polygon[data-arrow-for]")) {
+        const b = ap.getBBox();
+        const ax = b.x + b.width / 2, ay = b.y + b.height / 2;
+        const [cx, cy] = toClient(ax, ay);
+        const stack = document.elementsFromPoint(cx, cy);
+        for (const el of stack) {
+          if (el === ap) break; // 箭头在最上层可见 → 正常
+          const tg = el.tagName ? el.tagName.toLowerCase() : "";
+          if (tg === "rect" || tg === "polygon" || tg === "circle") {
+            const fl = el.getAttribute("fill") || "";
+            if (fl && fl !== "none" && fl !== "transparent") { arrowOccluded.push(`箭头遮挡：箭头 ${ap.getAttribute("data-arrow-for")} 被上层不透明块遮住（不可见）`); break; }
+          } else if (tg === "text") { arrowOccluded.push(`箭头遮挡：箭头 ${ap.getAttribute("data-arrow-for")} 被文字覆盖`); break; }
+        }
+      }
+      return { vb: { x: vb.x, y: vb.y, w: vb.width, h: vb.height }, texts, boxes, zones, pls, lineOverTextHits, arrowOccluded, segOccluded, usedPixelSampling: true };
     });
     // Node 侧精确双保险：未被遮挡线段（occluded=false）与文字实测 bbox 的 Liang-Barsky 相交检测（不漏细线/笔画间隙）
     if (data.usedPixelSampling) {
@@ -641,9 +723,11 @@ export async function runDomChecks(svgPath) {
       }
       const visibleHits = await browserVisCheck(browser, svgPath, candPairs, data);
       for (const h of visibleHits) data.lineOverTextHits.push(h);
+
       data.lineOverTextHits = [...new Set(data.lineOverTextHits)];
     }
     const res = evaluateDomData(data);
+    for (const h of (data.arrowOccluded || [])) res.errors.push({ check: "dom-arrow-occluded", message: h });
     return { mode: "chromium-getBBox", errors: res.errors, warnings: res.warnings, measuredTexts: data.texts.length };
   } finally {
     await browser.close();

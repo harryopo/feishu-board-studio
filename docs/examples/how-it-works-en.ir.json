@@ -1,0 +1,158 @@
+{
+  "layout": "spine",
+  "kind": "architecture",
+  "title": "How feishu-board-studio Works",
+  "subtitle": "Declarative IR → Auto-Layout Engines → Paradigm Renderer → 4 Hard Gates → Native Delivery",
+  "palette": "tech-blue",
+  "containers": [
+    {
+      "id": "engines",
+      "label": "Multi-Engine Layout"
+    },
+    {
+      "id": "outputs",
+      "label": "Native Delivery"
+    }
+  ],
+  "spine": [
+    "ir",
+    "plan",
+    "engines",
+    "render",
+    "gate",
+    "svg",
+    "outputs"
+  ],
+  "nodes": [
+    {
+      "id": "ir",
+      "label": "Structural IR JSON",
+      "note": "Nodes & relations",
+      "icon": "document",
+      "kind": "start"
+    },
+    {
+      "id": "plan",
+      "label": "Grid Planner",
+      "note": "Layer order & barycenter",
+      "icon": "layers"
+    },
+    {
+      "id": "tala",
+      "label": "TALA Engine",
+      "note": "Grid-pinned routing",
+      "icon": "exchange",
+      "container": "engines"
+    },
+    {
+      "id": "elk",
+      "label": "ELK Optimizer",
+      "note": "Multi-strategy search",
+      "icon": "cpu",
+      "container": "engines"
+    },
+    {
+      "id": "seq",
+      "label": "Sequence Engine",
+      "note": "Deterministic frames",
+      "icon": "hourglass",
+      "container": "engines"
+    },
+    {
+      "id": "render",
+      "label": "6 Paradigms Renderer",
+      "note": "Orthogonal polylines",
+      "icon": "tool"
+    },
+    {
+      "id": "gate",
+      "label": "4 Hard Gates",
+      "note": "Pixels & board checks",
+      "icon": "shield",
+      "focus": true
+    },
+    {
+      "id": "svg",
+      "label": "Clean Vector SVG",
+      "icon": "code",
+      "kind": "start"
+    },
+    {
+      "id": "feishu",
+      "label": "Feishu Board",
+      "note": "Native editable nodes",
+      "icon": "message",
+      "container": "outputs"
+    },
+    {
+      "id": "png",
+      "label": "PNG Visual Check",
+      "note": "Vision inspection",
+      "icon": "eye",
+      "container": "outputs"
+    },
+    {
+      "id": "icon",
+      "label": "IconPark Engine",
+      "note": "100% icon coverage",
+      "icon": "box"
+    }
+  ],
+  "edges": [
+    {
+      "from": "ir",
+      "to": "plan"
+    },
+    {
+      "from": "plan",
+      "to": "tala"
+    },
+    {
+      "from": "plan",
+      "to": "elk"
+    },
+    {
+      "from": "plan",
+      "to": "seq"
+    },
+    {
+      "from": "tala",
+      "to": "render"
+    },
+    {
+      "from": "elk",
+      "to": "render"
+    },
+    {
+      "from": "seq",
+      "to": "render"
+    },
+    {
+      "from": "icon",
+      "to": "render"
+    },
+    {
+      "from": "render",
+      "to": "gate"
+    },
+    {
+      "from": "gate",
+      "to": "svg",
+      "label": "pass"
+    },
+    {
+      "from": "svg",
+      "to": "feishu"
+    },
+    {
+      "from": "svg",
+      "to": "png"
+    },
+    {
+      "from": "gate",
+      "to": "plan",
+      "label": "retry",
+      "style": "aux"
+    }
+  ]
+}
