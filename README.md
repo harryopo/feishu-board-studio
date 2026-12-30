@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.2.0-3B82F6" alt="version 2.2.0" />
+    <img src="https://img.shields.io/badge/version-2.4.0-3B82F6" alt="version 2.4.0" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
     <img src="https://img.shields.io/badge/paradigms-6%20styles-8B5CF6" alt="6 style paradigms" />

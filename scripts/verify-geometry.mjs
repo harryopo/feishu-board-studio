@@ -163,6 +163,108 @@ export function runStaticChecks(svg, opts = {}) {
     }
   }
 
+  // —— 布局方法论门禁（吸收 Archify / diagram-design / drawio-skill / ELK 调研规则）——
+  // 箭头尖端坐标映射（箭头 polygon 的第 1 个点是尖端）
+  const arrowTipMap = new Map();
+  for (const m of svg.matchAll(/<polygon\b([^>]*data-arrow-for="[^"]+"[^>]*)\/?>/g)) {
+    const a = attrs(m[1]);
+    const pts = parsePoints(a.points);
+    if (pts.length) arrowTipMap.set(a["data-arrow-for"], pts[0]);
+  }
+
+  // N1. 角点端口禁令（来源：diagram-design 规则 4 / next-ai-draw-io Rule 7 / bilingual 连接点规则：禁角点，离角 ≥12px）
+  for (const c of connectors) {
+    const cid = c.a["data-connector"], from = c.a["data-from"], to = c.a["data-to"];
+    const endpoints = [
+      { pt: c.pts[0], node: nodes.find((n) => n.id === from), role: "起点" },
+      { pt: arrowTipMap.get(cid) || c.pts[c.pts.length - 1], node: nodes.find((n) => n.id === to), role: "终点" },
+    ];
+    for (const ep of endpoints) {
+      if (!ep.node || !ep.pt) continue;
+      const n = ep.node;
+      const borderDist = distToRectBorder(ep.pt, n);
+      // 仅在端口确实贴着节点边缘（±12px）时判断离角距离，避免悬空点重复报错
+      if (borderDist >= -12 && borderDist <= 12) {
+        const corners = [[n.x, n.y], [n.x + n.w, n.y], [n.x, n.y + n.h], [n.x + n.w, n.y + n.h]];
+        let minD = Infinity;
+        for (const [cx, cy] of corners) minD = Math.min(minD, Math.hypot(ep.pt[0] - cx, ep.pt[1] - cy));
+        if (minD < 12) {
+          add("error", "corner-port", `连线 ${cid} ${ep.role}端口距节点 ${n.id} 角点过近（${minD.toFixed(1)}px < 12px）`, { evidence: { actual: Number(minD.toFixed(1)), required: 12, relation: "corner-clearance" } });
+        }
+      }
+    }
+  }
+
+  // N2. 末段节奏（来源：drawio-skill「最后弯折到目标入口直段 ≥20px，防箭头压弯折断裂」）
+  for (const c of connectors) {
+    const cid = c.a["data-connector"];
+    const tip = arrowTipMap.get(cid) || c.pts[c.pts.length - 1];
+    const prev = c.pts[c.pts.length - 2];
+    if (!prev || !tip) continue;
+    const segLen = Math.hypot(tip[0] - prev[0], tip[1] - prev[1]);
+    if (segLen < 20) {
+      add("error", "short-terminal-segment", `连线 ${cid} 末端直段过短（${segLen.toFixed(1)}px < 20px），箭头紧贴弯折`, { evidence: { actual: Number(segLen.toFixed(1)), required: 20, relation: "terminal-length" } });
+    }
+  }
+
+  // N3. 容器/节点边框平行摩擦（来源：Archify container_border_runs）：线段与非端点节点外框平行滑动 >30px 且净距 <8px
+  for (const c of [...connectors, ...branches]) {
+    const id = c.a["data-connector"] || c.a["data-bus-branch"], from = c.a["data-from"], to = c.a["data-to"];
+    for (let i = 0; i < c.pts.length - 1; i += 1) {
+      const p1 = c.pts[i], p2 = c.pts[i + 1];
+      for (const n of nodes) {
+        if (n.id === from || n.id === to) continue;
+        const edgesH = [[n.x, n.y, n.x + n.w, n.y], [n.x, n.y + n.h, n.x + n.w, n.y + n.h]];
+        const edgesV = [[n.x, n.y, n.x, n.y + n.h], [n.x + n.w, n.y, n.x + n.w, n.y + n.h]];
+        // 垂线段 vs 竖边框
+        if (p1[0] === p2[0]) {
+          for (const e of edgesV) {
+            const d = Math.abs(p1[0] - e[0]);
+            const ov = Math.min(Math.max(p1[1], p2[1]), e[3]) - Math.max(Math.min(p1[1], p2[1]), e[1]);
+            if (d < 8 && ov > 30) {
+              add("error", "container-border-run", `连线 ${id} 贴节点 ${n.id} 侧边平行摩擦（净距 ${d.toFixed(1)}px < 8px，平行长 ${Math.round(ov)}px）`, { evidence: { actual: Number(d.toFixed(1)), required: 8, relation: "clearance" } });
+            }
+          }
+        } else if (p1[1] === p2[1]) {
+          for (const e of edgesH) {
+            const d = Math.abs(p1[1] - e[1]);
+            const ov = Math.min(Math.max(p1[0], p2[0]), e[2]) - Math.max(Math.min(p1[0], p2[0]), e[0]);
+            if (d < 8 && ov > 30) {
+              add("error", "container-border-run", `连线 ${id} 贴节点 ${n.id} 横边平行摩擦（净距 ${d.toFixed(1)}px < 8px，平行长 ${Math.round(ov)}px）`, { evidence: { actual: Number(d.toFixed(1)), required: 8, relation: "clearance" } });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // N4. 平行线净距（来源：ELK 默认 edgeEdge=10px、diagram-design 平行线 ≥12px）：非母线平行线段净距 1~10px 且重叠 >24px → warning
+  {
+    const segs = [];
+    for (const c of connectors) {
+      for (let i = 0; i < c.pts.length - 1; i += 1) segs.push({ id: c.a["data-connector"], a: c.pts[i], b: c.pts[i + 1], from: c.a["data-from"], to: c.a["data-to"] });
+    }
+    for (let i = 0; i < segs.length; i += 1) {
+      for (let j = i + 1; j < segs.length; j += 1) {
+        const s1 = segs[i], s2 = segs[j];
+        if (s1.id === s2.id) continue;
+        if (s1.a[0] === s1.b[0] && s2.a[0] === s2.b[0]) {
+          const d = Math.abs(s1.a[0] - s2.a[0]);
+          const ov = Math.min(Math.max(s1.a[1], s1.b[1]), Math.max(s2.a[1], s2.b[1])) - Math.max(Math.min(s1.a[1], s1.b[1]), Math.min(s2.a[1], s2.b[1]));
+          if (d >= 1 && d < 10 && ov > 24) {
+            add("warning", "parallel-lines-too-close", `平行线净距过近：${s1.id} 与 ${s2.id}（净距 ${d.toFixed(1)}px < 10px）`, { evidence: { actual: Number(d.toFixed(1)), required: 10, relation: "edge-edge-spacing" } });
+          }
+        } else if (s1.a[1] === s1.b[1] && s2.a[1] === s2.b[1]) {
+          const d = Math.abs(s1.a[1] - s2.a[1]);
+          const ov = Math.min(Math.max(s1.a[0], s1.b[0]), Math.max(s2.a[0], s2.b[0])) - Math.max(Math.min(s1.a[0], s1.b[0]), Math.min(s2.a[0], s2.b[0]));
+          if (d >= 1 && d < 10 && ov > 24) {
+            add("warning", "parallel-lines-too-close", `平行线净距过近：${s1.id} 与 ${s2.id}（净距 ${d.toFixed(1)}px < 10px）`, { evidence: { actual: Number(d.toFixed(1)), required: 10, relation: "edge-edge-spacing" } });
+          }
+        }
+      }
+    }
+  }
+
   // 指标：交叉、折点
   let crossings = 0, totalBends = 0, maxBends = 0;
   for (let i = 0; i < connectors.length; i += 1) {

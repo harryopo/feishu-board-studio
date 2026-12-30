@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.4.0 (2026-12-30)
+
+### 吸收主流布局方法论调研升级：4 项布局秩序门禁 + 原子发布 + 证据化修复单 + 传递约简
+
+- **调研来源**：Archify（`container_border_runs` / `route_rhythm` / `finalize` 原子交付 / `supportedFixes` 修复单）、diagram-design（禁角点、平行线净距 ≥12px、复杂度拆图预算）、drawio-skill（末段直段 ≥20px、传递约简降交叉、自动修复轮次）、ELK（默认 `edgeEdge`/`edgeNode` 净距 10px）、next-ai-draw-io（禁角点与绕行余量规则）。
+- **新增 4 项布局门禁（`verify-geometry.mjs`）**：
+  - `corner-port`：连线起点/箭头尖端距节点角点 <12px（禁插圆角拐角）；
+  - `short-terminal-segment`：末段（最后折点至箭头尖端）直段 <20px（防箭头压弯折断裂）；
+  - `container-border-run`：连线与非端点节点边框平行摩擦（净距 <8px 且平行长 >30px）；
+  - `parallel-lines-too-close`：非母线平行线段净距 <10px 且重叠 >24px 报警告（对齐 ELK 默认 edgeEdge）。
+  - 新门禁错误均附 `evidence: { actual, required, relation }` 实测值与要求值。
+- **原子发布（Atomic Publish，`build-diagram.mjs`）**：所有构建与门禁改在 `.staging/` 临时目录执行，四重门禁与 PNG 渲染全部通过后才原子替换正式 `diagram.svg` / `diagram.png` / `layout.json` / `qa-report.json`。**失败绝不覆盖原有合格好图**（测试用 SHA256 逐字节核验通过），失败详情与修复单写入 `qa-failure.json`。
+- **证据化修复单（`supportedFixes`）**：失败报告与返回对象按错误类型生成可执行的 IR 修改动作（含 `irPatch` 建议参数，如调整 `gapLayer` 或改 `layout: "spine"`）。
+- **传递约简 + 保真台账**：`auto` 模式自动重试计划加入传递约简轮（剔除存在 ≥2 跳替代路径的冗余直达边，保持可达性不变，`spine` 模式不自动精简），精简掉的边写入 `qa-report.json` 的 `fidelityLedger.removedTransitiveEdges`。
+- **测试**：新增 `tests/test-methodology.mjs`（`npm run test:methodology`：原子哈希保护测试 + 传递约简单测 + 4 新门禁红测）全过；原 `npm test`、`test:styles`、`test:spine` 全部零误伤通过。
+
 ## 2.3.0 (2026-12-30)
 
 ### 新增 Spine-Bus 主干总线布局模式与「线条秩序」门禁

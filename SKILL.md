@@ -9,7 +9,7 @@ description: >
   纯架构图风默认（淡彩分区+数字徽章+IconPark 图标 100% 覆盖，零解释文字），另含海报风/商务风/科研论文风。
   覆盖 lark-cli 认证、写入飞书画板原生节点、导出复核。独立自包含。
 agent_created: true
-version: 2.3.0
+version: 2.4.0
 metadata:
   requires:
     bins: ["node"]
@@ -110,17 +110,19 @@ node <本skill目录>/scripts/build-diagram.mjs ./ir.json \
   --out-dir ./diagrams/$(date +%Y-%m-%dT%H%M%S)
 ```
 
-一条命令自动完成：**图标批量解析与清洗 → 自动布局与多策略择优 → 纯架构风 SVG 渲染 → 四重硬门禁校验 → 不过自动换引擎/加间距重试（默认最多 4 轮）→ 渲染 `diagram.png`**。
+一条命令自动完成：**图标批量解析与清洗 → 自动布局与多策略择优 → 范式 SVG 渲染 → 四重硬门禁校验 → 不过自动换引擎/加间距/传递约简重试（默认最多 4 轮）→ 原子发布**。
 
-产物：`diagram.svg`（画板兼容 SVG 源）、`diagram.png`（预览图）、`layout.json`（布局坐标）、`qa-report.json`（各门禁结果与重试轨迹）、`validation.json`（legacy 校验详情）。
+产物（**原子发布，吸收 Archify 契约**）：正式目录只有 `diagram.svg`（画板兼容 SVG 源）、`diagram.png`（预览图）、`layout.json`（布局坐标）、`qa-report.json`（门禁结果与重试轨迹）、`validation.json` 在**全部通过后才原子替换**；构建过程先写 `.staging/` 临时目录。
 
-- 退出码 `0` 且 `qa-report.json` 的 `ok === true` 才算构建合格；若 4 轮自动尝试仍 `ok: false` → 看 `qa-report.json` 里的 `geometryIssues` / `whiteboardIssues`，回到 Phase 1 **改 IR**（减少交叉回流、合并节点、缩短小注、调 `containers` 分层或 `gapLayer`）后重新运行，不手改 SVG 坐标硬凑。
+- **成功判定**：退出码 `0` 且返回/新生成 `qa-report.json` 的 `ok === true`（`publishedAtomically: true`）才算本次合格。
+- **失败判定（重要契约）**：若返回非零退出码（`ok: false`），**目录里原有的 `diagram.svg` / `diagram.png` / `qa-report.json` 是上一次合格的旧图、未被覆盖！** 本次失败原因与修复单在 **`qa-failure.json`**（含 `supportedFixes` 与每轮 `geometryIssues`/`whiteboardIssues`/`evidence`）和返回对象的 `supportedFixes` 里——**不要误读旧的 `qa-report.json` 以为本次通过了**。按 `supportedFixes` 给出的 IR 修改建议（如增大 `gapLayer`、改 `layout: "spine"`、缩短标签）改 IR 后重跑，不手改 SVG 坐标硬凑。
+- **传递约简保真台账**：自动重试若使用了传递约简（剔除可由 `A→B→C` 替代的冗余直达 `A→C` 以减少跨层冗线，可达性不变），会把精简掉的边列在 `qa-report.json` 的 `fidelityLedger.removedTransitiveEdges`。**若该数组非空，在 Phase 5 预览确认时明确告知用户精简了哪几条冗余直达边，由用户确认是否保留**。
 
 ### Phase 4 · 门禁清单与强制视觉目检
 
 门禁完整规则 → [`references/quality-gates.md`](references/quality-gates.md)。`build-diagram.mjs` 已自动串跑以下四关（手动单独验图可用 `node scripts/verify-geometry.mjs diagram.svg --layout layout.json`）：
 
-1. **几何与像素遮挡门禁 `verify-geometry.mjs`**：节点重叠（含菱形）、连线穿非端点节点、穿源/目标身体、非正交斜段、缺 polygon 箭头、图标 100% 覆盖、画布 40px 边距、容器内边距、文字骑跨分区容器边线、边标签贴框或孤儿化（离所属线 >52px）、禁项元素/禁词；有 Chromium 时追加 `getBBox()` 实测溢出 + `elementsFromPoint` 像素遮挡检测。
+1. **几何与像素遮挡门禁 `verify-geometry.mjs`**：节点重叠（含菱形）、连线穿非端点节点、穿源/目标身体、非正交斜段、缺 polygon 箭头、图标 100% 覆盖、画布 40px 边距、容器内边距、文字骑跨分区容器边线、边标签贴框或孤儿化；**布局秩序门禁**：角点端口（<12px）、箭头前末段过短（<20px）、贴边平行摩擦、线段重叠（>4px）、母线支线脱母、箭头被衬底遮挡；平行线净距过近 warning；以及 WCAG 对比度；有 Chromium 时追加 `getBBox()` 实测溢出 + `elementsFromPoint` 像素遮挡检测。
 2. **静态语义校验 `validate-diagram.mjs`**（0 error 0 warning）。
 3. **画板官方兼容检查 `whiteboard-cli --check`**（`textOverflow` / `nodeOverlap` / `textOcclusion` 三项全 0，0 error 0 warning；脚本内部直接调 node 入口规避 Windows 含空格路径拆词）。
 4. **渲染出 `diagram.png` 并模型亲自目检（不可省！）**：机器全绿不等于好看。必须打开 `diagram.png` 目检：主链路是否一眼读通？有没有箭头方向别扭、标签归属含混、焦点被抢？目检不满意 → **改 IR 重跑 Phase 3**（只调 IR 结构/文案/容器归属/焦点标记，不改坐标）。

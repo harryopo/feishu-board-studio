@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// build-diagram.mjs — 一条命令出合规图：IR → 自动布局寻优 → 纯架构风渲染 → 四重硬门禁 → 自动重试修复 → PNG + QA 报告
-// 用法：
-//   node scripts/build-diagram.mjs <ir.json> [--out-dir ./diagrams/xxx] [--engine auto|tala-grid|elk|tala]
-//        [--skip-whiteboard-cli] [--strict] [--max-attempts 4]
+// build-diagram.mjs — 一条命令出合规图：IR → 自动布局寻优 → 范式渲染 → 四重硬门禁 → 自动重试修复（含传递约简）→ 原子发布
+// 吸收 Archify 方法论：
+//  1. 原子发布（Atomic Publish）：所有尝试写入 .staging/ 临时目录并跑完四重门禁，全过后才原子替换正式 diagram.svg / diagram.png。
+//     构建失败绝不覆盖已有的合格好图，失败详情与修复单写入 qa-failure.json。
+//  2. 证据化修复单（Diagnostics with Fixes）：失败报告每个问题附带 { actual, required } 证据与 supportedFixes（可执行 IR 修改动作）。
+//  3. 传递约简保真台账（Transitive Reduction + Fidelity Ledger）：自动重试可精简冗余直达边，但必须把精简清单写进报告不暗丢关系。
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import os from "node:os";
 import { layoutIR } from "./layout-diagram.mjs";
 import { renderIR } from "./render-ir.mjs";
@@ -23,9 +25,19 @@ function loadSharp() {
   try { return require("sharp"); } catch { return null; }
 }
 
-function runLegacyValidate(svgPath) {
+function atomicWrite(targetPath, content) {
+  const tmp = `${targetPath}.tmp-${process.pid}`;
+  fs.writeFileSync(tmp, content);
   try {
-    const out = execFileSync("node", [path.join(__dirname, "validate-diagram.mjs"), svgPath, "--json", path.join(path.dirname(svgPath), "validation.json")], { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
+    fs.renameSync(tmp, targetPath);
+  } catch {
+    fs.copyFileSync(tmp, targetPath);
+  }
+}
+
+function runLegacyValidate(svgPath, outDir) {
+  try {
+    const out = execFileSync("node", [path.join(__dirname, "validate-diagram.mjs"), svgPath, "--json", path.join(outDir, "validation.json")], { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
     const j = JSON.parse(out);
     return { ok: j.ok, errors: j.summary.errors, warnings: j.summary.warnings, details: j };
   } catch (e) {
@@ -36,8 +48,6 @@ function runLegacyValidate(svgPath) {
   }
 }
 
-
-// 定位已缓存的 @larksuite/whiteboard-cli JS 入口（避免 npx 在含空格路径下的 shell 拆词问题，且免网络检查提速）
 function findWhiteboardCliEntry() {
   const candidates = [];
   const localRoot = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "npm-cache", "_npx");
@@ -70,7 +80,6 @@ function runWbCli(args) {
       return { okExec: false, out: (e.stdout || "").toString(), err: String(e.stderr || e.message || e) };
     }
   }
-  // 兜底：npx.cmd 直接调用（无 shell 拼接，参数数组逐个转义）
   try {
     const out = execFileSync(process.platform === "win32" ? "npx.cmd" : "npx", ["-y", "@larksuite/whiteboard-cli@^0.2.13", ...args], { encoding: "utf8", timeout: 120000, maxBuffer: 30 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
     return { okExec: true, out };
@@ -84,7 +93,7 @@ function runWhiteboardCheck(svgPath) {
   const j = extractJson(r.out);
   if (j) {
     const c = (j.data && j.data.check) || j.check || {};
-    return { ok: (c.errors || 0) === 0 && (c.warnings || 0) === 0, errors: c.errors ?? 0, warnings: c.warnings ?? 0, summary: c.summary || {}, issues: c.issues || [], errorMessage: r.okExec ? null : (r.err || "").slice(0, 300) };
+    return { ok: (c.errors || 0) === 0 && (c.warnings || 0) === 0, errors: c.errors ?? 0, warnings: c.warnings ?? 0, summary: c.summary || {}, issues: c.issues || [] };
   }
   return { ok: false, errors: 1, warnings: 0, summary: {}, issues: [], errorMessage: (r.err || r.out || "whiteboard-cli 无有效输出").slice(0, 300) };
 }
@@ -109,87 +118,252 @@ function extractJson(text) {
   try { return JSON.parse(s.slice(i)); } catch { return null; }
 }
 
+// —— 证据化修复单（吸收 Archify supportedFixes：Agent 拿到后可直接改 IR）——
+function generateFixPlan(geometryErrors, legacyErrors, wbIssues, layoutFailedMsg) {
+  const plan = [];
+  const push = (action, irHint) => {
+    if (!plan.some((p) => p.action === action)) plan.push({ action, ...(irHint ? { irHint } : {}) });
+  };
+  if (layoutFailedMsg) {
+    if (/无合法空位|未放置/.test(layoutFailedMsg)) {
+      push("标签无合规空位：增大 gapLayer（层间距）至 96~112，或为边精简/删减非必要 label", { gapLayer: 104 });
+      push("改为主干总线布局 layout:'spine' 用母线汇流减少走廊拥挤", { layout: "spine" });
+    } else {
+      push("布局阶段报错：检查 IR 的 id 引用是否存在、容器与节点关系是否正确");
+    }
+  }
+  const allIssues = [
+    ...geometryErrors.map((e) => ({ check: e.check, evidence: e.extra?.evidence })),
+    ...legacyErrors.map((e) => ({ check: e.check })),
+    ...wbIssues.map((i) => ({ check: i.type || i.check, message: i.message })),
+  ];
+  for (const it of allIssues) {
+    switch (it.check) {
+      case "overlapping-segments":
+        push("多条线共线叠压：改用 layout:'spine' 让汇流走公共母线，或调整同层 nodes 顺序", { layout: "spine" });
+        break;
+      case "dom-arrow-occluded":
+      case "text-crosses-zone-border":
+      case "dom-text-zone-border":
+      case "text-overflow":
+      case "edge-label-touches-node":
+        push("增大层间距 gapLayer 至 96~112 给标签/箭头留出干净走廊", { gapLayer: 104 });
+        break;
+      case "edge-cross-node":
+      case "edge-pierces-own-node":
+      case "container-border-run":
+      case "dom-line-over-text":
+        push("连线穿过/贴近节点：调整 containers 分层或声明 layout:'spine' 固定主链走向", { layout: "spine" });
+        push("换用引擎重新寻优或增大 gapLayer/gapNode 间距", { gapLayer: 96 });
+        break;
+      case "short-terminal-segment":
+      case "corner-port":
+        push("增大节点间距（gapLayer / gapNode）使末段直段 ≥20px、端口离角 ≥12px", { gapLayer: 96, gapNode: 64 });
+        push("改用 layout:'spine' 自动分位与正交母线路由", { layout: "spine" });
+        break;
+      case "parallel-lines-too-close":
+        push("平行线净距过近：增大 gapLayer / gapNode，或合并同路径的平行冗余边", { gapNode: 64 });
+        break;
+      case "orphan-edge-label":
+      case "dom-orphan-edge-label":
+      case "unplaced-label":
+        push("边标签拥挤/太远：缩短标签至 ≤6 字，或删减非必要连线 label", { shortenLabels: true });
+        break;
+      case "node-overlap":
+      case "dom-text-overlap":
+        push("节点/文字重叠：增大 gapNode 与 gapLayer，或减少单图节点数量（拆分总览+细部）", { gapNode: 64 });
+        break;
+      case "contrast-ratio":
+        push("对比度不足：改用默认 tech-blue 色板，或缩短/上移文字避免压在彩色标签块边缘");
+        break;
+      default:
+        if (it.message && /overflows container/.test(it.message)) push("画板判定文字溢出容器：缩短对应 label/note 文案或增大 gapLayer 让标签脱离容器边线");
+    }
+  }
+  return plan;
+}
+
+// —— 传递约简（保持图可达性不变，剔除冗余直达边）——
+export function reduceTransitiveEdges(irObj) {
+  if (irObj.layout === "spine") return { ir: irObj, removed: [] }; // 主干总线由用户显式控制主链，不自动精简
+  const nodes = (irObj.nodes || []).map((n) => String(n.id));
+  let edges = (irObj.edges || []).map((e, i) => ({ ...e, _key: `${e.from}->${e.to}#${i}` }));
+  // 只在非自环、且非重复唯一边的图上做：按 from/to 排序让长链跨度优先处理
+  const removed = [];
+  const canReach = (src, dst, edgeSet) => {
+    if (src === dst) return false;
+    const seen = new Set([src]);
+    const queue = [src];
+    while (queue.length) {
+      const cur = queue.shift();
+      for (const e of edgeSet) {
+        if (e.from !== cur) continue;
+        if (e.to === dst) return true;
+        if (!seen.has(e.to)) { seen.add(e.to); queue.push(e.to); }
+      }
+    }
+    return false;
+  };
+  // 多轮扫描：优先处理跨越多个非端点中间节点的长边（按源与目标在 nodes 中的位置差绝对值从大到小）
+  const idxOf = new Map(nodes.map((id, i) => [id, i]));
+  const order = [...edges].sort((a, b) => Math.abs((idxOf.get(b.to) || 0) - (idxOf.get(b.from) || 0)) - Math.abs((idxOf.get(a.to) || 0) - (idxOf.get(a.from) || 0)));
+  for (const cand of order) {
+    if (cand.from === cand.to) continue;
+    const others = edges.filter((e) => e !== cand);
+    // 仅当存在长度 ≥2 的替代路径（即中间至少经过一个节点，避免仅互换平行边）时才算传递冗余
+    if (canReachViaTwoHops(cand.from, cand.to, others)) {
+      edges = others;
+      removed.push({ from: cand.from, to: cand.to, label: cand.label || "" });
+    }
+  }
+  void canReach;
+  const out = { ...irObj, edges };
+  return { ir: out, removed };
+}
+
+function canReachViaTwoHops(src, dst, edgeSet) {
+  // BFS 但排除 1 跳直达路径本身已由调用者移除该候选边保证；此处确认路径长度 ≥2
+  const q = [{ node: src, depth: 0 }];
+  const bestDepth = new Map([[src, 0]]);
+  while (q.length) {
+    const { node, depth } = q.shift();
+    if (depth > 6) continue;
+    for (const e of edgeSet) {
+      if (e.from !== node) continue;
+      const nd = depth + 1;
+      if (e.to === dst && nd >= 2) return true;
+      if (!bestDepth.has(e.to) || nd < bestDepth.get(e.to)) {
+        bestDepth.set(e.to, nd);
+        q.push({ node: e.to, depth: nd });
+      }
+    }
+  }
+  return false;
+}
+
 export async function buildDiagram(rawIR, opts = {}) {
   const outDir = path.resolve(opts.outDir || path.join(process.cwd(), "diagram-output"));
   fs.mkdirSync(outDir, { recursive: true });
+  const stagingDir = path.join(outDir, ".staging");
+  fs.mkdirSync(stagingDir, { recursive: true });
   const maxAttempts = opts.maxAttempts || 4;
   const skipWb = Boolean(opts.skipWhiteboardCli);
 
-  // 候选尝试计划（门禁失败自动切换策略重试）
   const plan = [];
   const explicit = opts.engine && opts.engine !== "auto" ? opts.engine : null;
   const baseEngine = explicit || rawIR.engine || "auto";
+  const isSpine = rawIR.layout === "spine" || explicit === "spine";
   if (explicit) {
-    // 显式指定引擎时：保持该引擎不变，只调间距与方向（尊重无 D2 等环境约束）
     plan.push({ engine: explicit, gapScale: 1 });
     plan.push({ engine: explicit, gapScale: 1.2 });
     plan.push({ engine: explicit, gapScale: 1.4 });
     plan.push({ engine: explicit, gapScale: 1.3, directionFlip: true });
+  } else if (isSpine) {
+    plan.push({ engine: "spine", gapScale: 1 });
+    plan.push({ engine: "spine", gapScale: 1.2 });
+    plan.push({ engine: "spine", gapScale: 1.4 });
+    plan.push({ engine: "spine", gapScale: 1.3, directionFlip: true });
   } else {
     plan.push({ engine: "auto", gapScale: 1 });
     plan.push({ engine: "elk", gapScale: 1.15 });
-    plan.push({ engine: "tala", gapScale: 1.25 });
-    plan.push({ engine: "auto", gapScale: 1.35, directionFlip: true });
+    plan.push({ engine: "auto", gapScale: 1.2, transitiveReduction: true }); // 吸收传递约简减少跨层冗线
+    plan.push({ engine: "elk", gapScale: 1.35, transitiveReduction: true });
   }
   const attempts = maxAttempts > 0 ? plan.slice(0, maxAttempts) : plan.slice(0, 4);
   const attemptHistory = [];
 
-  let finalRes = null;
   for (let i = 0; i < attempts.length; i += 1) {
     const step = attempts[i];
-    const modIR = JSON.parse(JSON.stringify(rawIR));
+    let modIR = JSON.parse(JSON.stringify(rawIR));
+    let reducedEdges = [];
+    if (step.transitiveReduction) {
+      const r = reduceTransitiveEdges(modIR);
+      modIR = r.ir; reducedEdges = r.removed;
+    }
     if (step.gapScale !== 1) {
       modIR.gapLayer = Math.round(((rawIR.gapLayer || 72) * step.gapScale) / 4) * 4;
       modIR.gapNode = Math.round(((rawIR.gapNode || 48) * Math.min(step.gapScale, 1.2)) / 4) * 4;
     }
     if (step.directionFlip && modIR.direction) modIR.direction = modIR.direction === "RIGHT" ? "DOWN" : "RIGHT";
 
-    let layout, svg;
+    const stgSvg = path.join(stagingDir, "diagram.svg");
+    const stgLayout = path.join(stagingDir, "layout.json");
+    const stgPng = path.join(stagingDir, "diagram.png");
+
+    let layout, svg, geometry = { ok: false, errors: [], warnings: [], summary: { errors: 1, warnings: 0 } }, legacy = { ok: false, errors: 1 }, wb = { ok: false, issues: [], summary: {} }, layoutErr = null;
     try {
       layout = await layoutIR(modIR, { engine: step.engine });
       svg = renderIR(layout);
+      atomicWrite(stgSvg, svg);
+      atomicWrite(stgLayout, JSON.stringify(layout, null, 2));
+      geometry = await verifySvg(stgSvg, { strict: opts.strict, layout });
+      legacy = runLegacyValidate(stgSvg, stagingDir);
+      wb = skipWb ? { ok: true, skipped: true } : runWhiteboardCheck(stgSvg);
     } catch (e) {
-      finalRes = { ok: false, stage: "layout-render", attempt: i + 1, error: String(e.message || e) };
-      continue;
+      layoutErr = String(e.message || e);
     }
-    const svgPath = path.join(outDir, "diagram.svg");
-    fs.writeFileSync(svgPath, svg);
-    fs.writeFileSync(path.join(outDir, "layout.json"), JSON.stringify(layout, null, 2));
 
-    const geometry = await verifySvg(svgPath, { strict: opts.strict, layout });
-    const legacy = runLegacyValidate(svgPath);
-    const wb = skipWb ? { ok: true, skipped: true } : runWhiteboardCheck(svgPath);
+    let rendered = null;
+    if (!layoutErr && geometry.ok && legacy.ok && wb.ok) {
+      rendered = await runWhiteboardRender(stgSvg, stgPng);
+    }
+    const renderOk = !rendered || rendered.ok !== false;
+    const ok = !layoutErr && geometry.ok && legacy.ok && wb.ok && rendered && renderOk !== false;
+    // 修正布尔表达式：当 rendered 为 null 说明没进渲染（不可能 ok），正确判定：
+    const passed = !layoutErr && geometry.ok && legacy.ok && wb.ok && rendered !== null && rendered.ok !== false;
 
-    const ok = geometry.ok && legacy.ok && wb.ok;
+    const fixPlan = passed ? [] : generateFixPlan(geometry.errors || [], (legacy.details && legacy.details.errors) || [], wb.issues || [], layoutErr);
     const attemptReport = {
-      attempt: i + 1, params: step, engineUsed: layout.engine, ok,
+      attempt: i + 1, params: step, engineUsed: layout ? layout.engine : null, ok: passed,
+      reducedTransitiveEdges: reducedEdges,
       gates: { geometry: geometry.summary, legacy: legacy.summary || { errors: legacy.errors }, whiteboard: wb.skipped ? "skipped" : { ok: wb.ok, errors: wb.errors, warnings: wb.warnings } },
-      geometryIssues: geometry.errors.slice(0, 10),
-      legacyIssues: (legacy.details && legacy.details.errors ? legacy.details.errors : []).slice(0, 10),
+      layoutError: layoutErr,
+      geometryIssues: (geometry.errors || []).slice(0, 10),
+      legacyIssues: ((legacy.details && legacy.details.errors) || []).slice(0, 10),
       whiteboardIssues: wb.issues || [],
+      supportedFixes: fixPlan,
     };
+    void ok;
     attemptHistory.push(attemptReport);
 
-    if (ok) {
-      const pngPath = path.join(outDir, "diagram.png");
-      const rendered = await runWhiteboardRender(svgPath, pngPath);
+    if (passed) {
+      // 原子发布：全部通过后才替换正式产物
+      const finalSvg = path.join(outDir, "diagram.svg");
+      const finalPng = path.join(outDir, "diagram.png");
+      const finalLayout = path.join(outDir, "layout.json");
+      atomicWrite(finalSvg, fs.readFileSync(stgSvg));
+      atomicWrite(finalPng, fs.readFileSync(stgPng));
+      atomicWrite(finalLayout, JSON.stringify(layout, null, 2));
+      if (fs.existsSync(path.join(stagingDir, "validation.json"))) atomicWrite(path.join(outDir, "validation.json"), fs.readFileSync(path.join(stagingDir, "validation.json")));
+
+      const fidelityLedger = {
+        removedTransitiveEdges: reducedEdges,
+        note: reducedEdges.length ? `为减少跨层冗线，自动精简了 ${reducedEdges.length} 条可由其它路径替代的直达边（可达性保持不变）` : "未精简任何连线",
+      };
       const report = {
-        ok: true, outDir, svgPath, pngPath, layoutPath: path.join(outDir, "layout.json"),
+        ok: true, publishedAtomically: true, outDir, svgPath: finalSvg, pngPath: finalPng, layoutPath: finalLayout,
         engine: layout.engine, attemptsUsed: i + 1,
         gates: { geometry: { ok: true, ...geometry.summary, domMode: geometry.domMode, metrics: geometry.metrics }, legacy: { ok: true, ...legacy.summary }, whiteboard: wb.skipped ? { skipped: true } : { ok: true, errors: wb.errors, warnings: wb.warnings, summary: wb.summary } },
         render: rendered,
+        fidelityLedger,
         layoutMetrics: layout.metrics,
-        attemptHistory: attemptHistory,
+        attemptHistory,
       };
-      fs.writeFileSync(path.join(outDir, "qa-report.json"), JSON.stringify(report, null, 2));
+      atomicWrite(path.join(outDir, "qa-report.json"), JSON.stringify(report, null, 2));
       return report;
     }
   }
+
+  // 原子保护：不覆盖原有 diagram.svg / diagram.png / qa-report.json 合格产物；失败详情写 qa-failure.json
+  const lastFixes = attemptHistory.length ? attemptHistory[attemptHistory.length - 1].supportedFixes : [];
   const report = {
-    ok: false, outDir, attemptsUsed: attempts.length, attemptHistory,
-    message: "所有自动尝试均未同时通过全部硬门禁，未标记为合格产物。请查看 qa-report.json 中的具体几何问题调整 IR（如减少连线、简化跨层回流或增大间距）",
+    ok: false, publishedAtomically: false, outDir, attemptsUsed: attempts.length, attemptHistory,
+    supportedFixes: lastFixes,
+    preservedExistingOutput: fs.existsSync(path.join(outDir, "diagram.svg")),
+    failureReportPath: path.join(outDir, "qa-failure.json"),
+    message: "所有自动尝试均未通过全部硬门禁。已启用原子保护：未覆盖目录内原有的合格 SVG/PNG。请按 supportedFixes 修改 IR 后重跑（失败详情见 qa-failure.json）。",
   };
-  fs.writeFileSync(path.join(outDir, "qa-report.json"), JSON.stringify(report, null, 2));
+  atomicWrite(path.join(outDir, "qa-failure.json"), JSON.stringify(report, null, 2));
   return report;
 }
 
@@ -203,9 +377,6 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
     process.exit(input ? 0 : 2);
   }
   const rawIR = JSON.parse(fs.readFileSync(path.resolve(input), "utf8"));
-  // 替换全局 history 收集
-  const origPush = Array.prototype.push;
-  void origPush;
   buildDiagram(rawIR, {
     outDir: opt("--out-dir", null) || undefined,
     engine: opt("--engine", undefined),
@@ -213,8 +384,7 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
     strict: args.includes("--strict"),
     maxAttempts: Number(opt("--max-attempts", 4)),
   }).then((rep) => {
-    // 简洁摘要输出
-    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, metrics: rep.layoutMetrics, attemptHistoryCount: (rep.attemptHistory || []).length };
+    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
     console.log(JSON.stringify(brief, null, 2));
     process.exit(rep.ok ? 0 : 1);
   }).catch((e) => { console.error(e.stack || e); process.exit(1); });

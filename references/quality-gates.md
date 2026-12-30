@@ -1,5 +1,21 @@
 # 质量门禁体系（Quality Gates）与红绿测试
 
+## 布局方法论与工程契约来源（吸收行业最佳 Skill 调研）
+
+本流水线吸收了多个具备真实几何门禁项目的布局方法（规则均来自其公开 SKILL.md / 规范文档 / 官方参考）：
+
+- **Archify**（typed JSON IR + `finalize` 四级门禁）：
+  - 检查族借鉴：`container_border_runs`（对应本 skill `container-border-run`：连线不得贴非端点节点边框平行滑动，净距 `<8px` 且平行长 `>30px` 报错）、`route_rhythm`（折线节奏，对应 `short-terminal-segment`）、端点净空与走廊概念。
+  - **原子交付（deliver）**：先在临时目录渲染与校验，全部通过才写入目标正式产物；失败时旧的合格 HTML/SVG 保持不变。本 skill 实现为 `.staging/` 构建 + `atomicWrite`（rename 覆盖）替换 `diagram.svg`/`diagram.png`/`layout.json`/`qa-report.json`，失败只写 `qa-failure.json`。
+  - **证据化修复单（`diagnostics.mjs` 理念）**：失败不抛裸堆栈，报告附带 `{ evidence: { actual, required, relation }, supportedFixes: [{ action, irHint }] }`，Agent 按单修改 IR 收敛。
+- **diagram-design**（6 条不可协商连线规则 + 复杂度预算）：
+  - 禁角点连接（对应 `corner-port`：起终点距节点角点 `<12px` 报错）；平行同向线间距约束（对应 `parallel-lines-too-close` warning，默认阈值 10px 对齐 ELK）；复杂度超预算建议拆「总览 + 细部」；精简/合并元素须交「保真清单」（本 skill 用 `fidelityLedger.removedTransitiveEdges` 记录精简边）。
+- **drawio-skill**：
+  - 「目标前最后一段直段必须 ≥20px，否则箭头与弯折重叠断裂」（对应 `short-terminal-segment`：折线末段至箭头尖端距离 `<20px` 报错）。
+  - 传递约简（transitive reduction）降交叉 + 自动修复循环上限（本 skill 在 `auto` 重试计划第 3/4 轮启用传递约简候选，并设 `--max-attempts` 上限）。
+- **ELK 官方参考与 next-ai-draw-io**：
+  - ELK 默认 `edgeEdge`/`edgeNode` 净距均为 `10px`（作为平行线净距阈值参考）；next-ai-draw-io Rule 7「NEVER use corner connections」与绕行障碍物留余量规则（支撑角点禁令与边框净距检查）。
+
 对标行业最佳开源图表 skill（`diagram-design`）的 CI 硬门禁理念，并结合飞书画板专有校验链实现：**门禁必须可执行、失败即非零退出、门禁本身有红测试证明能抓坏图**。
 
 ## 四重门禁链（`build-diagram.mjs` 自动串跑）

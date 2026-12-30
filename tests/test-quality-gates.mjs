@@ -192,8 +192,12 @@ async function main() {
   const flowGreen = report.green.find((g) => g.name === "react-flow");
   const flowSvgPath = path.join(outRoot, "react-flow", "diagram.svg");
   const flowLayoutPath = path.join(outRoot, "react-flow", "layout.json");
-  const goodSvg = fs.readFileSync(flowSvgPath, "utf8");
-  const goodLayout = JSON.parse(fs.readFileSync(flowLayoutPath, "utf8"));
+  const stgSvg = path.join(outRoot, "react-flow", ".staging", "diagram.svg");
+  const stgLayout = path.join(outRoot, "react-flow", ".staging", "layout.json");
+  const svgSrc = fs.existsSync(flowSvgPath) ? flowSvgPath : stgSvg;
+  const laySrc = fs.existsSync(flowLayoutPath) ? flowLayoutPath : stgLayout;
+  const goodSvg = fs.readFileSync(svgSrc, "utf8");
+  const goodLayout = JSON.parse(fs.readFileSync(laySrc, "utf8"));
   const redDir = path.join(outRoot, "red-mutations");
   fs.mkdirSync(redDir, { recursive: true });
 
