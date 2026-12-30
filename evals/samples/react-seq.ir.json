@@ -1,0 +1,87 @@
+{
+  "kind": "sequence",
+  "title": "ReAct Agent 时序图",
+  "subtitle": "一次完整推理循环的消息时序：提问 → 循环（思考/行动/观察） → 最终答案",
+  "nodes": [
+    {
+      "id": "u",
+      "label": "用户",
+      "icon": "user"
+    },
+    {
+      "id": "a",
+      "label": "Agent 核心",
+      "icon": "robot"
+    },
+    {
+      "id": "t",
+      "label": "工具集",
+      "icon": "tool"
+    },
+    {
+      "id": "m",
+      "label": "记忆库",
+      "icon": "disk"
+    }
+  ],
+  "edges": [
+    {
+      "id": "m1",
+      "from": "u",
+      "to": "a",
+      "label": "用户提问"
+    },
+    {
+      "id": "m2",
+      "from": "a",
+      "to": "m",
+      "label": "读取上下文",
+      "style": "aux"
+    },
+    {
+      "id": "m3",
+      "from": "a",
+      "to": "m",
+      "label": "注入历史轨迹",
+      "style": "aux"
+    },
+    {
+      "id": "m4",
+      "from": "a",
+      "to": "a",
+      "label": "Thought 思考下一步"
+    },
+    {
+      "id": "m5",
+      "from": "a",
+      "to": "t",
+      "label": "Action 调用工具"
+    },
+    {
+      "id": "m6",
+      "from": "t",
+      "to": "a",
+      "label": "Observation 结果",
+      "style": "aux"
+    },
+    {
+      "id": "m7",
+      "from": "a",
+      "to": "m",
+      "label": "写入轨迹"
+    },
+    {
+      "id": "m8",
+      "from": "a",
+      "to": "u",
+      "label": "最终答案"
+    }
+  ],
+  "loops": [
+    {
+      "label": "loop [结果不足]",
+      "from": "m3",
+      "to": "m7"
+    }
+  ]
+}

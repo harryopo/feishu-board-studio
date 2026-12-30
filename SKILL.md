@@ -1,116 +1,126 @@
 ---
 name: feishu-board-studio
 description: >
-  飞书画板终极工坊：从环境连接到出图的全流程单一 skill。触发词：画架构图、画流程图、画板、
-  飞书画板、飞书架构图、信息图、海报图、知识卡片图、把架构画到飞书、画到飞书、白板图。
-  三风格体系：纯架构图风（架构/流程/时序默认，淡彩分区+数字徽章+图标节点，零解释文字）、
-  信息图海报风（编号徽章 + UI 图标 + 分区知识卡，适合大赛路演/科普）与
-  低饱和商务风（适合汇报）。IconPark 图标程序嵌入 + 35 内置图标库 + 画板原生图标库映射、四套主题色板、10 种构图原型、SVG 模板、
-  静态校验脚本；覆盖 lark-cli 安装、两步设备流认证、SVG 创作、渲染校验、两阶段交付、
-  写入飞书、导出复核与已知坑修复。独立自包含，不依赖其他 skill。
+  飞书画板与架构图终极工坊。触发词：画架构图、画流程图、画时序图、架构图、流程图、时序图、纯架构图、
+  画板、飞书画板、飞书架构图、信息图、海报图、知识卡片图、把架构画到飞书、画到飞书、白板图、微服务拓扑图。
+  IR 声明式输入 + 自动布局（TALA 网格锁定/自由 TALA/ELK 多策略寻优/时序确定性布局），模型不再手算坐标；
+  四重硬门禁（几何与像素级遮挡门禁、静态语义校验、官方 whiteboard-cli 兼容检查、渲染 PNG）+ 自动换引擎重试；
+  纯架构图风默认（淡彩分区+数字徽章+IconPark 图标 100% 覆盖，零解释文字），另含海报风/商务风/科研论文风。
+  覆盖 lark-cli 认证、写入飞书画板原生节点、导出复核。独立自包含。
 agent_created: true
-version: 1.5.0
+version: 2.0.0
 metadata:
   requires:
-    bins: ["lark-cli", "node"]
+    bins: ["node"]
 ---
 
 # 飞书画板工坊 feishu-board-studio
 
-把一段逻辑/一个架构/一份讲稿变成一张"先讲清楚、再好看"的飞书画板。
-本 skill 是全流程唯一入口：**环境认证 → 内容提炼 → 构图 → 风格 → SVG 创作 → 校验 → 预览确认 → 写入飞书 → 导出复核**。
+把一段逻辑/一个架构变成一张「先讲清楚、再好看」的架构图、流程图、时序图，并可直接写入飞书画板成为原生可编辑节点。
+
+**核心原则：模型只写结构 IR（节点、容器、连线），绝不手算 SVG 坐标。** 坐标、正交走线、图标嵌入、几何避障与质量门禁全部由程序保证。
+
+## 画图技能族分工（与全局其它画图 skill 的边界）
+
+本 skill 是**画进飞书画板 / 纯架构风架构、流程、时序图**的首选入口。外部路由约定保持一致：要"美"（编辑级品牌海报 HTML）走 `diagram-design`，要"改"（可拖拽 `.drawio` 源文件）走 `diagram-skill`，LaTeX 走 `harryopo-office` TikZ；用户要画进飞书画板或要纯架构风三图，用本 skill。
 
 ## 总流程（七步，按序执行）
 
-### Phase 0 · 环境与认证
+### Phase 0 · 环境自检（只查真正需要的）
 
-跑一次检查，通过则跳到 Phase 1：
+1. **本地出图（默认）**：
+   ```bash
+   node -v                       # 建议 ≥20
+   # 首次使用在本 skill 目录安装布局依赖（elkjs）：
+   cd <本skill目录> && npm install --no-audit --no-fund
+   ```
+   - 本机若装有 D2（环境变量 `D2_BIN` 或 PATH 中的 `d2`）自动启用 **TALA 引擎**（分层网格锁定 + 自由布局）；未装 D2 时自动回退 **ELK（elkjs）** 后端，无需任何额外二进制。
+   - 门禁中的「像素级文字遮挡检查」在本机有 Chromium / Playwright 时自动启用；无浏览器环境自动降级为纯几何静态检查，并在报告 `domMode` 中如实标注（不谎报）。
+2. **需要写入飞书才检查 lark-cli**（只在本地预览/画图给 PNG 时**不需要 lark-cli**）：
+   ```bash
+   lark-cli --version            # ≥1.0.90
+   lark-cli auth status          # user 状态 ready 或 needs_refresh
+   ```
+   未认证 → 按 [`references/env-and-auth.md`](references/env-and-auth.md) 安装与两步设备流认证（链接+二维码一起给用户）。画板读写必须 `--as user`。Windows 坑：参数含 `&` 时用 node 直跑入口，不走 cmd。
 
-```bash
-lark-cli --version          # ≥1.0.90
-lark-cli auth status        # identities.user.status == "ready" 或 "needs_refresh"
+### Phase 1 · 内容提炼与撰写 IR
+
+先内部提炼（不问用户）：一句话主题 → 层带/参与者 → 节点（名称 + 可选一行小注 ≤14 字）→ 主链路与回流/分支。删掉不改变读者判断的细节；节点超过 14 个时优先合并同义节点，不堆注脚墙。
+
+写 4 行设计简报：① 图种（分层架构 / 流程图 / 时序图 / 自由拓扑）与引擎选择；② 唯一视觉焦点（`focus: true` 或判断菱形）；③ 主阅读方向；④ 色板（默认科技蓝 `tech-blue`）。
+
+然后写出 `ir.json`（**字段完整规范与示例见 [`references/ir-schema.md`](references/ir-schema.md)**）。最小骨架：
+
+```json
+{
+  "kind": "architecture",
+  "title": "系统架构标题",
+  "subtitle": "一句话客观结构说明（不写口号/金句）",
+  "palette": "tech-blue",
+  "containers": [{ "id": "layer1", "label": "接入层" }],
+  "nodes": [
+    { "id": "u", "label": "Web 端", "note": "用户入口", "icon": "computer", "container": "layer1" }
+  ],
+  "edges": [{ "from": "u", "to": "gw", "label": "请求" }]
+}
 ```
 
-- `needs_refresh` 可直接调 user API（自动刷新）；未认证或无 lark-cli → 按 [`references/env-and-auth.md`](references/env-and-auth.md) 安装 + 两步设备流认证（需要用户浏览器操作，链接+二维码一起给）。
-- 画板读写必须 `--as user`（bot 看不到用户画板）。
-- Windows 坑：凡参数含 `&`（如 auth qrcode 的 URL），必须用 node 直跑入口，cmd 会拆命令。
+**图种与引擎对应（默认 `engine: "auto"` 自动选）：**
 
-### Phase 1 · 内容提炼与构图
+| `kind` | 触发场景 | 自动布局策略 |
+|---|---|---|
+| `architecture`（带 `containers`） | 分层架构、系统架构、平台架构 | **TALA 网格锁定**（层带按 `containers` 顺序竖排、同层一字排开，TALA 负责正交避障走线）；无 D2 自动用 ELK 寻优 |
+| `architecture`（无容器） / `engine: "tala"` | 微服务依赖图、hub-spoke 网络拓扑、自由关系图 | TALA 自由布局与 ELK 多策略寻优**评分择优**（交叉/折点/穿线最少者胜） |
+| `flowchart` | 流程图、判断分支、含循环流程 | TALA / ELK 自动择优；`kind: start/end` 药丸、`kind: decision` 菱形四顶点自动正交接线 |
+| `sequence` | 时序图、交互消息顺序 | **确定性时序布局器**：等距生命线、自动激活条、自消息折角、`loops` 循环帧自动包络避字 |
 
-先内部提炼（不问用户）：一句话结论 → 主要实体 → 主链路方向 → 分支/回流/异常 → 状态与里程碑。删掉不改变读者判断的细节；缺失信息标"待确认"，最多 3 项。
+### Phase 2 · 风格与色板
 
-然后读 [`references/composition.md`](references/composition.md) 选构图，命中即停：
+**画架构图 / 流程图 / 时序图一律默认纯架构图风（IR 流水线）**：
 
-| 信号 | 构图 |
-|---|---|
-| 日期/里程碑/进度 | timeline |
-| 角色/职责交接/审批 | swimlane |
-| 系统分层/上下游 | layered-architecture |
-| 输入→加工→资产→反馈回流 | operating-loop |
-| 方案分叉/多路径 | branching-paths |
-| 稳定主链路+痛点/改造点 | mainline-improvements |
-| **知识讲解/路演科普/一个概念讲透** | **poster-infographic**（本 skill 新增，见 Phase 2） |
-| 网络拓扑、hub-spoke 中心辐射、服务依赖图、"类似拓扑图/别一层层堆" | **network-topology**（中心 hub 闭环 + 点对点连线 + 虚线域分组 → [`references/composition.md`](references/composition.md)） |
-| 消息时序、交互顺序、"画个时序图" | **sequence**（`templates/sequence.svg` 实测示例 + 要点 → [`references/composition.md`](references/composition.md)） |
-| 步骤流、审批流、含判断/循环的"画个流程图" | **flowchart**（药丸起止 + 过程卡 + 判断菱形 + 回环外侧通道 → [`references/composition.md`](references/composition.md)） |
+- 色板 `palette`：`tech-blue`（科技蓝，默认）、`warm-amber`（暖纸琥珀）、`graphite`（石墨灰蓝）。
+- 卡片结构：IconPark 真图标（**100% 覆盖，程序内嵌，禁 `[Icon]` 占位**）+ 名称 + 可选一行小注（≤14 字）；分区容器带圆形数字徽章与左色条。
+- **纯架构风铁律（门禁强制拦截）**：禁金句收尾、示例演示区、适用场景卡、优势 vs 局限、关系总结文字块；禁 `<filter>`（含 `feDropShadow`）/`pattern`/`clipPath`/`mask`/`radialGradient`/`font-family`；文字 ≥14px；只允许实线主流程 + 虚线辅助回流两种线义。规范细节 → [`references/style-architecture.md`](references/style-architecture.md)。
+- **海报风 / 商务风 / 科研论文风**（非纯架构风需求才走）：沿用 `assets/templates/` 中的 `poster.svg` 等模板与 [`references/style-poster.md`](references/style-poster.md) / [`references/style-business.md`](references/style-business.md) / [`references/style-paper.md`](references/style-paper.md)，仍须过 Phase 4 门禁。其中 `templates/flowchart.svg`、`sequence.svg` 是已验收的效果参考样张，纯架构三图请优先走 IR 流水线。
 
-多个关系并存时只选一个主构图，其余用局部容器/虚线表达。
+### Phase 3 · 一键构建与自动门禁修复
 
-### Phase 2 · 风格选择与设计简报
-
-三选一（**画架构图/流程图/时序图默认纯架构风**；用户没说时：概念讲解/路演科普用海报风、汇报用商务风）：
-
-- **纯架构图风（technical-architecture）★默认**：白底 + 淡彩分区容器 + 数字徽章 + 图标节点（名称+一行小注）+ 主实线/辅虚线。**架构图就是架构**：禁止金句收尾、示例演示区、适用场景卡、优势vs局限、关系总结文字块。规范 → [`references/style-architecture.md`](references/style-architecture.md)
-- **信息图海报风**：编号方块 + 大图标节点 + 分区知识卡（核心组件 N 宫格 / 机制横卡；"示例演示/底部金句"仅用户明确要求才加）。四套主题色板（暖纸琥珀/科技蓝/墨绿/石墨黑金）+ 自定义主色。规范 → [`references/style-poster.md`](references/style-poster.md)
-- **低饱和商务风**：浅色容器 + 语义色卡片 + 图例。规范 → [`references/style-business.md`](references/style-business.md)
-- **科研论文风**（论文方法图/学术汇报/技术评审）：灰度+单强调（学术极简）/ NeurIPS 柔和科技淡彩 / 现代极简三子主题；线宽统一、扁平、正交、虚线=辅助流。规范 → [`references/style-paper.md`](references/style-paper.md)
-
-写 4 行设计简报（构图+原因 / 唯一视觉焦点 / 主阅读方向 / 颜色角色分配）。
-
-### Phase 3 · SVG 创作
-
-- 从 `assets/templates/` 骨架改内容，不从空白画布排。**架构/分层用 `architecture.svg`（纯架构风首选）**，拓扑/总线用 `bus-topology.svg`（hub-spoke 改 `layered-architecture.svg` 或参考 composition.md），**时序图用 `sequence.svg`（实测全绿示例）**，**流程图用 `flowchart.svg`（实测全绿示例）**，海报风用 `poster.svg`，流程用 `flow.svg`（含判断/循环的流程图 → composition.md flowchart 要点），其余参考商务模板自行排版。
-- 图标三轨接入（详见 [`references/feishu-icon-library.md`](references/feishu-icon-library.md)）：
-  1. **IconPark 嵌入（首选）**：`node scripts/iconpark-fetch.mjs <关键词> --color <主题色>` 按语义取 2000+ 图标（与画板内置 IconPark 同源），输出清洗后的 48×48 `<g>` 片段，改 translate 坐标内联进主 SVG；
-  2. **内置手绘库兜底**：`assets/icons/` 35 个片段（索引 `assets/icons/ICONS.md`）；
-  3. **画板原生图标库**：API 不可建，出图后按映射表给用户中文搜索词，画板左侧图标面板手动拖入。
-- 图标布局硬规则（海报/商务风卡片）：**带序号的卡片，序号方块放最左侧、垂直居中**（36×36 圆角方块，`y = card.y + (card.h−36)/2`，标题正文右移至 x+68）；管线节点序号方块 32×32（x+14, y+36）。**纯架构风不用序号方块**，用圆形数字徽章 r=16 + 卡片左色条（→ [`references/style-architecture.md`](references/style-architecture.md)）。图标要大且与内容适配：宫格卡 40px 右上角、管线节点 40-48px、场景行 26-28px；图标高 ≤ 卡高−40。每卡至多 1 个图标，同图统一主题与线宽。
-- 硬规则（违反会被画板拒绝或降级）：
-  - 文字只用 `<text>`/`<tspan>`，**不写 font-family**（画板硬编码 Noto Sans SC）；正文 ≥14px，标签 ≥12px
-  - 禁 `<pattern>`/`<clipPath>`/`<mask>`/`<filter>`（**含 feDropShadow，校验器一票否决**）/`radialGradient`；立体感靠描边、左色条与色块分层
-  - 连线用正交 `<polyline>`（水平/垂直折点），主流程实线 2.5-3px，配置/回流虚线 1.5-2px；**方向用 `<polygon>` 手绘三角箭头**（长 14px 尖头贴目标边缘，线体缩短到三角底边；polyline 不支持 marker）
-  - 纯架构风遵守**垂直主干原则**：跨层连线优先纯垂直直线（调整同带节点顺序对齐中心），确需折线走画布左右留白通道、折点 ≤2 → [`references/style-architecture.md`](references/style-architecture.md)
-  - 中文按 1em、拉丁按 0.6em 估宽，容器宽留足；text-overflow 报错时**缩短文案**，不缩字号
-  - 保留 `data-node`/`data-box`/`data-for`/`data-connector`/`data-from`/`data-to` 标记
-- 产物目录：`./diagrams/YYYY-MM-DDTHHMMSS/`（diagram.svg / diagram.png / validation.json）。
-
-### Phase 4 · 校验与渲染
+产物目录规范：`./diagrams/YYYY-MM-DDTHHMMSS/`。
 
 ```bash
-cd <产物目录>
-# 1) 静态语义校验（0 error 才能继续）
-node <本skill目录>/scripts/validate-diagram.mjs diagram.svg --json validation.json
-# 2) 画板兼容性检查（0 error 0 warning 才能继续）
-npx -y @larksuite/whiteboard-cli@^0.2.13 -i diagram.svg -f svg --check
-# 3) 渲染 PNG 目检（视觉焦点/阅读顺序/溢出/交叉连线/留白）
-npx -y @larksuite/whiteboard-cli@^0.2.13 -i diagram.svg -o diagram.png -f svg
+node <本skill目录>/scripts/build-diagram.mjs ./ir.json \
+  --out-dir ./diagrams/$(date +%Y-%m-%dT%H%M%S)
 ```
 
-目检不过 → 迭代（最多 2 轮）；whiteboard-cli 渲染崩溃或两轮仍 text-overflow → 弃 SVG 换 mermaid 重画（Mermaid 多行节点用字面 `\n`；避免 `&` `<` `>`；`<br/>` 会被 XML 当标签）。
+一条命令自动完成：**图标批量解析与清洗 → 自动布局与多策略择优 → 纯架构风 SVG 渲染 → 四重硬门禁校验 → 不过自动换引擎/加间距重试（默认最多 4 轮）→ 渲染 `diagram.png`**。
+
+产物：`diagram.svg`（画板兼容 SVG 源）、`diagram.png`（预览图）、`layout.json`（布局坐标）、`qa-report.json`（各门禁结果与重试轨迹）、`validation.json`（legacy 校验详情）。
+
+- 退出码 `0` 且 `qa-report.json` 的 `ok === true` 才算构建合格；若 4 轮自动尝试仍 `ok: false` → 看 `qa-report.json` 里的 `geometryIssues` / `whiteboardIssues`，回到 Phase 1 **改 IR**（减少交叉回流、合并节点、缩短小注、调 `containers` 分层或 `gapLayer`）后重新运行，不手改 SVG 坐标硬凑。
+
+### Phase 4 · 门禁清单与强制视觉目检
+
+门禁完整规则 → [`references/quality-gates.md`](references/quality-gates.md)。`build-diagram.mjs` 已自动串跑以下四关（手动单独验图可用 `node scripts/verify-geometry.mjs diagram.svg --layout layout.json`）：
+
+1. **几何与像素遮挡门禁 `verify-geometry.mjs`**：节点重叠（含菱形）、连线穿非端点节点、穿源/目标身体、非正交斜段、缺 polygon 箭头、图标 100% 覆盖、画布 40px 边距、容器内边距、文字骑跨分区容器边线、边标签贴框或孤儿化（离所属线 >52px）、禁项元素/禁词；有 Chromium 时追加 `getBBox()` 实测溢出 + `elementsFromPoint` 像素遮挡检测。
+2. **静态语义校验 `validate-diagram.mjs`**（0 error 0 warning）。
+3. **画板官方兼容检查 `whiteboard-cli --check`**（`textOverflow` / `nodeOverlap` / `textOcclusion` 三项全 0，0 error 0 warning；脚本内部直接调 node 入口规避 Windows 含空格路径拆词）。
+4. **渲染出 `diagram.png` 并模型亲自目检（不可省！）**：机器全绿不等于好看。必须打开 `diagram.png` 目检：主链路是否一眼读通？有没有箭头方向别扭、标签归属含混、焦点被抢？目检不满意 → **改 IR 重跑 Phase 3**（只调 IR 结构/文案/容器归属/焦点标记，不改坐标）。
+
+单跑回归测试（验证门禁本身有效）：`cd <本skill目录> && npm test`（含 4 类图端到端四重门禁 + 7 个破坏样本拦截红测试）。
 
 ### Phase 5 · 第一阶段交付（预览确认）
 
-向用户展示：diagram.png + 一句话"选了什么构图+为什么" + 最多 3 项"待确认"。**此时停止，不写飞书。** 用户改 → 局部调整重新预览；用户确认 → Phase 6。
-（用户明确说"直接写入/不用确认"可跳过本阶段。）
+向用户展示：`diagram.png`（本地预览）+ 一句话「选了什么构图与布局后端 + 为什么」+ 最多 3 项「待确认」。**此时停止，不写飞书。** 用户改 → 改 IR 局部重跑预览；用户确认 → Phase 6。（用户明确说「直接写入 / 不用确认」可跳过。）
 
 ### Phase 6 · 写入飞书
 
-按目标分三条路，细节与坑 → [`references/write-and-verify.md`](references/write-and-verify.md)：
+细节与坑 → [`references/write-and-verify.md`](references/write-and-verify.md)。推荐路径（SVG 纯架构风转成飞书原生可编辑节点）：
 
 ```bash
 # A. 新建文档承载（多图/首次交付推荐）
 lark-cli docs +create --as user --doc-format xml --content @./doc.xml
-#   doc.xml 里每个图一个 <whiteboard type="mermaid|svg"> 块
+#   doc.xml 里放 <whiteboard type="svg"></whiteboard> 结构或先建 blank 画板再写入
 
 # B. 追加到已有文档
 lark-cli docs +update --doc <doc_id> --command append \
@@ -124,8 +134,8 @@ lark-cli whiteboard +update --as user --whiteboard-token <token> \
 #   覆盖已有画板才加 --overwrite（整板重建，须先确认）
 ```
 
-- 幂等 token：同一次逻辑更新复用同一个，重试不要换新。
-- 已有画板的编辑（增量/微调/重绘）与有损确认 → [`references/write-and-verify.md`](references/write-and-verify.md)。
+- 幂等 token：同一次逻辑更新复用同一个，重试不换新。
+- 原生文本图备选通道（用户点名要 mermaid / plantuml 时）：`--input_format mermaid` 或 `--input_format plantuml`（画板原生支持，但样式是画板默认风格，不走纯架构风）。
 
 ### Phase 7 · 导出复核
 
@@ -134,35 +144,27 @@ lark-cli whiteboard +export --as user --whiteboard-token <token> \
   --output-type preview --output ./board-final.jpg   # 必须 .jpg + 相对路径
 ```
 
-核对飞书重排后的文字/连线/边界；有问题修 SVG 源码重写再导。最终回复：飞书链接 + 本地预览 + "仍可调整结构/文案/配色"。
+核对飞书重排后的文字/连线/边界（注意 preview 缓存：覆盖更新后换文件名重新导出）。最终回复：飞书链接 + 本地预览 + 「仍可调整结构/文案/配色」。
 
 ## 特殊模式
 
-- **仓库架构图**（"把这个项目架构画出来"）：先读 [`references/repo-mode.md`](references/repo-mode.md) 做仓库梳理，再走标准流程。
+- **仓库架构图**（「把这个项目架构画出来」）：先读 [`references/repo-mode.md`](references/repo-mode.md) 梳理仓库模块与依赖，整理成 IR 的 `containers`（分层/子系统）与 `nodes`/`edges`，再走标准 IR 流水线。
+- **离线/CI 无浏览器校验**：`node scripts/verify-geometry.mjs diagram.svg --layout layout.json --no-dom` 跑纯静态几何检查（CI 上同时加 `--skip-whiteboard-cli` 可单独跑 `npm run test:fast` 跳过需联网的官方 CLI 检查）。
 
 ## 不触发（反例）
 
-- 与出图无关的请求：写文档、改代码、纯概念问答 → 走对应能力，不进本流程
-- 用户只是问"这个 skill 怎么用 / 能画什么" → 直接解释，不启动七步流程
-- 一次性小改动（改个颜色/文字）且无画板 token → 先要 token，不要整板重画
+- 与出图无关的请求：写文档、改代码、纯概念问答 → 直接处理，不进七步流程。
+- 用户只是问「这个 skill 怎么用 / 能画什么」 → 直接解释，不启动流程。
+- 用户只想在 draw.io 里拖拽改图（明确要 `.drawio`） → 转 `diagram-skill`；要海报级品牌视觉 HTML → 转 `diagram-design`。
 
-## 已知坑速查（全流程实测沉淀）
+## 已知坑速查（实测沉淀）
 
 | 坑 | 解法 |
 |---|---|
-| Windows cmd 拆含 `&` 的参数 | 用 node 直跑 `node <npm-root>/@larksuite/cli/scripts/run.js <子命令>` |
-| mermaid 多行标签：`docs +create` 通道 `\n` 有效，`whiteboard +update` 通道渲染成字面 `\n` | mermaid 尽量走 create；或改单行标签 |
-| preview 导出有缓存 | 覆盖更新后换文件名重新导出 |
-| 设备码/verification_url 约 10 分钟过期 | 过期重跑 `auth login --recommend --no-wait --json` 拿新码，不要反复短 timeout 重试 |
-| `--format json` 判成功看 `ok == true` | 不要看 `code == 0`（成功信封没有 code） |
-| 画板不支持 pattern/clipPath/mask/blur | 直接不用；**`<filter>` 一律不支持（含 feDropShadow），阴影/发光全靠描边与色块分层模拟** |
-| 渐变 `gradientUnits="userSpaceOnUse"` 会降级成不可编辑图片 | 沿用默认 objectBoundingBox |
-
-## 质量门槛
-
-- 一张图只有一个第一视觉焦点；主链路从头到尾连续。
-- **一气呵成检查**（纯架构风）：层带间距 30px 均匀无中部空洞、画布无预留死高度、连线数 ≤ 节点数×0.8、无跨层上行长箭头（→ [`references/style-architecture.md`](references/style-architecture.md)）。
-- 颜色表达语义；≥3 种线条语义必须有图例（纯架构风只允许实线/虚线两种语义，无需图例）。
-- 卡片结构分风格：**纯架构风 = 图标 + 名称 + 一行小注（≤14 字）**；海报风 = "编号/类型 → 标题 → 说明（≤3 行）→ 产出/状态"。
-- **纯架构风硬禁项**：金句收尾条、示例演示区、适用场景卡、优势vs局限对照、"关系总结"文字块——架构图只画架构。
-- 宁可减内容，不缩成注脚墙。
+| Windows 路径含空格时 `npx` shell 拼接拆词报错 | 用 `process.execPath` 直接调包入口 JS（`build-diagram.mjs` 已内置，手写脚本时照此办理） |
+| D2 跨容器连线裸写子节点名会生成同名顶层幽灵节点 | 引用容器内节点必须写全路径 `容器.子节点`（IR 流水线自动做别名映射，手写 D2 时注意） |
+| TALA 对 `shape: diamond` 与矩形连线端点规则不同 | IR 里判断节点写 `kind: "decision"`，D2 生成器自动带 `shape: diamond` |
+| 文字骑跨容器边框被画板判 `text-overflow` | 标签必须离容器四边 ≥8px；新门禁 `dom-text-zone-border` 已拦截，改 `gapLayer` 或删无关标签 |
+| 图标关键词陷阱：`database` 命中告警/电池、`question` 命中文件、`lock` 命中闹钟 | 流水线 `lib/icons.mjs` 已内置同义词纠偏表（`database→disk` 等），手写时查此表 |
+| 同一文件多条 Edit 并行调用会互相覆盖（最后写入者胜出） | 编辑同一文件必须串行逐条执行 |
+| 画板不支持 filter/pattern/clipPath/mask | 一律不用；立体感靠描边、左色条、色块分层 |

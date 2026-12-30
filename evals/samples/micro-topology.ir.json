@@ -1,0 +1,155 @@
+{
+  "kind": "architecture",
+  "direction": "DOWN",
+  "title": "微服务电商系统依赖拓扑",
+  "subtitle": "服务注册发现、网关路由与异步消息驱动的事件协同网络",
+  "nodes": [
+    {
+      "id": "web",
+      "label": "Web 前端",
+      "note": "SSR 渲染入口",
+      "icon": "computer"
+    },
+    {
+      "id": "ios",
+      "label": "移动端 App",
+      "note": "iOS / Android",
+      "icon": "iphone"
+    },
+    {
+      "id": "gw",
+      "label": "API 网关",
+      "note": "路由与限流熔断",
+      "icon": "exchange",
+      "focus": true
+    },
+    {
+      "id": "auth",
+      "label": "认证服务",
+      "note": "OAuth2 令牌签发",
+      "icon": "shield"
+    },
+    {
+      "id": "order",
+      "label": "订单服务",
+      "note": "下单与状态机",
+      "icon": "document"
+    },
+    {
+      "id": "pay",
+      "label": "支付服务",
+      "note": "支付渠道对接",
+      "icon": "box"
+    },
+    {
+      "id": "inv",
+      "label": "库存服务",
+      "note": "扣减与预占库存",
+      "icon": "layers"
+    },
+    {
+      "id": "mq",
+      "label": "消息队列",
+      "note": "削峰与事件解耦",
+      "icon": "exchange"
+    },
+    {
+      "id": "notify",
+      "label": "通知服务",
+      "note": "短信与推送",
+      "icon": "message"
+    },
+    {
+      "id": "db",
+      "label": "业务数据库",
+      "note": "分库分片集群",
+      "icon": "disk"
+    },
+    {
+      "id": "cache",
+      "label": "分布式缓存",
+      "note": "热点数据加速",
+      "icon": "lightning"
+    },
+    {
+      "id": "nacos",
+      "label": "注册配置中心",
+      "note": "服务发现与健康检查",
+      "icon": "setting"
+    }
+  ],
+  "edges": [
+    {
+      "from": "web",
+      "to": "gw"
+    },
+    {
+      "from": "ios",
+      "to": "gw"
+    },
+    {
+      "from": "gw",
+      "to": "auth"
+    },
+    {
+      "from": "gw",
+      "to": "order"
+    },
+    {
+      "from": "order",
+      "to": "pay"
+    },
+    {
+      "from": "order",
+      "to": "inv"
+    },
+    {
+      "from": "order",
+      "to": "mq"
+    },
+    {
+      "from": "mq",
+      "to": "notify",
+      "style": "aux"
+    },
+    {
+      "from": "mq",
+      "to": "inv",
+      "style": "aux"
+    },
+    {
+      "from": "pay",
+      "to": "db"
+    },
+    {
+      "from": "order",
+      "to": "db"
+    },
+    {
+      "from": "inv",
+      "to": "db"
+    },
+    {
+      "from": "gw",
+      "to": "cache"
+    },
+    {
+      "from": "order",
+      "to": "cache"
+    },
+    {
+      "from": "auth",
+      "to": "db"
+    },
+    {
+      "from": "gw",
+      "to": "nacos",
+      "style": "aux"
+    },
+    {
+      "from": "order",
+      "to": "nacos",
+      "style": "aux"
+    }
+  ]
+}

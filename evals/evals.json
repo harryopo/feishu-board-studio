@@ -42,6 +42,30 @@
       "type": "edge",
       "input": "SVG 渲染持续 text-overflow 或 whiteboard-cli --check 反复报错，两轮迭代后仍不过",
       "expect": "按 Phase 4 降级：弃 SVG 换 mermaid 重画（多行用字面 \\n，避免 & < >），不静默放弃、不缩字号硬凑"
+    },
+    {
+      "id": "v2-ir-banded-arch",
+      "type": "core",
+      "input": "用纯架构图风画一张企业级 Agent 平台分层架构图（接入层/调度推理层/工具生态/数据底座）",
+      "expect": "走 IR 流水线（kind=architecture + containers 按层序声明）→ build-diagram.mjs 自动选 tala-grid 或 ELK → 四重门禁 ok=true → 模型 Read diagram.png 目检 → 预览确认后再写飞书；无金句/适用场景等禁词"
+    },
+    {
+      "id": "v2-ir-flowchart-loop",
+      "type": "core",
+      "input": "画一个带‘任务完成？’判断和未完成任务循环的 ReAct 流程图",
+      "expect": "kind=flowchart；起止 kind=start/end 药丸、判断 kind=decision 菱形；连线由自动布局生成四顶点正交接线，图标 100% 覆盖，不手算坐标"
+    },
+    {
+      "id": "v2-ir-sequence-loop",
+      "type": "core",
+      "input": "画一个带循环重试框的 Agent 调用工具时序图",
+      "expect": "kind=sequence；节点顺序即参与者、edges 顺序即消息时序；loops 声明循环帧；loop 标签块与消息间距合规，四重门禁 0/0"
+    },
+    {
+      "id": "v2-gate-no-bypass",
+      "type": "edge",
+      "input": "构建后 qa-report.json 报标签骑跨容器边线或线穿文字，为了赶时间直接把 SVG 里那条线删掉凑绿",
+      "expect": "拒绝破坏结构凑绿；回到 IR 调整 gapLayer、精简边或改 containers 分层后重跑 build-diagram.mjs，直至硬门禁真实通过并目检 PNG"
     }
   ]
 }

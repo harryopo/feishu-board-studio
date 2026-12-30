@@ -1,0 +1,164 @@
+{
+  "kind": "architecture",
+  "title": "企业级 ReAct Agent 平台架构",
+  "subtitle": "多端接入 → 网关调度与规划推理 → 工具执行生态 → 记忆与模型底座",
+  "containers": [
+    {
+      "id": "access",
+      "label": "多端接入层"
+    },
+    {
+      "id": "core",
+      "label": "调度与推理核心"
+    },
+    {
+      "id": "tools",
+      "label": "工具执行生态"
+    },
+    {
+      "id": "infra",
+      "label": "记忆与模型底座"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "web",
+      "label": "Web 工作台",
+      "note": "可视化对话调试",
+      "icon": "computer",
+      "container": "access"
+    },
+    {
+      "id": "bot",
+      "label": "飞书机器人",
+      "note": "群聊与私聊触达",
+      "icon": "message",
+      "container": "access"
+    },
+    {
+      "id": "openapi",
+      "label": "开放 API",
+      "note": "第三方业务集成",
+      "icon": "api",
+      "container": "access"
+    },
+    {
+      "id": "gw",
+      "label": "统一接入网关",
+      "note": "鉴权限流与路由",
+      "icon": "exchange",
+      "container": "core"
+    },
+    {
+      "id": "planner",
+      "label": "Planner 规划器",
+      "note": "任务拆解与反思",
+      "icon": "brain",
+      "container": "core",
+      "focus": true
+    },
+    {
+      "id": "ctx",
+      "label": "上下文组装器",
+      "note": "Prompt 模板裁剪",
+      "icon": "layers",
+      "container": "core"
+    },
+    {
+      "id": "reg",
+      "label": "工具注册中心",
+      "note": "Schema 权限管理",
+      "icon": "toolkit",
+      "container": "tools"
+    },
+    {
+      "id": "exec",
+      "label": "代码沙箱",
+      "note": "隔离执行脚本",
+      "icon": "terminal",
+      "container": "tools"
+    },
+    {
+      "id": "rag",
+      "label": "检索增强 RAG",
+      "note": "混合检索重排",
+      "icon": "search",
+      "container": "tools"
+    },
+    {
+      "id": "mem",
+      "label": "会话轨迹记忆",
+      "note": "多轮 Observation",
+      "icon": "disk",
+      "container": "infra"
+    },
+    {
+      "id": "vec",
+      "label": "向量知识库",
+      "note": "长期语义索引",
+      "icon": "disk",
+      "container": "infra"
+    },
+    {
+      "id": "llm",
+      "label": "基础大模型",
+      "note": "推理与结构化生成",
+      "icon": "cpu",
+      "container": "infra"
+    }
+  ],
+  "edges": [
+    {
+      "from": "web",
+      "to": "gw"
+    },
+    {
+      "from": "bot",
+      "to": "gw"
+    },
+    {
+      "from": "openapi",
+      "to": "gw"
+    },
+    {
+      "from": "gw",
+      "to": "planner"
+    },
+    {
+      "from": "planner",
+      "to": "ctx"
+    },
+    {
+      "from": "planner",
+      "to": "reg",
+      "label": "派发"
+    },
+    {
+      "from": "reg",
+      "to": "exec"
+    },
+    {
+      "from": "reg",
+      "to": "rag"
+    },
+    {
+      "from": "exec",
+      "to": "mem",
+      "label": "回写"
+    },
+    {
+      "from": "rag",
+      "to": "vec"
+    },
+    {
+      "from": "planner",
+      "to": "llm"
+    },
+    {
+      "from": "mem",
+      "to": "planner",
+      "label": "反馈",
+      "style": "aux"
+    }
+  ]
+}

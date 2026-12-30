@@ -1,0 +1,624 @@
+#!/usr/bin/env node
+// verify-geometry.mjs — 硬质量门禁（对标 diagram-design verify_geometry + self_check，并升级为 Chromium 实测）
+// 三层检查：
+//  1. 静态几何层（零依赖秒级）：结构禁项、字体、铁律禁词、图标覆盖率 100%、节点重叠（含菱形 polygon）、
+//     正交性、箭头存在性、连线穿非端点节点、画布边距 ≥40px、容器内边距、线线交叉数/折点指标
+//  2. 真实渲染 DOM 层（本机 Chromium getBBox 实测）：文字溢出节点/菱形斜边、字与字碰撞、线穿任何文字
+//  3. 退出码：有 error 退 1；--strict 时 warning 也退 1
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+import { segHitsRect, segCross } from "./lib/geometry.mjs";
+import { pathHitsNodes, distToRectBorder } from "./lib/port-fix.mjs";
+import { estWidth } from "./lib/geometry.mjs";
+import { FORBIDDEN_TEXT } from "./lib/ir.mjs";
+
+function attrs(src) {
+  const out = {};
+  for (const m of src.matchAll(/([\w:-]+)\s*=\s*("([^"]*)"|'([^']*)')/g)) out[m[1]] = m[3] ?? m[4] ?? "";
+  return out;
+}
+function parsePoints(v) {
+  return (v || "").trim().split(/\s+/).map((s) => s.split(",").map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
+}
+function decode(s) {
+  return s.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").trim();
+}
+function bboxOf(pts) {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+export function runStaticChecks(svg, opts = {}) {
+  const errors = [], warnings = [];
+  const add = (lvl, check, message, extra) => (lvl === "error" ? errors : warnings).push({ check, message, ...(extra ? { extra } : {}) });
+
+  const rootM = svg.match(/<svg\b([^>]*)>/);
+  const rootA = rootM ? attrs(rootM[1]) : {};
+  const vb = (rootA.viewBox || "0 0 1600 1200").split(/\s+/).map(Number);
+  const W = vb[2], H = vb[3];
+
+  for (const bad of ["filter", "pattern", "clipPath", "mask", "radialGradient", "linearGradient", "foreignObject", "image"]) {
+    if (new RegExp(`<${bad}\\b`, "i").test(svg)) add("error", "unsupported-element", `包含画板不支持/禁用的元素 <${bad}>`);
+  }
+  if (/font-family\s*=|font-family\s*:/.test(svg)) add("error", "font-family", "不得写 font-family（画板硬编码 Noto Sans SC）");
+
+  // 文本解析
+  const texts = [...svg.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/g)].map((m) => {
+    const a = attrs(m[1]);
+    return {
+      x: Number(a.x || 0), y: Number(a.y || 0), size: Number(a["font-size"] || 16),
+      anchor: a["text-anchor"] || "start", target: a["data-for"] || "", labelForEdge: a["data-edge-label"] || "",
+      text: decode(m[2]),
+    };
+  });
+  for (const t of texts) {
+    if (t.size < 12) add("error", "minimum-font", `字号 ${t.size} < 12："${t.text}"`);
+    else if (t.size < 14) add("warning", "font-below-14", `字号 ${t.size} < 14："${t.text}"`);
+    for (const w of FORBIDDEN_TEXT) if (t.text.includes(w)) add("error", "forbidden-text", `命中纯架构风铁律禁词“${w}”："${t.text}"`);
+  }
+
+  // 节点解析：rect 带 data-node/data-box + polygon 带 data-box（菱形）
+  const nodes = [];
+  for (const m of svg.matchAll(/<rect\b([^>]*)\/?>/g)) {
+    const a = attrs(m[1]);
+    const id = a["data-node"] || a["data-box"];
+    if (!id) continue;
+    const x = Number(a.x || 0), y = Number(a.y || 0), w = Number(a.width || 0), h = Number(a.height || 0);
+    nodes.push({ id, kind: "rect", x, y, w, h, shape: "rect" });
+  }
+  for (const m of svg.matchAll(/<polygon\b([^>]*)\/?>/g)) {
+    const a = attrs(m[1]);
+    const id = a["data-box"] || a["data-node"];
+    if (!id) continue;
+    const b = bboxOf(parsePoints(a.points));
+    nodes.push({ id, kind: "diamond", ...b, shape: "polygon" });
+  }
+  const nodeIds = new Set(nodes.map((n) => n.id));
+
+  // 图标覆盖率：每个节点恰好一个 data-icon-for
+  const iconTags = new Set([...svg.matchAll(/data-icon-for="([^"]+)"/g)].map((m) => m[1]));
+  const missingIcons = [...nodeIds].filter((id) => !iconTags.has(id));
+  if (missingIcons.length) add("error", "icon-coverage", `图标未 100% 覆盖，缺图标节点：${missingIcons.join(", ")}`);
+  const iconCount = iconTags.size;
+  if (iconCount !== nodeIds.size) warnings.push({ check: "icon-count", message: `图标标记数 ${iconCount} 与节点数 ${nodeIds.size} 不等` });
+
+  // 节点重叠（外接 bbox）
+  for (let i = 0; i < nodes.length; i += 1) {
+    for (let j = i + 1; j < nodes.length; j += 1) {
+      const a = nodes[i], b = nodes[j];
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox > 0 && oy > 0) add("error", "node-overlap", `节点重叠：${a.id} × ${b.id}（${Math.round(ox)}×${Math.round(oy)}）`);
+    }
+  }
+
+  // 画布边距 ≥40px（节点、文字 bbox、连线点）
+  for (const n of nodes) {
+    if (n.x < 40 || n.y < 40 || n.x + n.w > W - 40 || n.y + n.h > H - 40) add("error", "canvas-margin", `节点 ${n.id} 距画布边缘不足 40px`);
+  }
+
+  // 容器内边距（data-zone）
+  const zones = [...svg.matchAll(/<rect\b([^>]*data-zone="[^"]+"[^>]*)\/?>/g)].map((m) => {
+    const a = attrs(m[1]);
+    return { id: a["data-zone"], x: Number(a.x), y: Number(a.y), w: Number(a.width), h: Number(a.height) };
+  });
+  const layoutZones = new Map((opts.layoutContainers || []).map((c) => [c.id, c]));
+  for (const z of zones) {
+    const lzc = layoutZones.get(z.id);
+    const kids = nodes.filter((n) => (lzc ? inRectCenter(n, z) : inRectCenter(n, z)));
+    for (const k of kids) {
+      if (k.x - z.x < 30 || (z.x + z.w) - (k.x + k.w) < 30 || k.y - z.y < 46 || (z.y + z.h) - (k.y + k.h) < 30) {
+        add("error", "container-padding", `节点 ${k.id} 在容器 ${z.id} 内内边距不足（左右下≥30/顶≥46）`);
+      }
+    }
+  }
+
+  // 连线检查（带 data-connector 的 polyline）
+  const polylines = [...svg.matchAll(/<polyline\b([^>]*)\/?>/g)].map((m) => ({ a: attrs(m[1]), pts: parsePoints(attrs(m[1]).points) }));
+  const connectors = polylines.filter((p) => p.a["data-connector"]);
+  const arrows = new Set([...svg.matchAll(/<polygon\b([^>]*data-arrow-for="[^"]+"[^>]*)\/?>/g)].map((m) => attrs(m[1])["data-arrow-for"]));
+  for (const c of connectors) {
+    const cid = c.a["data-connector"], from = c.a["data-from"], to = c.a["data-to"];
+    if (!arrows.has(cid)) add("error", "missing-arrow", `连线 ${cid} 缺少 polygon 箭头（断头线）`);
+    for (let i = 0; i < c.pts.length - 1; i += 1) {
+      const [p1, p2] = [c.pts[i], c.pts[i + 1]];
+      if (p1[0] !== p2[0] && p1[1] !== p2[1]) add("error", "diagonal-segment", `连线 ${cid} 含非正交斜段 (${p1})->(${p2})`);
+      for (const n of nodes) {
+        if (n.id === from || n.id === to) continue;
+        if (segHitsRect(p1, p2, n, 4)) add("error", "edge-cross-node", `连线 ${cid} 穿过节点 ${n.id}（线段 (${p1})->(${p2})）`);
+      }
+      if (p1[0] < 40 || p1[0] > W - 40 || p1[1] < 40 || p1[1] > H - 40) add("error", "line-canvas-margin", `连线 ${cid} 超出 40px 画布安全边距`);
+    }
+  }
+
+  // 指标：交叉、折点
+  let crossings = 0, totalBends = 0, maxBends = 0;
+  for (let i = 0; i < connectors.length; i += 1) {
+    const a = connectors[i];
+    totalBends += Math.max(0, a.pts.length - 2);
+    maxBends = Math.max(maxBends, Math.max(0, a.pts.length - 2));
+    for (let j = i + 1; j < connectors.length; j += 1) {
+      const b = connectors[j];
+      if (a.a["data-from"] === b.a["data-from"] || a.a["data-to"] === b.a["data-to"] || a.a["data-from"] === b.a["data-to"] || a.a["data-to"] === b.a["data-from"]) continue;
+      let hit = false;
+      outer: for (let s = 0; s < a.pts.length - 1; s += 1) {
+        for (let t = 0; t < b.pts.length - 1; t += 1) {
+          if (segCross(a.pts[s], a.pts[s + 1], b.pts[t], b.pts[t + 1])) { hit = true; break outer; }
+        }
+      }
+      if (hit) crossings += 1;
+    }
+  }
+
+  // 焦点克制：琥珀焦点菱形/focus 卡 ≤ max(2, 25% 节点)
+  const focusCount = nodes.filter((n) => n.kind === "diamond").length;
+  if (focusCount > Math.max(2, Math.ceil(nodes.length * 0.25))) warnings.push({ check: "focus-budget", message: `焦点菱形 ${focusCount} 个偏多，建议 ≤2 个` });
+
+
+  // —— 新增几何硬规则（针对目检暴露的问题闭环）——
+  // A. 连线不深入自身源/目标节点身体（含回环穿菱形内部）
+  const isSeq = opts.kind === "sequence";
+  for (const c of connectors) {
+    const from = c.a["data-from"], to = c.a["data-to"];
+    if (pathHitsNodes(c.pts, nodes, from, to)) {
+      add("error", "edge-pierces-own-node", `连线 ${c.a["data-connector"]} 穿入源/目标节点内部身体`);
+    }
+    // B. 起点贴源节点轮廓（仅非时序图；时序消息从生命线引出）
+    const sN = nodes.find((n) => n.id === from);
+    if (!isSeq && sN && c.pts.length) {
+      const d0 = distToRectBorder(c.pts[0], sN);
+      if (d0 > 8 || d0 < -10) add("error", "endpoint-detached", `连线 ${c.a["data-connector"]} 起点距源节点 ${from} 轮廓异常（距离 ${Math.round(d0)}px）`);
+    }
+  }
+  // C. loop 标签块不被任何连线穿过
+  const loopTabs = [...svg.matchAll(/<polygon\b([^>]*data-loop-tab="[^"]+"[^>]*)\/?>/g)].map((m) => ({ label: attrs(m[1])["data-loop-tab"], box: bboxOf(parsePoints(attrs(m[1]).points)) }));
+  for (const lt of loopTabs) {
+    for (const c of connectors) {
+      for (let i = 0; i < c.pts.length - 1; i += 1) {
+        if (segHitsRect(c.pts[i], c.pts[i + 1], lt.box, 3)) { add("error", "loop-tab-crossed", `连线穿过 loop 标签块 "${lt.label}"`); break; }
+      }
+    }
+  }
+  // E. 任何文字不得骑跨分区容器边界（whiteboard-cli 会判 text-overflow，视觉拦腰截断）
+  for (const t of texts) {
+    const tw = estWidth(t.text, t.size);
+    const tb = { x: t.anchor === "middle" ? t.x - tw / 2 : t.x, y: t.y - t.size + 2, w: tw, h: t.size + 3 };
+    for (const z of zones) {
+      const xOverlap = tb.x < z.x + z.w - 2 && (tb.x + tb.w) > z.x + 2;
+      if (xOverlap && ((tb.y < z.y && tb.y + tb.h > z.y - 6) || (tb.y < z.y + z.h - 6 && tb.y + tb.h > z.y + z.h + 6))) {
+        // 骑跨或紧贴顶/底边线（在内部但贴边 ≤6px 或在边界外跨线）
+        const insideNear = (tb.y >= z.y && tb.y - z.y < 6) || (tb.y + tb.h <= z.y + z.h && (z.y + z.h) - (tb.y + tb.h) < 6);
+        const straddle = (tb.y < z.y && tb.y + tb.h > z.y) || (tb.y < z.y + z.h && tb.y + tb.h > z.y + z.h);
+        if (straddle || (t.labelForEdge && insideNear)) add("error", "text-crosses-zone-border", `文字"${t.text}"骑跨/紧贴分区容器 ${z.id} 边界`);
+      }
+    }
+  }
+
+  // D. 边标签：不贴节点框（净距 ≥5px），且不离所属连线太远（≤52px，防孤儿标签）
+  const connMap = new Map(connectors.map((c) => [c.a["data-connector"], c.pts]));
+  for (const t of texts) {
+    if (!t.labelForEdge) continue;
+    const tw = estWidth(t.text, t.size);
+    const tb = { x: t.x - 2, y: t.y - t.size - 2, w: tw + 4, h: t.size + 6 };
+    for (const n of nodes) {
+      if (touchesExpandedRect(tb, n, 4)) add("error", "edge-label-touches-node", `边标签"${t.text}"贴近/侵入节点 ${n.id} 外框`);
+    }
+    const linePts = connMap.get(t.labelForEdge);
+    if (linePts) {
+      const d = distRectToPolyline(tb, linePts);
+      if (d > 52) add("error", "orphan-edge-label", `边标签"${t.text}"距所属连线 ${Math.round(d)}px（>52px，归属不清）`);
+    }
+  }
+
+  return {
+    errors, warnings,
+    metrics: {
+      nodes: nodes.length, connectors: connectors.length, icons: iconCount, iconCoverage: nodeIds.size ? iconCount / nodeIds.size : 0,
+      crossings, totalBends, maxBends, zones: zones.length,
+    },
+  };
+}
+
+function inRectCenter(n, z) {
+  const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
+  return cx >= z.x && cx <= z.x + z.w && cy >= z.y && cy <= z.y + z.h;
+}
+
+// DOM 实测（Chromium getBBox）
+
+function touchesExpandedRect(r, n, pad) {
+  return r.x < n.x + n.w + pad && r.x + r.w > n.x - pad && r.y < n.y + n.h + pad && r.y + r.h > n.y - pad;
+}
+function distPointToSeg(px, py, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const L2 = dx * dx + dy * dy;
+  if (!L2) return Math.hypot(px - a[0], py - a[1]);
+  const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L2));
+  return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+}
+function distRectToPolyline(r, pts) {
+  // 精确解析解：矩形与线段不相交时，最小距离必在“矩形角点→线段垂足”或“线段端点→矩形”处取得（无需离散采样）
+  const ptSeg = (p, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+    let t = L2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+  };
+  const ptRect = (p) => Math.hypot(Math.max(r.x - p[0], 0, p[0] - (r.x + r.w)), Math.max(r.y - p[1], 0, p[1] - (r.y + r.h)));
+  const corners = [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]];
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const a = pts[i], b = pts[i + 1];
+    if (segHitsRect(a, b, r, 0)) return 0;
+    for (const c of corners) best = Math.min(best, ptSeg(c, a, b));
+    best = Math.min(best, ptRect(a), ptRect(b));
+  }
+  return best;
+}
+
+function findChromiumExecutable() {
+  const roots = ["C:/Users/Administrator/AppData/Local/ms-playwright"];
+  const hits = [];
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    for (const d of fs.readdirSync(root)) {
+      if (!/^chromium-\d+$/.test(d)) continue;
+      const base = path.join(root, d);
+      for (const sub of ["chrome-win/chrome.exe", "chrome-win64/chrome.exe"]) {
+        const p = path.join(base, sub);
+        if (fs.existsSync(p)) hits.push({ num: Number(d.split("-")[1]), p });
+      }
+    }
+  }
+  hits.sort((a, b) => b.num - a.num);
+  return hits.length ? hits[0].p : null;
+}
+
+function loadPlaywright() {
+  const require = createRequire(import.meta.url);
+  const paths = [
+    "C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules",
+    path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../node_modules"),
+  ];
+  try { return require("playwright-core"); } catch { /* try explicit */ }
+  return require(path.join(paths[0], "playwright-core"));
+}
+
+function intersectSegRect(p1, p2, r) {
+  // Liang-Barsky 求线段与矩形相交的参数区间 [u1, u2]，返回区间中点坐标
+  let u1 = 0, u2 = 1;
+  const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+  const tests = [[-dx, p1[0] - r.x], [dx, r.x + r.w - p1[0]], [-dy, p1[1] - r.y], [dy, r.y + r.h - p1[1]]];
+  for (const [p, q] of tests) {
+    if (p === 0) { if (q < 0) return null; }
+    else {
+      const t = q / p;
+      if (p < 0) { if (t > u2) return null; if (t > u1) u1 = t; }
+      else { if (t < u1) return null; if (t < u2) u2 = t; }
+    }
+  }
+  const len = Math.hypot(dx, dy) * (u2 - u1);
+  if (len < 1.5) return null; // 擦边 <1.5px 不算穿字
+  const um = (u1 + u2) / 2;
+  return [p1[0] + dx * um, p1[1] + dy * um];
+}
+
+async function browserVisCheck(browser, svgPath, candPairs, data) {
+  if (!candPairs.length) return [];
+  const page = await browser.newPage({ viewport: { width: 2000, height: 2400 } });
+  try {
+    await page.goto(pathToFileURL(svgPath).href);
+    await page.waitForSelector("svg");
+    const tIndexList = data.texts.map((t, i) => i); void tIndexList;
+  const visible = await page.evaluate((pairs) => {
+      const root = document.querySelector("svg");
+      const ctm = root.getScreenCTM();
+      const allPl = [...root.querySelectorAll("polyline")];
+      const out = [];
+      for (const c of pairs) {
+        // 在 text DOM 中按文本与坐标匹配原 polyline 元素
+        const plEls = allPl.filter((el) => {
+          const b = el.getBBox ? null : null;
+          void b;
+          const pts = (el.getAttribute("points") || "").trim().split(/\s+/).map((s) => s.split(",").map(Number));
+          return pts.length >= 2;
+        });
+        // 直接看栈里前几个元素：有没有不透明块或文字挡在线前面
+        const [cx, cy] = (() => { const p = new DOMPoint(c.x, c.y).matrixTransform(ctm); return [p.x, p.y]; })();
+        const stack = document.elementsFromPoint(cx, cy);
+        // 找到“候选线”的位置：点在 polyline 上且其归属 index 对应（按几何距离最近的那条 polyline）
+        let plIdxInStack = -1;
+        let bestD = Infinity;
+        let targetEl = null;
+        for (const el of stack) {
+          if (el.tagName && el.tagName.toLowerCase() === "polyline") {
+            const pts = (el.getAttribute("points") || "").trim().split(/\s+/).map((s) => s.split(",").map(Number));
+            for (let i = 0; i < pts.length - 1; i += 1) {
+              const a = pts[i], b = pts[i + 1];
+              const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy;
+              let t = L2 ? ((c.x - a[0]) * dx + (c.y - a[1]) * dy) / L2 : 0;
+              t = Math.max(0, Math.min(1, t));
+              const d = Math.hypot(c.x - (a[0] + t * dx), c.y - (a[1] + t * dy));
+              if (d < bestD) { bestD = d; targetEl = el; }
+            }
+          }
+        }
+        void plEls;
+        // 重新遍历栈，检查排在 targetEl 前面的元素是否遮挡了该交点
+        for (const el of stack) {
+          if (el === targetEl) { out.push(`线段穿文字：文字"${c.text}"在交点处可见线笔画穿过`); break; }
+          const tg = el.tagName ? el.tagName.toLowerCase() : "";
+          if (tg === "rect" || tg === "polygon" || tg === "circle") {
+            const fl = el.getAttribute("fill") || "";
+            if (fl && fl !== "none" && fl !== "transparent") break; // 被不透明块盖住 → 不可见，不报错
+          }
+          if (tg === "text") { const tEls = [...root.querySelectorAll("text")]; if (el !== tEls[c.ti]) { out.push(`文字被上方文字遮挡："${c.text}"`); break; } }
+        }
+      }
+      return out;
+    }, candPairs);
+    return visible;
+  } finally {
+    await page.close();
+  }
+}
+
+export function evaluateDomData(data) {
+  const errors = [], warnings = [];
+  const boxMap = new Map(data.boxes.map((b) => [b.id, b]));
+  // 1. 文字溢出所属 box / 菱形安全区
+  for (const t of data.texts) {
+    if (!t.target) continue;
+    const b = boxMap.get(t.target);
+    if (!b) continue;
+    if (b.tag === "rect") {
+      if (t.x < b.x + 6 || t.x + t.w > b.x + b.w - 8 || t.y < b.y + 4 || t.y + t.h > b.y + b.h - 4) {
+        errors.push({ check: "dom-text-overflow", message: `文字"${t.text}"实测框超出节点 ${t.target}` });
+      }
+    } else {
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2, hw = b.w / 2, hh = b.h / 2;
+      const corners = [[t.x, t.y], [t.x + t.w, t.y], [t.x, t.y + t.h], [t.x + t.w, t.y + t.h]];
+      for (const [px, py] of corners) {
+        if (Math.abs(px - cx) / hw + Math.abs(py - cy) / hh > 0.94) { errors.push({ check: "dom-diamond-overflow", message: `文字"${t.text}"超出菱形 ${t.target} 安全区` }); break; }
+      }
+    }
+  }
+  // 1.5 边标签不得骑跨/紧贴分区容器四边（至少留 8px 净距，消除 whiteboard-cli 判容器 text-overflow）
+  for (const t of data.texts) {
+    if (!t.edgeLabel || !data.zones) continue;
+    for (const z of data.zones) {
+      const xOverlap = t.x < z.x + z.w - 2 && (t.x + t.w) > z.x + 2;
+      const yOverlap = t.y < z.y + z.h - 2 && (t.y + t.h) > z.y + 2;
+      if (xOverlap) {
+        // 顶线 z.y 与底线 z.y+z.h：文字要么整体在上方 ≥8px（t.y+t.h <= line-8），要么整体在下方 ≥8px（t.y >= line+8）
+        for (const line of [z.y, z.y + z.h]) {
+          const above = (t.y + t.h) <= (line - 7.5), below = t.y >= (line + 7.5);
+          if (!above && !below) errors.push({ check: "dom-text-zone-border", message: `边标签"${t.text}"骑跨/贴近容器 ${z.id} 边线` });
+        }
+      }
+      if (yOverlap) {
+        for (const line of [z.x, z.x + z.w]) {
+          const left = (t.x + t.w) <= (line - 7.5), right = t.x >= (line + 7.5);
+          if (!left && !right) errors.push({ check: "dom-text-zone-border", message: `边标签"${t.text}"骑跨/贴近容器 ${z.id} 侧边线` });
+        }
+      }
+    }
+  }
+  // 2. 字与字碰撞
+  for (let i = 0; i < data.texts.length; i += 1) {
+    for (let j = i + 1; j < data.texts.length; j += 1) {
+      const a = data.texts[i], b = data.texts[j];
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox > 2 && oy > 2) errors.push({ check: "dom-text-overlap", message: `文字碰撞："${a.text}" × "${b.text}"` });
+    }
+  }
+  // 3. 像素级遮挡命中（浏览器 elementsFromPoint 采样，自动处理不透明块遮挡、描边宽度与层级）
+  if (data.lineOverTextHits && data.lineOverTextHits.length) {
+    for (const msg of data.lineOverTextHits) errors.push({ check: "dom-line-over-text", message: msg });
+  } else if (!data.usedPixelSampling) {
+    for (const t of data.texts) {
+      const r = { x: t.x + 2, y: t.y + 2, w: Math.max(1, t.w - 4), h: Math.max(1, t.h - 4) };
+      for (const pl of data.pls) {
+        let hit = false;
+        for (let i = 0; i < pl.pts.length - 1; i += 1) if (segHitsRect(pl.pts[i], pl.pts[i + 1], r, 1)) { hit = true; break; }
+        if (hit) { errors.push({ check: "dom-line-over-text", message: `连线/生命线穿过文字"${t.text}"` }); break; }
+      }
+    }
+  }
+  // 4. 边标签不贴节点外框、且不离所属线太远（用实测文字框精算）
+  const connPts = new Map(data.pls.filter((p) => p.conn).map((p) => [p.conn, p.pts]));
+  const allConnList = data.pls.filter((p) => p.conn);
+  for (const t of data.texts) {
+    if (!t.edgeLabel) continue;
+    const tr = { x: t.x, y: t.y, w: t.w, h: t.h };
+    for (const b of data.boxes) {
+      if (b.tag !== "rect") continue;
+      const pad = 3;
+      const ox = Math.min(tr.x + tr.w, b.x + b.w + pad) - Math.max(tr.x, b.x - pad);
+      const oy = Math.min(tr.y + tr.h, b.y + b.h + pad) - Math.max(tr.y, b.y - pad);
+      if (ox > 0 && oy > 0) errors.push({ check: "dom-edge-label-touches-node", message: `边标签"${t.text}"贴近/侵入节点 ${b.id} 外框` });
+    }
+    const lp = connPts.get(t.edgeLabel);
+    if (lp) {
+      const d = distRectToPolyline(tr, lp);
+      if (d > 52) errors.push({ check: "dom-orphan-edge-label", message: `边标签"${t.text}"距所属连线 ${Math.round(d)}px（实测框孤儿化）` });
+    }
+  }
+  return { errors, warnings };
+}
+
+export async function runDomChecks(svgPath) {
+  let pw;
+  try { pw = loadPlaywright(); } catch (e) { return { mode: "skipped", reason: `playwright-core 不可用：${e.message}` }; }
+  const exe = findChromiumExecutable();
+  let browser = null;
+  try {
+    browser = await pw.chromium.launch(exe ? { executablePath: exe, headless: true } : { headless: true });
+  } catch (e) {
+    return { mode: "skipped", reason: `Chromium 启动失败：${String(e.message || e).slice(0, 200)}` };
+  }
+  try {
+    const page = await browser.newPage({ viewport: { width: 2000, height: 2400 } });
+    await page.goto(pathToFileURL(svgPath).href);
+    await page.waitForSelector("svg");
+    const data = await page.evaluate(() => {
+      const root = document.querySelector("svg");
+      const vb = root.viewBox.baseVal;
+      const texts = [...root.querySelectorAll("text")].map((t) => {
+        const b = t.getBBox();
+        return { text: t.textContent, x: b.x, y: b.y, w: b.width, h: b.height, target: t.getAttribute("data-for") || "", edgeLabel: t.getAttribute("data-edge-label") || "" };
+      });
+      const boxes = [...root.querySelectorAll("[data-box]")].map((el) => {
+        const b = el.getBBox();
+        return { id: el.getAttribute("data-box"), tag: el.tagName, x: b.x, y: b.y, w: b.width, h: b.height };
+      });
+      const allPlEls = [...root.querySelectorAll("polyline")].filter((el) => {
+        const pts = (el.getAttribute("points") || "").trim().split(/\s+/).map((s) => s.split(",").map(Number));
+        return pts.length >= 2 && pts.every((p) => p.length === 2 && p.every(Number.isFinite));
+      });
+      const pls = allPlEls.map((p) => ({
+        conn: p.getAttribute("data-connector") || "", stroke: p.getAttribute("stroke") || "",
+        pts: (p.getAttribute("points") || "").trim().split(/\s+/).map((s) => s.split(",").map(Number)),
+      }));
+      // 像素级遮挡采样：只看 elementsFromPoint 的栈顶元素（该像素视觉最上层的可见对象）
+      const lineOverTextHits = [];
+      const svgRect = root.getBoundingClientRect();
+      const scaleX = svgRect.width / vb.width, scaleY = svgRect.height / vb.height;
+      const ctm = root.getScreenCTM();
+      const toClient = (sx, sy) => { const p = new DOMPoint(sx, sy).matrixTransform(ctm); return [p.x, p.y]; };
+      const tEls = [...root.querySelectorAll("text")];
+      for (const t of tEls) {
+        const label = t.textContent || "";
+        if (!label.trim()) continue;
+        const b = t.getBBox();
+        const stepX = Math.max(4, b.width / 28), stepY = Math.max(4, b.height / 4);
+        let topKind = null;
+        for (let gx = b.x + stepX / 2; gx < b.x + b.width && !topKind; gx += stepX) {
+          for (let gy = b.y + stepY / 2; gy < b.y + b.height; gy += stepY) {
+            const [cx, cy] = toClient(gx, gy);
+            const stack = document.elementsFromPoint(cx, cy);
+            const top = stack[0];
+            if (!top) continue;
+            if (top === t || (top.tagName && top.tagName.toLowerCase() === "tspan" && top.parentElement === t)) continue; // 文字自身最上，正常
+            const tag = top.tagName ? top.tagName.toLowerCase() : "";
+            if (tag === "polyline" || tag === "line") { topKind = "line"; break; } // 连线笔画直接压在文字上方
+            if (tag === "text") { if (t.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING) { topKind = "text"; break; } continue; }
+            if (tag === "path") {
+              // 只有箭头/连接线 path 才算线，图标在 <g transform="..."> 内
+              const inIcon = top.parentElement && top.parentElement.tagName && top.parentElement.tagName.toLowerCase() === "g";
+              if (!inIcon) { topKind = "line"; break; }
+              // 图标覆盖文字：若图标在文字之后绘制则属遮挡
+              if (t.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING) { topKind = "icon"; break; }
+              continue;
+            }
+            if (tag === "rect" || tag === "polygon" || tag === "circle") {
+              // 该元素在 DOM 顺序中晚于文字绘制（在文字上层）且不透明 → 遮挡文字
+              const afterText = Boolean(t.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING);
+              const fill = (top.getAttribute && top.getAttribute("fill")) || "";
+              const isOpaque = fill && fill !== "none" && fill !== "transparent";
+              if (afterText && isOpaque) { topKind = "cover"; break; }
+              continue; // 背景/卡片底/loop 蓝块在文字下层：正常
+            }
+          }
+        }
+        if (topKind === "line") lineOverTextHits.push(`像素遮挡：连线笔画直接穿过文字"${label}"`);
+        else if (topKind === "text") lineOverTextHits.push(`像素重叠：文字"${label}"被另一文字压住`);
+        else if (topKind === "cover" || topKind === "icon") lineOverTextHits.push(`遮挡：文字"${label}"被后绘制的块/图标覆盖`);
+      }
+      // 计算每条 polyline 每一线段是否被上层不透明块遮挡（如生命线在 loop 蓝块/卡片底下方）
+      const segOccluded = allPlEls.map((plEl) => {
+        const pStr = (plEl.getAttribute("points") || "").trim().split(/\s+/).map((s) => s.split(",").map(Number)).filter((p) => p.length === 2);
+        const flags = [];
+        for (let i = 0; i < pStr.length - 1; i += 1) {
+          let hiddenVotes = 0, samples = 0;
+          for (const f of [0.2, 0.5, 0.8]) {
+            const sx = pStr[i][0] + (pStr[i + 1][0] - pStr[i][0]) * f, sy = pStr[i][1] + (pStr[i + 1][1] - pStr[i][1]) * f;
+            const [cx, cy] = toClient(sx, sy);
+            const stack = document.elementsFromPoint(cx, cy);
+            let covered = false;
+            for (const el of stack) {
+              if (el === plEl) break; // 到达线本身（线未被挡住），停止
+              const tg = el.tagName ? el.tagName.toLowerCase() : "";
+              if (tg === "rect" || tg === "polygon" || tg === "circle") {
+                // 判断是否在该 polyline 之后绘制（上层）
+                if (plEl.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) {
+                  const fl = el.getAttribute("fill") || "";
+                  if (fl && fl !== "none" && fl !== "transparent") { covered = true; break; }
+                }
+              } else if (tg === "text") {
+                if (plEl.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) { covered = true; break; }
+              }
+            }
+            samples += 1;
+            if (covered) hiddenVotes += 1;
+          }
+          flags.push(hiddenVotes >= 2); // 多数采样点被上层块遮住才算整段被遮（保守防漏判跨区遮挡）
+        }
+        return flags;
+      });
+      const zones = [...root.querySelectorAll("[data-zone]")].map((z) => { const b = z.getBBox(); return { id: z.getAttribute("data-zone"), x: b.x, y: b.y, w: b.width, h: b.height }; });
+      return { vb: { x: vb.x, y: vb.y, w: vb.width, h: vb.height }, texts, boxes, zones, pls, lineOverTextHits, segOccluded, usedPixelSampling: true };
+    });
+    // Node 侧精确双保险：未被遮挡线段（occluded=false）与文字实测 bbox 的 Liang-Barsky 相交检测（不漏细线/笔画间隙）
+    if (data.usedPixelSampling) {
+      // 先算所有几何相交的“交点区间中点”，再回浏览器只核实这些精确交点是否被上层不透明块遮挡
+      const candPairs = [];
+      for (let ti = 0; ti < data.texts.length; ti += 1) {
+        const t = data.texts[ti];
+        const r = { x: t.x + 1, y: t.y + 1, w: Math.max(1, t.w - 2), h: Math.max(1, t.h - 2) };
+        for (let pi = 0; pi < data.pls.length; pi += 1) {
+          const pl = data.pls[pi];
+          for (let si = 0; si < pl.pts.length - 1; si += 1) {
+            const seg = intersectSegRect(pl.pts[si], pl.pts[si + 1], r);
+            if (seg) candPairs.push({ ti, pi, x: seg[0], y: seg[1], text: t.text });
+          }
+        }
+      }
+      const visibleHits = await browserVisCheck(browser, svgPath, candPairs, data);
+      for (const h of visibleHits) data.lineOverTextHits.push(h);
+      data.lineOverTextHits = [...new Set(data.lineOverTextHits)];
+    }
+    const res = evaluateDomData(data);
+    return { mode: "chromium-getBBox", errors: res.errors, warnings: res.warnings, measuredTexts: data.texts.length };
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function verifySvg(svgPath, { strict = false, noDom = false, layout = null } = {}) {
+  const svg = fs.readFileSync(svgPath, "utf8");
+  const st = runStaticChecks(svg, { kind: layout ? layout.kind : null, layoutContainers: layout ? layout.containers : [] });
+  const dom = noDom ? { mode: "disabled", errors: [], warnings: [] } : await runDomChecks(svgPath);
+  if (layout) {
+    for (const e of (layout.edges || [])) {
+      if (e.label && !e.labelBox) st.errors.push({ check: "unplaced-label", message: `边标签"${e.label}"(${e.id})在当前布局找不到不违规的空位` });
+    }
+  }
+  const errors = [...st.errors, ...dom.errors];
+  const warnings = [...st.warnings, ...dom.warnings];
+  const ok = errors.length === 0 && (!strict || warnings.length === 0);
+  return { ok, summary: { errors: errors.length, warnings: warnings.length }, errors, warnings, domMode: dom.mode, domSkippedReason: dom.reason || null, measuredTexts: dom.measuredTexts || 0, metrics: st.metrics };
+}
+
+if (process.argv[1] && process.argv[1].endsWith("verify-geometry.mjs")) {
+  const args = process.argv.slice(2);
+  const input = args.find((a) => !a.startsWith("--"));
+  if (!input || args.includes("--help")) {
+    console.log("Usage: node verify-geometry.mjs <diagram.svg> [--layout layout.json] [--json report.json] [--no-dom] [--strict]");
+    process.exit(input ? 0 : 2);
+  }
+  const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+  const layoutPath = opt("--layout", null);
+  const layout = layoutPath ? JSON.parse(fs.readFileSync(path.resolve(layoutPath), "utf8")) : null;
+  verifySvg(path.resolve(input), { strict: args.includes("--strict"), noDom: args.includes("--no-dom"), layout }).then((rep) => {
+    const full = { file: path.resolve(input), ...rep };
+    const jsonOut = opt("--json", null);
+    if (jsonOut) { fs.mkdirSync(path.dirname(path.resolve(jsonOut)), { recursive: true }); fs.writeFileSync(path.resolve(jsonOut), JSON.stringify(full, null, 2)); }
+    console.log(JSON.stringify(full, null, 2));
+    process.exit(rep.ok ? 0 : 1);
+  }).catch((e) => { console.error(e); process.exit(1); });
+}

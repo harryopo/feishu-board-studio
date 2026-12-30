@@ -1,0 +1,20 @@
+{
+  "name": "feishu-board-studio",
+  "version": "2.0.0",
+  "description": "Feishu whiteboard architecture / flow / sequence diagrams with auto-layout and hard geometry gates",
+  "private": true,
+  "type": "commonjs",
+  "bin": {
+    "fbs-build": "scripts/build-diagram.mjs",
+    "fbs-layout": "scripts/layout-diagram.mjs",
+    "fbs-render": "scripts/render-ir.mjs",
+    "fbs-verify": "scripts/verify-geometry.mjs"
+  },
+  "scripts": {
+    "test": "node tests/test-quality-gates.mjs",
+    "test:fast": "node tests/test-quality-gates.mjs --skip-whiteboard-cli"
+  },
+  "dependencies": {
+    "elkjs": "^0.10.2"
+  }
+}

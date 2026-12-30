@@ -1,0 +1,107 @@
+{
+  "kind": "flowchart",
+  "title": "ReAct Agent 流程图",
+  "subtitle": "思考 → 行动 → 观察 循环推进，判断完成即输出最终答案",
+  "containers": [
+    {
+      "id": "loopzone",
+      "label": "ReAct 循环"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "s",
+      "label": "用户提问",
+      "icon": "user",
+      "kind": "start"
+    },
+    {
+      "id": "p1",
+      "label": "1 · 解析输入",
+      "note": "拆解问题 · 构建上下文",
+      "icon": "document",
+      "kind": "process"
+    },
+    {
+      "id": "th",
+      "label": "2 · 思考 Reason",
+      "note": "推理决定下一步",
+      "icon": "brain",
+      "kind": "process",
+      "container": "loopzone"
+    },
+    {
+      "id": "ac",
+      "label": "3 · 行动 Act",
+      "note": "调用工具执行",
+      "icon": "tool",
+      "kind": "process",
+      "container": "loopzone"
+    },
+    {
+      "id": "ob",
+      "label": "4 · 观察 Observe",
+      "note": "收集结果写上下文",
+      "icon": "eye",
+      "kind": "process",
+      "container": "loopzone"
+    },
+    {
+      "id": "j",
+      "label": "任务完成？",
+      "icon": "help",
+      "kind": "decision",
+      "container": "loopzone"
+    },
+    {
+      "id": "ans",
+      "label": "5 · 生成答案",
+      "note": "汇总观察组织回复",
+      "icon": "message",
+      "kind": "process"
+    },
+    {
+      "id": "e",
+      "label": "回复用户",
+      "icon": "check",
+      "kind": "end"
+    }
+  ],
+  "edges": [
+    {
+      "from": "s",
+      "to": "p1"
+    },
+    {
+      "from": "p1",
+      "to": "th"
+    },
+    {
+      "from": "th",
+      "to": "ac"
+    },
+    {
+      "from": "ac",
+      "to": "ob"
+    },
+    {
+      "from": "ob",
+      "to": "j"
+    },
+    {
+      "from": "j",
+      "to": "ans",
+      "label": "是 · 完成"
+    },
+    {
+      "from": "ans",
+      "to": "e"
+    },
+    {
+      "from": "j",
+      "to": "th",
+      "label": "否 · 继续循环",
+      "style": "aux"
+    }
+  ]
+}

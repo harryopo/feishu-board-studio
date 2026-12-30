@@ -80,6 +80,8 @@
 
 ## 模板
 
+> **新构建方式（默认）**：纯架构风架构/流程/时序图通过 IR + `scripts/build-diagram.mjs` 自动渲染纯架构风 SVG（渲染器自动实现下方的左色条、polygon 箭头、淡彩分区与数字徽章；支持色板 `tech-blue` / `warm-amber` / `graphite`）。`assets/templates/architecture.svg` 作为风格基准样张保留参考，不再建议手工改它的坐标排新图。
+
 `assets/templates/architecture.svg`（1680×1100，横向分层带骨架：标题居中 + 4 条层带 + 左标签列 + 带内节点 + 垂直主箭头 + 一条虚线）。**模板内嵌与节点等量的 IconPark 真图标，骨架即成品**——改内容时按新节点语义用 `scripts/iconpark-fetch.mjs` 重抓替换，禁止退回 `[Icon]` 文字占位（占位符渲染出来就是毛坯感）。
 徽章拼盘/纵向层叠参考本模板的色板与节点卡参数自行排版，分区结构复用 `layered-architecture.svg` 的容器写法。
 
