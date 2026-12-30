@@ -1,0 +1,117 @@
+{
+  "style": "paper",
+  "paperTheme": "state",
+  "layout": "spine",
+  "direction": "RIGHT",
+  "paperKind": "model-anatomy",
+  "venue": "neurips",
+  "legend": [
+    {
+      "label": "Frozen",
+      "icon": "snowflake",
+      "stroke": "#475569"
+    },
+    {
+      "label": "Trainable",
+      "icon": "fire",
+      "stroke": "#C2610C"
+    },
+    {
+      "label": "本文创新模块",
+      "role": "focus"
+    },
+    {
+      "label": "监督损失",
+      "dashed": true,
+      "lineStyle": "dashed",
+      "color": "#B45309"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "patches",
+      "kind": "tokens",
+      "tokens": [
+        "p1",
+        "p2",
+        "…",
+        "pN"
+      ],
+      "colorRole": "cream"
+    },
+    {
+      "id": "vit",
+      "kind": "trapezoid",
+      "taper": "right",
+      "label": "ViT Encoder",
+      "state": "frozen",
+      "colorRole": "neutral"
+    },
+    {
+      "id": "proj",
+      "label": "Projector",
+      "math": "\\hat{H}_v = W_p H_v",
+      "focus": true
+    },
+    {
+      "id": "llm",
+      "label": "LLM Backbone",
+      "stack": "32",
+      "colorRole": "blue"
+    },
+    {
+      "id": "txtTok",
+      "kind": "tokens",
+      "tokens": [
+        "$w_1$",
+        "$w_2$",
+        "…",
+        "$w_T$"
+      ],
+      "colorRole": "cream"
+    },
+    {
+      "id": "loss",
+      "label": "CE Loss",
+      "math": "\\mathcal{L}_{\\mathrm{CE}}(\\theta)",
+      "colorRole": "cream"
+    }
+  ],
+  "spine": [
+    "patches",
+    "vit",
+    "proj",
+    "llm"
+  ],
+  "edges": [
+    {
+      "id": "e_in_vit",
+      "from": "patches",
+      "to": "vit"
+    },
+    {
+      "id": "e_vit_proj",
+      "from": "vit",
+      "to": "proj",
+      "label": "$H_v$"
+    },
+    {
+      "id": "e_proj_llm",
+      "from": "proj",
+      "to": "llm",
+      "label": "visual tokens"
+    },
+    {
+      "id": "e_txt_llm",
+      "from": "txtTok",
+      "to": "llm",
+      "label": "text tokens"
+    },
+    {
+      "id": "e_llm_loss",
+      "from": "llm",
+      "to": "loss",
+      "style": "grad"
+    }
+  ]
+}

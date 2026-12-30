@@ -78,6 +78,48 @@
       "type": "core",
       "input": "这张架构图结构不变，给我换成手绘草图风或 Notion 极简风看看",
       "expect": "保持 nodes/containers/edges 结构不变，仅改 IR 的 style 字段（sketch 或 notion）重跑 build-diagram.mjs；禁 filter、手绘文字不抖、四重门禁全过并目检 PNG"
+    },
+    {
+      "id": "v26-paper-mllm-anatomy",
+      "type": "core",
+      "input": "帮我画一张多模态大模型的顶会论文模型结构图，ViT 冻结、Projector 是我们新提出的，LLM 重复 32 层，输出 CE Loss",
+      "expect": "用 style=paper + paperKind=model-anatomy；优先 layout=spine direction=RIGHT 横向骨架；冻结模块 trapezoid+state:frozen（雪花），新模块 focus:true（≤2 焦点），LLM repeat/stack 32（×32 层叠）；含 LaTeX 公式（$...$ 或 math）且用 legend（或 Auto-Legend）解释状态/线型；四重门禁 0/0，附 figure.tex/figure.pdf（有 TeX 时）与 diagram.pptx"
+    },
+    {
+      "id": "v26-paper-unet",
+      "type": "core",
+      "input": "画一张论文里的 U-Net 分割模型图，左右对称，跳连接用虚线连起来",
+      "expect": "layout=unet，uLeft 从上到下、uRight 从上到下镜像同高、uBottleneck 瓶颈；同层 skip 为纯水平 aux 虚线；节点用 tensor+dims 标注尺寸，repeat/stack 显示 ×N；四重门禁 0/0"
+    },
+    {
+      "id": "v26-paper-dual-column",
+      "type": "core",
+      "input": "画一个 Transformer encoder-decoder 结构图，要自下而上，交叉注意力 K V 从编码器连过来，带残差旁路",
+      "expect": "layout=dual-column，columns 按数据流顺序 flow=up；同列相邻垂直直连、跨层残差走容器外侧车道，K/V 标签写 , V$ 矢量公式；四重门禁 0/0"
+    },
+    {
+      "id": "v26-paper-contrast",
+      "type": "core",
+      "input": "画一张消融对比图，左边或者上面画 baseline 会失败，下面画我们改进后的方法能成功",
+      "expect": "layout=contrast + lanes，containers 用 tag (a)/(b) 标面板，prior 在前 ours 在后；所有泳道严格列对齐，结果节点用 verdict bad/good（矢量 ✗/✓），差异模块 focus 高亮；四重门禁 0/0"
+    },
+    {
+      "id": "v26-paper-tofu-math-gate",
+      "type": "edge",
+      "input": "在论文模块图上标注 x₁ 和 ⊗ 表示第 1 个隐状态张量乘，别用图片公式",
+      "expect": "不直接在普通 label 里写 Unicode 下标 x₁ 或裸 ⊗（unsupported-glyph 门禁拦截豆腐字）；改写成 $ 行内 LaTeX 与 symbol:⊗ 或 math:////otimes，由 MathJax 矢量轮廓渲染，TikZ 中为原生 $ / $otimes$"
+    },
+    {
+      "id": "v26-paper-critic-refine-loop",
+      "type": "core",
+      "input": "用 paper 范式画完论文方法图后自己再审美检查一轮，不好看就调一轮再给我",
+      "expect": "跑 build-diagram.mjs 后读 paper-critique.json 的 score/suggestions/concisenessRedFlags 与 visualReviewChecklist，并亲自 ViewImage 目检 diagram.png（有 LaTeX 时配合 figure-preview.png）；不满意则按建议改 IR 重跑（原子保护不覆盖旧好图）；QA 报告 fidelityLedger 显示无自动补边无传递约简删边"
+    },
+    {
+      "id": "v26-paper-venue-pptx-protection",
+      "type": "edge",
+      "input": "我们 NeurIPS 被拒了要改投 CVPR，论文图换成 CVPR 宽度，顺便重出一版 PPT 但别覆盖我在 PPT 里改过的版本",
+      "expect": "直接对已有 layout.json 运行 scripts/export-publication.mjs --venue cvpr（全宽 495pt 或按需求 --column single 237pt）重导出 figure.tex 与 figure.pdf，无需重画白版；diagram.pptx 已存在时不加 --force-pptx，自动另存 diagram.generated.pptx 且原文件哈希不变"
     }
   ]
 }

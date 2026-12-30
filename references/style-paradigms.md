@@ -1,6 +1,6 @@
 # 风格范式规范（Style Paradigms）— IR 流水线的 7 套视觉范式
 
-> 注：`references/style-paper.md` 是 v1 手写模板时代的学术配色参考；**画论文图请统一使用本文件 2.7 节的 `style: "paper"` IR 范式**（走自动布局与四重门禁流水线，支持 `×N` 堆叠、⊕ 圆算子、残差旁路与图例）。
+> 注：`references/style-paper.md` 是 v1 手写模板时代的学术配色参考；**画论文图请统一使用 `style: "paper"` IR 范式**（完整权威规范见 [`paper-figures.md`](./paper-figures.md)，本文件 2.7 节给出核心规格摘要）。
 
 ## 0. 什么是「风格范式」（Style Paradigm）
 
@@ -135,59 +135,49 @@
 - **程序强制纪律**：单一箭头色（除字色深一号蓝 `#2563EB` 保证文字对比度外，线条与箭头全部 `#3B82F6`）；底托色严格控制 3 种，全图非白填充色数 ≤4（远低于校验器 ≤7 限制）。
 - **最小骨架**：同 `evals/samples/style-notion.ir.json`。
 
-### 2.7 `paper` —— 学术论文范式（顶会方法图 & 技术路线图）
+### 2.7 `paper` —— 学术论文范式 v2（顶会 Figure 1 / 模型解剖 / 对比图 / LaTeX 投稿配图）
 
-- **血统与统计依据**：Google Research《NeurIPS 2025 Diagram Style Guide》（"Soft Tech & Scientific Pastels"）+ PaperBanana 附录 F + Top-Conf Figure Gallery（2,298 张顶会主图：宽高比中位数 **2.35:1**、94% >1.5:1）与 FigGenie 惯例。线宽细统一、扁平无阴影、饱和度只给主角。
-- **两套子主题（`paperTheme` 字段，默认 `neurips`）**：
-  - `neurips`（Soft Tech & Pastels）：纯白 `#FFFFFF` 画布；卡片低饱和淡色填充 + 同色系深一档描边（sw=1.4）：浅蓝 `#E6F1FD/#5B8DEF`（计算子层）、奶油 `#FBF4E4/#C7A157`（输入数据）、薄荷 `#E4F5EC/#3F9E74`（输出结果）、淡紫 `#F0ECFA/#8E76CC`（变换/结构）、岩灰 `#F3F5F7/#8A97A6`（基础）。**核心创新模块（`focus: true`）**：暖杏 `#FEF3E2` + 暖珊瑚描边 `#C2610C`（2px）+ 深暖标题字 `#7C2D12`。**前向主数据流用深灰 `#334155`（非工程蓝！）1.7px 实线**；**残差/跳跃/辅助流用 `#64748B` `5 4` 细虚线**；`style:"link"` 用于学术蓝 `#2563EB` 高亮关键路径。
-  - `grayscale`（黑白打印/色盲安全）：灰白 `#F4F5F7` / `#F8FAFC` 卡底 + `#64748B` 1.3px 描边，唯一学术蓝 `#2563EB` 淡底 `#E8F0FE` 标核心创新阶段；连线主 `#1F2937`、辅 `#64748B`。
-- **学术专属构件与程序纪律**：
-  1. **⊕ 圆形算子（`kind: "op"`）**：画 `56×56` `rx=28` 正圆（`<rect>` 形态确保画板识别为节点），内写 `symbol`（默认 `+`，可写 `⊗` 等），`symbol` 自动作为 `label`；**豁免图标门禁**（符合顶会“算子用纯符号圆节点”规范），文字深墨 22px bold。
-  2. **×N 层叠概括（`repeat: 6` 或 `stack: "×6"`）**：卡片右下角画 **2 条 L 形 polyline 侧边轮廓线**表现“一叠层”厚度，右上角写 `×6` 角标。**绝不用错位 `<rect>` 叠底**（画板 `whiteboard-cli` 会把错位矩形判 `nodeOverlap`）。
-  3. **图例（`legend: [{ label, color, stroke } 或 { label, dashed: true, color }]`）**：在左上角一次性定义。位置按 **`minAllY`（全图节点、容器、连线、标签的最小 y 值）减 44px 动态计算**——永远位于所有图形元素上方的空白带，不与残差车道或节点相撞；图例色块画在所有连线与卡片之后的顶层。
-  4. **焦点克制**：`focus: true` 最多 2 个（超出自动降级）。
-  5. 论文方法图**默认不画大标题**（`title: ""` 或不传，图题交给 LaTeX `\caption{}`）。
-- **推荐骨架：横向 Spine-Bus（`layout: "spine"` + `direction: "RIGHT"`）**：
-  - `spine` 列出主链节点/容器 id（如 `["inp", "encBlk", "add", "core", "out"]`），所有站中心严格对齐同一水平中轴 `spineY`（偏移=0）；相邻站扇出/汇流走**垂直母线**（`busBars` 无箭头主干 + 分支带箭头，零重叠线段）；容器内子模块沿 y 竖排（内边距左右 32px、顶 52px）。
-  - **残差/跳跃连接**：从较前的节点（如 `inp`）连到跨过中间站之后的 `op` 节点（`ti > si+1`），程序自动走**上方水平旁路车道**（`laneY = 112 + k×28` 递增）绕行，从源顶向上、水平过顶、向下进 ⊕ 顶——零交叉！
-  - **反馈/回传边**（`ti < si`）：自动走**下方水平反馈车道**。
-- **技术路线图（`paperTheme: "grayscale"` + `direction: "DOWN"`）**：`spine` 写 `["q","p1","p2","p3","g"]`（科学问题 → 三个研究阶段 → 预期成果，阶段含 note 一句话小注），把每阶段「研究方法」节点不放进 `spine`，用 `aux` 虚线连向对应阶段节点——程序自动把方法卡排在右侧同高位置并用短水平虚线相连（左主线、右方法支撑），创新阶段标 `focus: true`。
-- **尺寸规范**：横幅方法图由横向 spine 自然产出约 **2.2~2.9:1** 宽高比（接近顶会中位 2.35:1），单站走廊 136px。文字字号 14~16px（受画板 ≥14px 约束）；若投稿需印刷 ≥6pt 与 LaTeX 数学字体一致，可把产出的矢量 `diagram.svg` 导入 Inkscape / Illustrator / LaTeX 微调缩放与字体。
-- **最小可复制 IR（横向顶会方法图）**：
-  ```json
-  { "style": "paper", "paperTheme": "neurips", "layout": "spine", "direction": "RIGHT", "kind": "architecture",
-    "legend": [{ "label": "输入", "color": "#FBF4E4", "stroke": "#C7A157" }, { "label": "核心方法", "color": "#FEF3E2", "stroke": "#C2610C" }, { "label": "残差 (skip)", "dashed": true, "color": "#64748B" }],
-    "containers": [{ "id": "blk", "label": "Encoder ×6" }],
-    "nodes": [
-      { "id": "emb", "label": "Input Embed", "note": "B × L × d", "icon": "layers", "colorRole": "cream" },
-      { "id": "mha", "label": "Attention", "icon": "eye", "container": "blk", "colorRole": "blue" },
-      { "id": "ffn", "label": "FFN", "icon": "cpu", "container": "blk", "colorRole": "blue" },
-      { "id": "add", "kind": "op", "symbol": "+" },
-      { "id": "mine", "label": "Our Module", "icon": "brain", "focus": true },
-      { "id": "out", "label": "Prediction", "icon": "target", "kind": "end" }
-    ],
-    "spine": ["emb", "blk", "add", "mine", "out"],
-    "edges": [
-      { "from": "emb", "to": "mha" }, { "from": "emb", "to": "ffn" },
-      { "from": "mha", "to": "add" }, { "from": "ffn", "to": "add" },
-      { "from": "add", "to": "mine" }, { "from": "mine", "to": "out" },
-      { "from": "emb", "to": "add", "label": "skip", "style": "aux" }
-    ] }
-  ```
-  （完整实测样例：`evals/samples/paper-model.ir.json` 与 `evals/samples/paper-roadmap.ir.json`，效果图 `docs/examples/paper-model.png` / `paper-roadmap.png`。）
+> **完整权威文档**：[`paper-figures.md`](./paper-figures.md)（8 类顶会首图统计路由、会场 pt 宽度表、公式与字形白名单、5 大布局骨架完整模板、Paper Critic 自迭代 SOP、LaTeX/TikZ/PDF/PPTX 用法与反模式表）。此处仅列六要素规格摘要。
 
----
+- **血统与依据**：NeurIPS 2025 "Soft Tech & Scientific Pastels" + PaperBanana/PaperVizAgent（四维两级评价、Critic 迭代）+ FigGenie（3,528 篇顶会 Figure 1 与 16,105 张系统插图统计规则，MIT）+ LaTeX/TikZ 印刷物理（第三方许可与署名见 `THIRD_PARTY_NOTICES.md`）。
+- **语义 Token 与色板（`paperTheme`）**：5 套色板 —— `neurips`（低饱和 pastel + 暖杏 `#FEF3E2`/`#C2610C` 焦点）、`office`（Office 色板 `office-pastel`）、`state`（蓝训 `#DEEBF7` / 灰冻 `#E7E6E6` / 杏新 `#FBE5D6`）、`verdict`（灰 prior / 蓝 ours / 红绿 ✓✗）、`grayscale`（黑白灰 + 单学术蓝 `#2563EB` 焦点）。模块 rect 填充色严格 ≤6 种以过 `semantic-fills ≤7`；前景文字对比度全部 ≥4.2 门禁。
+- **节点造型与图元**：
+  - 普通模块圆角 `rx=8` **默认纯文字无图标**（anatomy 66% 无图标）；显式写 `icon` 才画左侧单色图标。`start/end/pill` 胶囊输入奶油输出薄荷。
+  - `kind:"op"` 圆算子（`symbol` 为 `+⊕⊙×` 直接写文字，`⊗`/LaTeX 命令走 MathJax 矢量轮廓）；`kind:"tensor"` 2.5D 特征图块（顶/侧面 `<polygon>` 明度面 + 正面直角 `data-box` + `dims` 标注）；`kind:"trapezoid"` 梯形（`taper:"right"` 编码收窄 / `"left"` 解码扩张）；`kind:"tokens"` 等宽 token 格条（单外框 rect + 分隔线 + 格内文字，>9 项自动省略号折叠）。
+  - `state:"frozen"/"trainable"`（矢量雪花/火焰）、`verdict:"good"/"bad"`（矢量折线 ✓/✗）、`badge`、`repeat/stack`（`×N` 层叠线）；右上角一角一标优先级 `verdict > state > badge > stack`。
+- **连线与公式语言**：前向主流深灰实线 `main`（`#334155` 1.7px）、残差辅助 `aux` 虚线、梯度/监督 `grad` 赭色点线（`#B45309`）、重点 `link` 蓝；行内 `$...$` 与 `math` 字段渲染 Computer Modern 衬线斜体矢量轮廓（强制 `stroke="none"` 防空心字被描边填实、分数线 rect 转 polygon），TikZ 导出为原生 `$...$`。
+- **布局骨架**：`layout:"spine"`（横向主轴 `spineY` 零偏移 + 残差上旁路 + 反馈下车道 + 未列入 spine 的侧挂放目标下方短垂直汇入；纵向技术路线图主轴 + 右方法侧挂）、`"unet"`（左右镜像同高 + 纯水平同层 skip + 底部瓶颈对称 L 桥）、`"dual-column"`（自下而上双柱 + 容器外侧残差道 + K/V 垂直母线）、`"contrast"`（跨泳道严格列对齐 + `(a)(b)` tag + prior 在前 ours 在后）、`"grid"`（等大卡片网格）。
+- **程序强制纪律**：焦点 `focus` ≤2 个；忠实性默认 `allowAutoEdges=false`、`allowTransitiveReduction=false`；图例未写时自动 Auto-Legend（≤4 项按色板取色），写了支持色块/`role`/线样/图标四种样例；布局走 Paper Critic 多候选寻优（快筛 → Top3 严格四重门禁 0/0 → 选最高分），原子发布，PPTX 默认不覆盖手改。
+- **最小可复制 IR**：直接复制下方模板或 `paper-figures.md` 第 5 节的 5 个骨架 IR（均已实测四重门禁 0/0 与 LaTeX 编译通过）：
+
+```json
+{
+  "style": "paper", "paperTheme": "neurips", "layout": "spine", "direction": "RIGHT",
+  "paperKind": "stage-pipeline", "venue": "neurips",
+  "containers": [{ "id": "s1", "label": "Encode", "tag": "1" }, { "id": "s2", "label": "Fuse", "tag": "2" }, { "id": "s3", "label": "Predict", "tag": "3" }],
+  "nodes": [
+    { "id": "e", "label": "Encoder", "container": "s1", "math": "H = f_{\\theta}(x)" },
+    { "id": "f", "label": "Fusion", "container": "s2", "focus": true },
+    { "id": "h", "label": "Head", "container": "s3", "kind": "end" }
+  ],
+  "spine": ["s1", "s2", "s3"],
+  "edges": [
+    { "from": "e", "to": "f", "label": "$H$" },
+    { "from": "f", "to": "h" }
+  ]
+}
+```
 
 ## 3. 全部范式共享的底线契约（不可绕过）
 
 1. **画板兼容铁律**：禁 `<filter>`（含 `feDropShadow`）、`<pattern>`、`<clipPath>`、`<mask>`、渐变、`font-family`；文字字号 ≥14px（徽章小数字 ≥12px 且实测 14px）；流向线一律正交 `<polyline>` + 手绘 `<polygon>` 三角箭头。
 2. **文字零冗余铁律**：所有范式默认遵循「图就是图」——禁金句收尾、示例演示区、适用场景卡、优势 vs 局限、关系总结文字块（标题与正文门禁扫描拦截）。
-3. **图标 100% 覆盖**：每个节点必须有内嵌图标（`data-icon-for` 与节点数一一对应），IconPark 自动清洗与同义词纠偏，找不到用手绘库兜底，严禁 `[Icon]` 文字占位。
+3. **图标规范**：非豁免节点必须配内嵌 IconPark 图标（`data-icon-for` 一一对应，同义词纠偏+手绘兜底，严禁 `[Icon]` 占位）；明确豁免的只有 `kind:"op"` 圆算子与 `paper` 中未显式指定 `icon` 的学术纯排版模块（`data-no-icon="1"`，源自顶会 anatomy 66% 无图标统计）。
 4. **几何与可读性硬门禁**：四重门禁全过（含 whiteboard-cli `textOverflow`/`nodeOverlap`/`textOcclusion` 全 0）+ WCAG 对比度检查（文字 vs 下层最小填充色块 <4.2:1 报警，徽章数字按其实际底色豁免核验）+ 模型 Read PNG 目检。
 
 ---
 
-## 4. 如何新增第 7 套范式（扩展 SOP）
+## 4. 如何新增第 8 套范式（扩展 SOP）
 
 新增范式必须走完整注册与测试闭环，不允许只改代码不加测试和规格卡：
 

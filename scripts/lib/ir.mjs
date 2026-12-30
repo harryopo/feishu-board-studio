@@ -1,6 +1,7 @@
 // ir.mjs — 图中间表示（IR）规范化、节点尺寸预算、色板与风格常量
 import { estWidth, snap4 } from "./geometry.mjs";
 import { resolveStyleName, styleNodeSize, STYLE_NAMES } from "./styles/specs.mjs";
+import { richWidth } from "./math-tex.mjs";
 
 // 纯架构风色板：3 组淡彩分区（rect fill 共 6 种非白填充，稳过 semantic-fills ≤7）
 export const PALETTES = {
@@ -41,7 +42,16 @@ export const ZONE_BAR = ["#3B7BE0", "#4FA572", "#C9953C"]; // 兼容旧字段
 // 纯架构风铁律禁词（命中即硬失败）
 export const FORBIDDEN_TEXT = ["金句", "适用场景", "优势vs局限", "优势 vs 局限", "适用边界", "一句话总结", "核心启示", "示例演示", "局限性", "优势与局限"];
 
-const VALID_KINDS = new Set(["card", "process", "start", "end", "pill", "decision", "focus", "service", "db", "queue", "op"]);
+const VALID_KINDS = new Set(["card", "process", "start", "end", "pill", "decision", "focus", "service", "db", "queue", "op", "tensor", "trapezoid", "tokens"]);
+const VALID_PAPER_THEMES = ["neurips", "office", "state", "verdict", "grayscale"];
+const PAPER_THEME_ALIASES = { "office-pastel": "office", "frozen-trainable": "state", "verdict-contrast": "verdict" };
+
+export function normalizeTokens(rawTokens) {
+  const list = Array.isArray(rawTokens) ? rawTokens.map((t) => String(t)) : [];
+  const src = list.length ? list : ["x1", "x2", "…", "xn"];
+  if (src.length > 9) return [...src.slice(0, 4), "…", ...src.slice(-4)];
+  return src;
+}
 const PALETTE_KEYS = Object.keys(PALETTES);
 
 export function normalizeIR(raw) {
@@ -57,21 +67,31 @@ export function normalizeIR(raw) {
     const id = String(n.id || `n${i + 1}`);
     const nk = n.kind || (kind === "flowchart" ? "process" : "card");
     if (!VALID_KINDS.has(nk)) errors.push(`节点 ${id} 未知 kind: ${nk}`);
-    const label = String(n.label || n.name || (nk === "op" ? (n.symbol || "+") : "")).trim();
-    if (!label) errors.push(`节点 ${id} 缺少 label`);
-    const note = n.note != null ? String(n.note).slice(0, 24) : "";
-    if (note && estWidth(note, 14) / 14 > 14.5) errors.push(`节点 ${id} 小注过宽（超过约 14 个汉字宽）：${note}`);
+    const label = String(n.label || n.name || (nk === "op" ? (n.symbol || "+") : (nk === "tensor" ? (n.dims || "Tensor") : (nk === "tokens" ? "" : "")))).trim();
+    if (!label && nk !== "tokens") errors.push(`节点 ${id} 缺少 label`);
+    const note = n.note != null ? String(n.note).slice(0, 48) : (nk === "tensor" && n.dims ? String(n.dims).slice(0, 48) : "");
+    const noteW = richWidth(note, 14) / 14;
+    if (note && noteW > (styleName === "paper" ? 20 : 14.5)) errors.push(`节点 ${id} 小注过宽（超过约 ${styleName === "paper" ? "20" : "14"} 个汉字宽，请精简）：${note}`);
+    const rawTaper = String(n.taper || n.direction || "right").toLowerCase();
+    const taper = ["left", "widen", "expand"].includes(rawTaper) ? "left" : "right";
     return {
       id, label, note,
-      icon: n.icon || "box",
+      dims: n.dims != null ? String(n.dims).slice(0, 32) : (nk === "tensor" ? note : ""),
+      tokens: nk === "tokens" ? normalizeTokens(n.tokens) : null,
+      icon: n.icon ? String(n.icon) : "box",
+      hasExplicitIcon: Boolean(n.icon && n.icon !== "none"),
       kind: nk === "service" || nk === "db" || nk === "queue" ? "card" : nk,
+      taper,
       container: n.container || n.zone || null,
       focus: Boolean(n.focus),
       colorRole: n.colorRole || null,
+      state: ["frozen", "trainable"].includes(n.state) ? n.state : null,
+      verdict: ["good", "bad", "star"].includes(n.verdict) ? n.verdict : null,
+      badge: n.badge != null ? String(n.badge).slice(0, 10) : null,
+      math: n.math != null ? String(n.math) : null,
       num: n.num != null ? String(n.num) : null,
-      stackLabel: n.stack ? String(n.stack) : (n.repeat ? ("×" + n.repeat) : (n.stackLabel ? String(n.stackLabel) : null)),
+      stackLabel: n.stack != null && n.stack !== "" ? (/^[0-9]+$/.test(String(n.stack)) ? ("×" + n.stack) : String(n.stack)) : (n.repeat ? ("×" + n.repeat) : (n.stackLabel ? String(n.stackLabel) : null)),
       symbol: n.symbol ? String(n.symbol) : null,
-      colorRole: n.colorRole || null,
       rawIconColor: n.iconColor || null,
     };
   });
@@ -84,7 +104,10 @@ export function normalizeIR(raw) {
 
   const containers = (raw.containers || raw.zones || []).map((c, i) => ({
     id: String(c.id || `c${i + 1}`),
-    label: String(c.label || c.name || `分区 ${i + 1}`),
+    label: c.label != null ? String(c.label) : String(c.name || `分区 ${i + 1}`),
+    tag: c.tag != null ? String(c.tag) : (c.panelLabel != null ? String(c.panelLabel) : null),
+    panel: Boolean(c.panel),
+    fill: c.fill || null,
     tab: c.tab ? String(c.tab) : null,
     badge: c.badge !== false,
     colorIndex: Number.isInteger(c.colorIndex) ? c.colorIndex : i,
@@ -103,7 +126,7 @@ export function normalizeIR(raw) {
     from: String(e.from || ""),
     to: String(e.to || ""),
     label: e.label ? String(e.label) : "",
-    style: e.style === "link" ? "link" : (e.style === "aux" || e.style === "dashed" || e.dashed ? "aux" : "main"),
+    style: e.style === "link" ? "link" : ((e.style === "grad" || e.style === "gradient" || e.style === "loss") ? "grad" : (e.style === "aux" || e.style === "dashed" || e.style === "skip" || e.dashed ? "aux" : "main")),
     fromPort: e.fromPort || null,
     toPort: e.toPort || null,
   }));
@@ -129,7 +152,7 @@ export function normalizeIR(raw) {
     throw err;
   }
 
-    const rawDir = (raw.direction ? raw.direction.toUpperCase() : (styleName === "editorial" || (styleName === "paper" && !ir.containers) ? "RIGHT" : "DOWN"));
+  const rawDir = (raw.direction ? String(raw.direction).toUpperCase() : (styleName === "editorial" || (styleName === "paper" && containers.length === 0) ? "RIGHT" : "DOWN"));
   const direction = ["RIGHT", "DOWN", "UP"].includes(rawDir) ? rawDir : "DOWN";
   const palette = { ...PALETTES[themeName], ...(raw.accent ? { accent: raw.accent } : {}) };
 
@@ -141,11 +164,34 @@ export function normalizeIR(raw) {
     n.w = snap4(n.w); n.h = snap4(n.h);
   }
 
+  const rawTheme = raw.paperTheme || raw.paperPalette || "neurips";
+  const mappedTheme = PAPER_THEME_ALIASES[rawTheme] || rawTheme;
+  const paperTheme = VALID_PAPER_THEMES.includes(mappedTheme) ? mappedTheme : "neurips";
+
+  const legend = (styleName === "paper" && !Array.isArray(raw.legend)) ? buildAutoLegend(nodes, edges) : (Array.isArray(raw.legend) ? raw.legend : null);
+
   return {
     style: styleName,
     layoutMode: raw.layout === "spine" ? "spine" : (raw.layout || null),
-    legend: Array.isArray(raw.legend) ? raw.legend : null,
-    paperTheme: raw.paperTheme || "neurips",
+    legend,
+    paperTheme,
+    paperKind: raw.paperKind || null,
+    venue: raw.venue || "neurips",
+    column: raw.column === "single" ? "single" : "double",
+    targetRatio: raw.targetRatio ? Number(raw.targetRatio) : null,
+    allowAutoEdges: raw.allowAutoEdges !== undefined ? Boolean(raw.allowAutoEdges) : styleName !== "paper",
+    allowTransitiveReduction: raw.allowTransitiveReduction === true,
+    uLeft: Array.isArray(raw.uLeft) ? raw.uLeft.map(String) : null,
+    uRight: Array.isArray(raw.uRight) ? raw.uRight.map(String) : null,
+    uBottleneck: raw.uBottleneck != null ? String(raw.uBottleneck) : null,
+    uLabels: Array.isArray(raw.uLabels) ? raw.uLabels.map(String) : (Array.isArray(raw.colLabels) ? raw.colLabels.map(String) : null),
+    columns: raw.columns && typeof raw.columns === "object" ? {
+      left: Array.isArray(raw.columns.left) ? raw.columns.left.map(String) : [],
+      right: Array.isArray(raw.columns.right) ? raw.columns.right.map(String) : [],
+    } : null,
+    flow: raw.flow === "down" ? "down" : "up",
+    lanes: Array.isArray(raw.lanes) ? raw.lanes.map((lane) => (Array.isArray(lane) ? lane.map(String) : (lane && Array.isArray(lane.nodes) ? lane.nodes.map(String) : []))) : null,
+    gridCols: raw.gridCols ? Math.max(1, Math.floor(Number(raw.gridCols))) : null,
     spine: Array.isArray(raw.spine) ? raw.spine.map(String) : [],
     kind,
     title: raw.title || "",
@@ -154,7 +200,7 @@ export function normalizeIR(raw) {
     paletteName: themeName,
     palette,
     engine: raw.engine || "elk",
-    gapLayer: raw.gapLayer || (kind === "flowchart" ? 76 : 72),
+    gapLayer: raw.gapLayer || (styleName === "paper" ? 76 : (kind === "flowchart" ? 76 : 72)),
     gapNode: raw.gapNode || 48,
     notes: raw.notes || null,
     participants: kind === "sequence" ? nodes : null,
@@ -185,4 +231,22 @@ function nodeHeight(n, kind) {
   if (n.kind === "decision") return 148;
   if (n.kind === "start" || n.kind === "end" || n.kind === "pill") return 64;
   return n.note ? 88 : 72;
+}
+
+// Auto-Legend（paper 范式）：当用户未提供 legend 时，根据 IR 实际使用的编码自动生成 ≤4 项精炼图例
+// 颜色不在此硬编码，用 role 交给渲染器从当前 paperTheme 色板精确解析，保证色板一致
+function buildAutoLegend(nodes, edges) {
+  const hasCJK = nodes.filter((n) => /[一-龥]/.test(n.label || "")).length > Math.max(1, nodes.length * 0.3);
+  const hasFocus = nodes.some((n) => n.focus);
+  const hasFrozen = nodes.some((n) => n.state === "frozen");
+  const hasTrainable = nodes.some((n) => n.state === "trainable");
+  const hasAux = edges.some((e) => e.style === "aux");
+  const hasGrad = edges.some((e) => e.style === "grad");
+  const items = [];
+  if (hasFrozen) items.push({ label: "Frozen", icon: "snowflake", stroke: "#475569" });
+  if (hasTrainable) items.push({ label: "Trainable", icon: "fire", stroke: "#C2610C" });
+  if (hasFocus && items.length < 3) items.push({ label: hasCJK ? "核心创新模块" : "Proposed / novel", role: "focus" });
+  if (hasGrad && items.length < 4) items.push({ label: hasCJK ? "梯度 / 监督流" : "Gradient / loss", role: "grad" });
+  if (hasAux && items.length < 4) items.push({ label: hasCJK ? "辅助 / 跳跃连接" : "Aux / skip flow", role: "aux" });
+  return items.length >= 2 ? items : (items.length === 1 && (hasFrozen || hasTrainable) ? [...items, { label: hasCJK ? "前向数据流" : "Forward flow", role: "main" }] : (items.length ? items : null));
 }

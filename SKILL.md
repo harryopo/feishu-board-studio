@@ -4,13 +4,15 @@ description: >
   飞书画板与架构图终极工坊。触发词：画架构图、画流程图、画时序图、架构图、流程图、时序图、纯架构图、
   画板、飞书画板、飞书架构图、信息图、海报图、知识卡片图、把架构画到飞书、画到飞书、白板图、微服务拓扑图、
   杂志风架构图、编辑级架构图、手绘架构图、手绘流程图、蓝图风架构图、Notion 风架构图、Claude 暖色架构图、换个风格、
-  论文架构图、论文方法图、顶会方法图、Figure 1、NeurIPS 风、技术路线图、研究框架图、开题报告技术路线图。
-  IR 声明式输入 + 自动布局（TALA 网格锁定/自由 TALA/ELK 多策略寻优/时序确定性布局），模型不再手算坐标；
-  四重硬门禁（几何与像素级遮挡门禁、静态语义校验、官方 whiteboard-cli 兼容检查、渲染 PNG）+ 自动换引擎重试；
-  纯架构图风默认（淡彩分区+数字徽章+IconPark 图标 100% 覆盖，零解释文字），另含海报风/商务风/科研论文风。
-  覆盖 lark-cli 认证、写入飞书画板原生节点、导出复核。独立自包含。
+  论文架构图、论文方法图、顶会方法图、论文配图、模型结构图、模型解剖图、Figure 1、NeurIPS/ICLR/CVPR/ICML/ACL 配图、U-Net 结构图、
+  Transformer 编码器解码器图、消融对比图、Baseline vs Ours 对比图、技术路线图、研究框架图、开题报告技术路线图、LaTeX 架构图、
+  TikZ 配图、可编辑论文 PPT 配图、矢量论文 PDF 图。
+  IR 声明式输入 + 自动布局（TALA 网格锁定/自由 TALA/ELK 多策略寻优/时序确定性布局/横纵主干总线/U 型对称/双柱/镜像对比泳道/网格），模型不再手算坐标；
+  四重硬门禁（几何与像素级遮挡门禁、静态语义校验、官方 whiteboard-cli 兼容检查、渲染 PNG）+ 自动重试；
+  paper 范式内置 Paper Critic 两级评审与多候选择优、LaTeX/MathJax 矢量公式（无豆腐字）、出版级 TikZ/LaTeX PDF 与原生可编辑 PPTX 导出。
+  纯架构图风默认（淡彩分区+数字徽章+IconPark 图标覆盖，零解释文字），另含 6 套风格范式与论文专用范式。覆盖 lark-cli 认证、写入飞书画板原生节点。
 agent_created: true
-version: 2.5.0
+version: 2.6.0
 metadata:
   requires:
     bins: ["node"]
@@ -24,7 +26,7 @@ metadata:
 
 ## 画图技能族分工（与全局其它画图 skill 的边界）
 
-本 skill 是**画进飞书画板 / 纯架构风架构、流程、时序图**的首选入口。外部路由约定保持一致：要"美"（编辑级品牌海报 HTML）走 `diagram-design`，要"改"（可拖拽 `.drawio` 源文件）走 `diagram-skill`，LaTeX 走 `harryopo-office` TikZ；用户要画进飞书画板或要纯架构风三图，用本 skill。
+本 skill 是**画进飞书画板 / 架构、流程、时序图 / 论文架构图与模型方法图配图（含 LaTeX/TikZ PDF 与可编辑 PPTX 导出）**的首选入口。外部路由约定保持一致：要"美"（编辑级品牌海报 HTML）走 `diagram-design`，要"改"（可拖拽 `.drawio` 源文件）走 `diagram-skill`；纯长篇 LaTeX 论文文档排版/算法伪代码环境走 `harryopo-office`；用户要画进飞书画板、要纯架构风三图，或要画顶会论文方法图 / 模型结构图 / 对比图 / 技术路线图，都用本 skill（论文配图直接走 `style: "paper"` 范式）。
 
 ## 总流程（七步，按序执行）
 
@@ -36,7 +38,9 @@ metadata:
    # 首次使用在本 skill 目录安装布局依赖（elkjs）：
    cd <本skill目录> && npm install --no-audit --no-fund
    ```
+   - 首次 `npm install` 会安装 `elkjs`（布局）、`mathjax-full`（离线 LaTeX 公式矢量轮廓排版）、`pptxgenjs`（原生可编辑 PPTX 导出）。无 `mathjax-full` 时公式自动降级为安全 Unicode 文本（不崩溃）。
    - 本机若装有 D2（环境变量 `D2_BIN` 或 PATH 中的 `d2`）自动启用 **TALA 引擎**（分层网格锁定 + 自由布局）；未装 D2 时自动回退 **ELK（elkjs）** 后端，无需任何额外二进制。
+   - 论文出版导出：`figure.tex` **任何时候都生成**；本机若有 `pdflatex` / `xelatex`（如 TinyTeX、TeX Live、MiKTeX）会**自动编译出精确会场宽度的 `figure.pdf`**（中文自动用 `xelatex` + `xeCJK`），有 Ghostscript/`rungs` 且加 `--preview-png` 时还会输出 PDF 预览图。无 LaTeX 时只跳过 PDF，其余产物照常交付。
    - 门禁中的「像素级文字遮挡检查」在本机有 Chromium / Playwright 时自动启用；无浏览器环境自动降级为纯几何静态检查，并在报告 `domMode` 中如实标注（不谎报）。
 2. **需要写入飞书才检查 lark-cli**（只在本地预览/画图给 PNG 时**不需要 lark-cli**）：
    ```bash
@@ -46,6 +50,46 @@ metadata:
    未认证 → 按 [`references/env-and-auth.md`](references/env-and-auth.md) 安装与两步设备流认证（链接+二维码一起给用户）。画板读写必须 `--as user`。Windows 坑：参数含 `&` 时用 node 直跑入口，不走 cmd。
 
 ### Phase 1 · 内容提炼与撰写 IR
+
+#### 分支 A：用户要「论文图 / 学术方法图 / 技术路线图」（`style: "paper"` 专用快速通道）
+
+**当用户提到论文、顶会、Figure 1、方法图、模型结构图、Baseline 对比、消融、开题技术路线图或 LaTeX/PDF/PPT 论文配图时：**
+1. **必读 [`references/paper-figures.md`](references/paper-figures.md)**（8 大图种统计路由、会场 pt 尺寸表、图元与 `$...$` 公式规则、5 大骨架完整 IR 模板、Paper Critic 自迭代协议与 LaTeX/PPT 用法）。
+2. 先确定 **`paperKind`**（顶会首图 8 类统计选型）与 **`venue` / `column`**：
+   - `stage-pipeline`（26%，有序阶段交接）→ `layout: "spine"` + `direction: "RIGHT"`，2~5 个带标题 `containers` 作阶段，交接物写边 `label`；
+   - `model-anatomy`（27%，模型内部结构、冻结/训练、新模块）→ `spine` 横向（端到端/多分支融合）、`layout: "unet"`（U-Net 对称编解码）、或 `layout: "dual-column"`（Transformer 双柱自下而上 K/V 跨柱）；
+   - `side-by-side-contrast`（22%，方案/消融对比）→ `layout: "contrast"` + `lanes`（或每泳道一个 `containers`）+ `paperTheme: "verdict"`，`containers[].tag` 写 `"(a)"` / `"(b)"`，**prior 在前 ours 在后**；
+   - `scope-overview`（5%）/ `contribution-mosaic`（4%）→ `layout: "grid"` + `gridCols`（等大卡片网格）；
+   - 技术路线图/研究框架 → `layout: "spine"` + `direction: "DOWN"` + `paperTheme: "grayscale"`（黑白打印安全）。
+3. **写论文 IR 的五条铁律**：
+   - **模型解剖默认不写图标**（顶会 `model-anatomy` 66% 无图标，纯文字模块更地道）；只有 `actor-interaction`（角色交互）或用户明确要求时才写 `icon`。
+   - **公式一律写 `$...$` 或 `math` 字段**：`label: "Input $x_t$"`、`note` 或边 `label` 里写 `$K, V$`、节点 `math: "\\mathcal{L}_{\\mathrm{CE}}"`、`op` 圆算子 `symbol: "⊗"`。程序会用 MathJax 渲染成 Computer Modern 衬线斜体矢量轮廓（画板里清晰无豆腐块），TikZ 导出时变回原生 `$...$`。**禁止在普通文字里写 Unicode 下标（`x₁`）或裸 `⊗`/`∇`**（会触发 `unsupported-glyph` 门禁——画板实测渲染为 `□`）。
+   - **善用学术图元**：`kind:"tensor"`（2.5D 特征图块，配 `dims:"64×64×64"` 尺寸）、`kind:"trapezoid"`（编码器 `taper:"right"` / 解码器 `taper:"left"`）、`kind:"tokens"`（`tokens:["$x_1$","$x_2$","…","$x_n$"]` 等宽 token 格条，超 9 项自动折叠省略号）、`kind:"op"`（⊕/⊗ 圆算子）、`repeat` 或 `stack`（数字自动 `×N` 层叠）、`state:"frozen"/"trainable"`（矢量雪花/火焰）、`verdict:"good"/"bad"`（矢量 ✓/✗）、`focus:true`（核心创新暖色，全图程序上限 2 个）。
+   - **线型含义分明**：`main` 深灰实线前向流、`aux` 灰虚线残差/skip、`grad` 赭色点线梯度/损失监督（避免数据流与梯度流同线型）；不同线型含义用 `legend`（或自动图例）解释清楚。
+   - **忠实性默认开启**：`paper` 下 `allowAutoEdges` 默认 `false`（没声明的相邻站不自动补连线）、`allowTransitiveReduction` 默认 `false`（不擅自删边），保证 100% 忠于作者的方法逻辑。
+
+最小论文 IR 示例（横向方法图）：
+
+```json
+{
+  "style": "paper", "paperTheme": "state", "layout": "spine", "direction": "RIGHT",
+  "paperKind": "model-anatomy", "venue": "neurips",
+  "nodes": [
+    { "id": "x", "kind": "tokens", "tokens": ["$x_1$", "$x_2$", "…", "$x_T$"], "colorRole": "cream" },
+    { "id": "enc", "kind": "trapezoid", "label": "ViT Encoder", "state": "frozen" },
+    { "id": "proj", "label": "Projector", "math": "\\hat{H} = W H", "focus": true },
+    { "id": "llm", "label": "LLM Backbone", "repeat": 32, "colorRole": "blue" }
+  ],
+  "spine": ["x", "enc", "proj", "llm"],
+  "edges": [
+    { "from": "x", "to": "enc" },
+    { "from": "enc", "to": "proj", "label": "$H_v$" },
+    { "from": "proj", "to": "llm", "label": "visual tokens" }
+  ]
+}
+```
+
+#### 分支 B：通用架构图 / 流程图 / 时序图（非论文场景）
 
 先内部提炼（不问用户）：一句话主题 → 层带/参与者 → 节点（名称 + 可选一行小注 ≤14 字）→ 主链路与回流/分支。删掉不改变读者判断的细节；节点超过 14 个时优先合并同义节点，不堆注脚墙。
 
@@ -79,12 +123,12 @@ metadata:
 **线条秩序特殊模式：`layout: "spine"`（主干总线布局）**
 当用户反馈「线条太乱、交叉换道、想要更规范舒服/一气呵成」，或结构本身就是「**清晰线性主链 + 某站内部并行分支（扇出/汇流）+ 侧挂支撑模块 + 回流反馈**」时，在 IR 顶层加 `"layout": "spine"` 与 `"spine": [...]`：
 - `"spine"` 数组按主链从上到下的顺序列出节点 id 或容器 id（例如 `["ir", "plan", "engines", "render", "gate"]`，其中 `engines` 是内含多个并列引擎卡的 `container.id`）。
-- 不在 `spine` 里的节点自动作为**右侧侧挂节点**（与目标同高，一条短水平线直连）；回流边自动走**左侧车道化虚线通道**。
+- 纵向（`direction: "DOWN"`）不在 `spine` 里的节点作为**右侧侧挂节点**短直连、回流走左侧车道；横向（`direction: "RIGHT"`）未列入 `spine` 的侧挂节点自动放到连接目标下方短垂线汇入（不打散主轴相邻站），向前跨站跳跃走上方旁路车道、向后反馈走下方车道。
 - 程序保证主轴中心偏移 `maxDeviation = 0`、扇出/汇流走**零重叠母线**（箭头只在进卡处）。规范参数见 [`references/ir-schema.md`](references/ir-schema.md)。
 
 ### Phase 2 · 风格与色板
 
-**IR 流水线支持 6 套内置视觉风格（`ir.json` 顶层加 `"style"` 字段即可，布局与四重门禁完全复用）**：
+**IR 流水线支持 7 套内置视觉风格（`ir.json` 顶层加 `"style"` 字段即可，布局与四重门禁完全复用）**：
 
 | `style` | 风格名称与来源基因 | 视觉与骨架特征（非换色调） | 最适合 |
 |---|---|---|---|
@@ -94,11 +138,11 @@ metadata:
 | `blueprint` | **工程蓝图风** | 深海蓝图纸底、青蓝细线方角卡、四角内侧工程括号标、图纸四角 L 外框标；青蓝主连线 + 琥珀焦点（无 `<pattern>`，画板兼容） | 基础设施/云原生/K8s/部署拓扑、工程蓝图感展示 |
 | `sketch` | **手绘铅笔草图风** | 暖纸底，**程序化双道手绘抖线边框**（替代画板禁用的 filter，文字 100% 锐利不抖），墨色手绘线条 + 陶土焦点 | 方案讨论稿、头脑风暴、文章手绘配图 |
 | `notion` | **Notion 极简文档风** | 纯白底、浅灰卡、虚线分组框、**全图统一细蓝箭头**；左侧 **pastel 圆角方块图标底托 + 单色小图标** | 嵌入文档/Wiki/Notion 风格页面、SaaS 方案介绍 |
-| `paper` | **学术论文范式**（NeurIPS 2025 官方指南 + 顶会 Figure 1 统计） | 子主题 `paperTheme`：`neurips`（低饱和 pastel + 暖珊瑚仅标创新）/ `grayscale`（黑白打印安全）。深灰细前向线、细虚线残差、`kind:"op"` ⊕ 圆算子、`repeat` ×N 层叠、`legend` 左上自动避让图例。方法图配 `layout:"spine"` + `direction:"RIGHT"`（横幅约 2.35:1） | 顶会/期刊方法图、Figure 1、开题/基金技术路线图 |
+| `paper` | **学术论文范式 v2**（NeurIPS 2025 官方指南 + PaperBanana 两级评审 + FigGenie 3,528 篇顶会语料） | 5 套色板 `paperTheme`（`neurips`/`office`/`state`/`verdict`/`grayscale`）；学术图元 `tensor`/`trapezoid`/`tokens`/`op` + 雪花火焰/勾叉 + `$...$` 矢量数学公式；5 种布局骨架（横/纵 `spine`、`unet`、`dual-column`、`contrast`、`grid`）+ Paper Critic 多候选择优；**额外自动导出 `figure.tex`、LaTeX 原生编译 `figure.pdf`、原生可编辑 `diagram.pptx` 与 `paper-critique.json`** | 顶会 Figure 1、模型结构解剖图、基线对比图、开题技术路线图、LaTeX/TikZ 投稿配图 |
 
 用户没指定风格时**默认 `pure-arch`**；用户说「换个风格」「来杂志风/手绘风/蓝图风/Notion 风/Claude 暖色风」时直接改 IR 的 `style` 字段重新构建即可，无需改结构（也可顺手微调 `title`/`subtitle` 语气以贴合场景）。
 
-**权威范式规范**：6 套范式的精确 Token 表、造型尺寸、连线参数、程序强制纪律（如 `editorial` **Focus Budget 程序强制全图最多 2 个焦橘焦点**，超出自动降为墨色中性卡；`sketch` 只抖图形不抖文字；`notion` 单一箭头色）、最小可复制 IR 骨架，以及如何扩展第 7 套范式的 SOP → 必读 [`references/style-paradigms.md`](references/style-paradigms.md)。以上 6 套范式在架构、流程、时序三类图种上均已通过四重门禁与 0 对比度警告测试。纯架构风铁律（禁金句/示例/适用场景/优势局限、禁 `<filter>`）对**全部 IR 风格**生效（已由门禁强制拦截）。
+**权威范式规范**：7 套范式的精确 Token 表、造型尺寸、连线参数、程序强制纪律（如 `editorial` **Focus Budget 程序强制全图最多 2 个焦橘焦点**；`paper` 焦点上限 2 个且学术图元丰富）与最小可复制 IR 骨架 → [`references/style-paradigms.md`](references/style-paradigms.md)（其中 `paper` 完整规范与骨架模板见更详尽的 [`references/paper-figures.md`](references/paper-figures.md)）。纯架构风铁律（禁金句/示例/适用场景/优势局限、禁 `<filter>`）对**全部 IR 风格**生效（已由门禁强制拦截）。
 - 卡片结构：IconPark 真图标（**100% 覆盖，程序内嵌，禁 `[Icon]` 占位**）+ 名称 + 可选一行小注（≤14 字）；分区容器带圆形数字徽章与左色条。
 - **纯架构风铁律（门禁强制拦截）**：禁金句收尾、示例演示区、适用场景卡、优势 vs 局限、关系总结文字块；禁 `<filter>`（含 `feDropShadow`）/`pattern`/`clipPath`/`mask`/`radialGradient`/`font-family`；文字 ≥14px；只允许实线主流程 + 虚线辅助回流两种线义。规范细节 → [`references/style-architecture.md`](references/style-architecture.md)。
 - **海报风 / 商务风 / 科研论文风**（非纯架构风需求才走）：沿用 `assets/templates/` 中的 `poster.svg` 等模板与 [`references/style-poster.md`](references/style-poster.md) / [`references/style-business.md`](references/style-business.md) / [`references/style-paper.md`](references/style-paper.md)，仍须过 Phase 4 门禁。其中 `templates/flowchart.svg`、`sequence.svg` 是已验收的效果参考样张，纯架构三图请优先走 IR 流水线。
@@ -113,6 +157,11 @@ node <本skill目录>/scripts/build-diagram.mjs ./ir.json \
 ```
 
 一条命令自动完成：**图标批量解析与清洗 → 自动布局与多策略择优 → 范式 SVG 渲染 → 四重硬门禁校验 → 不过自动换引擎/加间距/传递约简重试（默认最多 4 轮）→ 原子发布**。
+
+- **`paper` 范式专属 Paper Critic 闭环**：自动在同一骨架下生成多组间距候选（不擅自翻转主方向），先快筛（`legacy` + `whiteboard-cli` + Critic Tier1）→ 按 Critic 分取前 3 名跑严格四重门禁（0 error 0 warning）→ 选全过且分最高者原子发布。支持 `--venue neurips|iclr|cvpr|icml|acl|aaai`、`--column double|single`、`--no-latex-pdf`、`--no-pptx`、`--force-pptx`、`--preview-png` 参数。
+  - **Paper Critic-Refiner 自迭代（论文图必做）**：构建成功后读 `paper-critique.json` 的 `suggestions`（如前 3 条）与 `concisenessRedFlags`，**亲自 `ViewImage` 目检 `diagram.png`（并看 `figure-preview.png` 若生成）**，对照 `visualReviewChecklist` 8 条清单复核；不满意就按建议改 IR 重跑（原子保护保证改坏了也不会弄丢上一张合格图）。
+  - **PPTX 手改保护**：`paper` 产物目录里若已有 `diagram.pptx`，重跑不会覆盖它，而是另存为 `diagram.generated.pptx`；确认覆盖加 `--force-pptx`。
+  - **换投稿会场不重画白版**：用 `node scripts/export-publication.mjs <layout.json> --out-dir <新目录> --venue cvpr --column single` 直接从 `layout.json` 重新导出 `figure.tex` / `figure.pdf`（按目标会场宽度与 6pt 字重排并再次真实 LaTeX 编译）。
 
 产物（**原子发布，吸收 Archify 契约**）：正式目录只有 `diagram.svg`（画板兼容 SVG 源）、`diagram.png`（预览图）、`layout.json`（布局坐标）、`qa-report.json`（门禁结果与重试轨迹）、`validation.json` 在**全部通过后才原子替换**；构建过程先写 `.staging/` 临时目录。
 
@@ -129,7 +178,7 @@ node <本skill目录>/scripts/build-diagram.mjs ./ir.json \
 3. **画板官方兼容检查 `whiteboard-cli --check`**（`textOverflow` / `nodeOverlap` / `textOcclusion` 三项全 0，0 error 0 warning；脚本内部直接调 node 入口规避 Windows 含空格路径拆词）。
 4. **渲染出 `diagram.png` 并模型亲自目检（不可省！）**：机器全绿不等于好看。必须打开 `diagram.png` 目检：主链路是否一眼读通？有没有箭头方向别扭、标签归属含混、焦点被抢？目检不满意 → **改 IR 重跑 Phase 3**（只调 IR 结构/文案/容器归属/焦点标记，不改坐标）。
 
-单跑回归测试（验证门禁本身有效）：`cd <本skill目录> && npm test`（含 4 类图端到端四重门禁 + 7 个破坏样本拦截红测试）。
+单跑回归测试（验证门禁本身有效）：`cd <本skill目录> && npm test`（4 类图端到端四重门禁 + 7 个破坏红测）；全套测试为 `npm run test:all`（含 `test:styles`、`test:spine`、`test:methodology` 与 `test:paper`——后者覆盖 6 大论文骨架四重门禁、LaTeX 真编译零超框、Critic 单调性红测、豆腐字门禁红测、PPTX 保护契约与跨会场重导出）。
 
 ### Phase 5 · 第一阶段交付（预览确认）
 
@@ -190,3 +239,6 @@ lark-cli whiteboard +export --as user --whiteboard-token <token> \
 | 图标关键词陷阱：`database` 命中告警/电池、`question` 命中文件、`lock` 命中闹钟 | 流水线 `lib/icons.mjs` 已内置同义词纠偏表（`database→disk` 等），手写时查此表 |
 | 同一文件多条 Edit 并行调用会互相覆盖（最后写入者胜出） | 编辑同一文件必须串行逐条执行 |
 | 画板不支持 filter/pattern/clipPath/mask | 一律不用；立体感靠描边、左色条、色块分层 |
+| 画板 `<text>` 不支持 Unicode 下标（`x₁`）与 `⊗`/`∇`（渲染成 `□`） | `unsupported-glyph` 门禁强制拦截；改用 `paper` 范式写 `"$x_1$"`、`symbol:"⊗"` 或 `math:"\\otimes"`（自动 MathJax 矢量轮廓） |
+| MathJax 默认 `stroke-width="0"` 在画板被忽略，导致 `θ` 内孔被描边填死 | `math-tex.mjs` 已强制 `stroke="none"` 并将 `<rect>` 分数线转 `<polygon>`，手写数学组时不要带回 `stroke` 属性 |
+| 论文图 LaTeX 里框够大但文字被超宽模块撑开 | `figure.pdf` 构建用 TeX `\wd` 精确测宽牛顿迭代保证文字不溢出；若版心宽物理放不下，按提示拆两行流水线或选 `--venue cvpr` / `--column single` |

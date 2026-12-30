@@ -54,7 +54,11 @@ export function runStaticChecks(svg, opts = {}) {
       text: decode(m[2]),
     };
   });
+  // 飞书画板字体实测无字形的字符（会渲染成豆腐块 □；↔ 会渲染成突兀彩色 emoji）——硬门禁拦截并给出数学公式替代方案
+  const TOFU_RE = /[₀₁₂₃₄₅₆₇₈₉₊₋₌ₙₜᵢ⁰ᵀ⊗∇∉⊂⊆∅∗⋆∘↔]/;
   for (const t of texts) {
+    const bad = t.text.match(TOFU_RE);
+    if (bad) add("error", "unsupported-glyph", `文字"${t.text}"含画板字体不支持/易变形的字符"${bad[0]}"（实测渲染为豆腐块或异常图标）——请改用 paper 范式 LaTeX 数学写法，如 label:"$x_1$" 或 symbol/math 字段（自动矢量公式渲染）`);
     if (t.size < 12) add("error", "minimum-font", `字号 ${t.size} < 12："${t.text}"`);
     else if (t.size < 14) add("warning", "font-below-14", `字号 ${t.size} < 14："${t.text}"`);
     for (const w of FORBIDDEN_TEXT) if (t.text.includes(w)) add("error", "forbidden-text", `命中纯架构风铁律禁词“${w}”："${t.text}"`);
@@ -67,20 +71,20 @@ export function runStaticChecks(svg, opts = {}) {
     const id = a["data-node"] || a["data-box"];
     if (!id) continue;
     const x = Number(a.x || 0), y = Number(a.y || 0), w = Number(a.width || 0), h = Number(a.height || 0);
-    nodes.push({ id, kind: "rect", op: a["data-kind"] === "op", x, y, w, h, shape: "rect" });
+    nodes.push({ id, kind: "rect", op: a["data-kind"] === "op", noIcon: a["data-no-icon"] === "1", x, y, w, h, shape: "rect" });
   }
   for (const m of svg.matchAll(/<polygon\b([^>]*)\/?>/g)) {
     const a = attrs(m[1]);
     const id = a["data-box"] || a["data-node"];
     if (!id) continue;
     const b = bboxOf(parsePoints(a.points));
-    nodes.push({ id, kind: "diamond", ...b, shape: "polygon" });
+    nodes.push({ id, kind: "diamond", noIcon: a["data-no-icon"] === "1", ...b, shape: "polygon" });
   }
   const nodeIds = new Set(nodes.map((n) => n.id));
 
-  // 图标覆盖率：每个节点恰好一个 data-icon-for
+  // 图标覆盖率：每个非豁免节点恰好一个 data-icon-for（op 算子圆、data-no-icon 学术纯排版块豁免）
   const iconTags = new Set([...svg.matchAll(/data-icon-for="([^"]+)"/g)].map((m) => m[1]));
-  const iconRequiredIds = new Set(nodes.filter((n) => !n.op).map((n) => n.id));
+  const iconRequiredIds = new Set(nodes.filter((n) => !n.op && !n.noIcon).map((n) => n.id));
   const missingIcons = [...iconRequiredIds].filter((id) => !iconTags.has(id));
   if (missingIcons.length) add("error", "icon-coverage", `图标未 100% 覆盖，缺图标节点：${missingIcons.join(", ")}`);
   const iconCount = iconTags.size;
@@ -607,10 +611,19 @@ async function browserVisCheck(browser, svgPath, candPairs, data) {
   }
 }
 
+function pointInPoly(px, py, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
+    const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1];
+    if (((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-12) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
 export function evaluateDomData(data) {
   const errors = [], warnings = [];
   const boxMap = new Map(data.boxes.map((b) => [b.id, b]));
-  // 1. 文字溢出所属 box / 菱形安全区
+  // 1. 文字溢出所属 box / 梯形 / 菱形安全区
   for (const t of data.texts) {
     if (!t.target) continue;
     const b = boxMap.get(t.target);
@@ -619,11 +632,45 @@ export function evaluateDomData(data) {
       if (t.x < b.x + 6 || t.x + t.w > b.x + b.w - 8 || t.y < b.y + 4 || t.y + t.h > b.y + b.h - 4) {
         errors.push({ check: "dom-text-overflow", message: `文字"${t.text}"实测框超出节点 ${t.target}` });
       }
+    } else if (b.shape === "trapezoid" && b.pts && b.pts.length >= 3) {
+      const corners = [[t.x + 3, t.y + 2], [t.x + t.w - 3, t.y + 2], [t.x + 3, t.y + t.h - 2], [t.x + t.w - 3, t.y + t.h - 2]];
+      for (const [px, py] of corners) {
+        if (!pointInPoly(px, py, b.pts)) { errors.push({ check: "dom-trapezoid-overflow", message: `文字"${t.text}"超出梯形模块 ${t.target} 安全区` }); break; }
+      }
     } else {
       const cx = b.x + b.w / 2, cy = b.y + b.h / 2, hw = b.w / 2, hh = b.h / 2;
       const corners = [[t.x, t.y], [t.x + t.w, t.y], [t.x, t.y + t.h], [t.x + t.w, t.y + t.h]];
       for (const [px, py] of corners) {
         if (Math.abs(px - cx) / hw + Math.abs(py - cy) / hh > 0.94) { errors.push({ check: "dom-diamond-overflow", message: `文字"${t.text}"超出菱形 ${t.target} 安全区` }); break; }
+      }
+    }
+  }
+  // 1.6 数学公式矢量组（LaTeX MathJax paths）实测框检查
+  if (data.mathBoxes && data.mathBoxes.length) {
+    const rectConnPts = new Map(data.pls.filter((p) => p.conn).map((p) => [p.conn, p.pts]));
+    for (const m of data.mathBoxes) {
+      if (m.forId) {
+        const b = boxMap.get(m.forId);
+        if (b && (m.x < b.x + 2 || m.x + m.w > b.x + b.w - 4 || m.y < b.y + 1 || m.y + m.h > b.y + b.h - 2)) {
+          errors.push({ check: "dom-math-overflow", message: `公式${m.label ? `"${m.label}"` : ""}超出所属模块 ${m.forId}` });
+        }
+      }
+      if (m.edgeId) {
+        for (const b of data.boxes) {
+          if (b.tag !== "rect") continue;
+          const ox = Math.min(m.x + m.w, b.x + b.w) - Math.max(m.x, b.x);
+          const oy = Math.min(m.y + m.h, b.y + b.h) - Math.max(m.y, b.y);
+          if (ox > -2 && oy > -2) { errors.push({ check: "edge-label-touches-node", message: `公式边标签贴近/侵入节点 ${b.id}` }); break; }
+        }
+        const lp = rectConnPts.get(m.edgeId);
+        if (lp && distRectToPolyline({ x: m.x, y: m.y, w: m.w, h: m.h }, lp) > 52) {
+          errors.push({ check: "dom-orphan-edge-label", message: `公式边标签距所属连线过远（>52px）` });
+        }
+      }
+      for (const t of data.texts) {
+        const ox = Math.min(m.x + m.w, t.x + t.w) - Math.max(m.x, t.x);
+        const oy = Math.min(m.y + m.h, t.y + t.h) - Math.max(m.y, t.y);
+        if (ox > 2 && oy > 2) errors.push({ check: "dom-math-overlap", message: `公式与文字"${t.text}"碰撞重叠` });
       }
     }
   }
@@ -715,7 +762,22 @@ export async function runDomChecks(svgPath) {
       });
       const boxes = [...root.querySelectorAll("[data-box]")].map((el) => {
         const b = el.getBBox();
-        return { id: el.getAttribute("data-box"), tag: el.tagName, x: b.x, y: b.y, w: b.width, h: b.height };
+        const rawPts = (el.getAttribute("data-pts") || "").trim();
+        const pts = rawPts ? rawPts.split(/\s+/).map((s) => s.split(",").map(Number)).filter((p) => p.length === 2) : null;
+        return { id: el.getAttribute("data-box"), tag: el.tagName, shape: el.getAttribute("data-shape") || "", pts, x: b.x, y: b.y, w: b.width, h: b.height };
+      });
+      const rootScreenInv = root.getScreenCTM().inverse();
+      const mathBoxes = [...root.querySelectorAll("[data-math]")].map((el) => {
+        // getBBox() 不含元素自身 transform，必须用 ScreenCTM 相对矩阵把四角变换回根 SVG 用户坐标
+        const b = el.getBBox();
+        const m = rootScreenInv.multiply(el.getScreenCTM());
+        const corners = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([px, py]) => {
+          const p = new DOMPoint(px, py).matrixTransform(m);
+          return [p.x, p.y];
+        });
+        const xs = corners.map((p) => p[0]), ys = corners.map((p) => p[1]);
+        const x = Math.min(...xs), y = Math.min(...ys);
+        return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y, forId: el.getAttribute("data-math-for") || "", edgeId: el.getAttribute("data-math-edge") || "" };
       });
       const allPlEls = [...root.querySelectorAll("polyline")].filter((el) => {
         const pts = (el.getAttribute("points") || "").trim().split(/\s+/).map((s) => s.split(",").map(Number));
@@ -817,7 +879,7 @@ export async function runDomChecks(svgPath) {
           } else if (tg === "text") { arrowOccluded.push(`箭头遮挡：箭头 ${ap.getAttribute("data-arrow-for")} 被文字覆盖`); break; }
         }
       }
-      return { vb: { x: vb.x, y: vb.y, w: vb.width, h: vb.height }, texts, boxes, zones, pls, lineOverTextHits, arrowOccluded, segOccluded, usedPixelSampling: true };
+      return { vb: { x: vb.x, y: vb.y, w: vb.width, h: vb.height }, texts, boxes, mathBoxes, zones, pls, lineOverTextHits, arrowOccluded, segOccluded, usedPixelSampling: true };
     });
     // Node 侧精确双保险：未被遮挡线段（occluded=false）与文字实测 bbox 的 Liang-Barsky 相交检测（不漏细线/笔画间隙）
     if (data.usedPixelSampling) {

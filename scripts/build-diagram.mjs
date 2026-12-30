@@ -14,6 +14,7 @@ import os from "node:os";
 import { layoutIR } from "./layout-diagram.mjs";
 import { renderIR } from "./render-ir.mjs";
 import { verifySvg } from "./verify-geometry.mjs";
+import { buildPaperWithCritic } from "./lib/paper-builder.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -176,6 +177,16 @@ function generateFixPlan(geometryErrors, legacyErrors, wbIssues, layoutFailedMsg
       case "contrast-ratio":
         push("对比度不足：改用默认 tech-blue 色板，或缩短/上移文字避免压在彩色标签块边缘");
         break;
+      case "unsupported-glyph":
+        push("文字含飞书画板不支持字形（如 Unicode 下标 ₀₁₂ₙ、⊗、∇）：改用 LaTeX 数学写法（label/note 写 $x_1$、$\\otimes$，或节点用 math/symbol 字段），paper 范式自动渲染矢量公式");
+        break;
+      case "dom-math-overflow":
+      case "dom-math-overlap":
+        push("公式与卡片/文字相碰：缩短公式（用缩写符号，完整公式放图注），或增大 gapLayer/gapNode 或减少卡片文字行数");
+        break;
+      case "dom-trapezoid-overflow":
+        push("梯形内文字超斜边安全区：缩短梯形 label 文字或改用普通卡片节点");
+        break;
       default:
         if (it.message && /overflows container/.test(it.message)) push("画板判定文字溢出容器：缩短对应 label/note 文案或增大 gapLayer 让标签脱离容器边线");
     }
@@ -248,6 +259,14 @@ export async function buildDiagram(rawIR, opts = {}) {
   fs.mkdirSync(stagingDir, { recursive: true });
   const maxAttempts = opts.maxAttempts || 4;
   const skipWb = Boolean(opts.skipWhiteboardCli);
+
+  // paper 范式（或显式 optimize）：启用 PaperBanana 式 Critic 多候选闭环 + 出版级导出；其它风格保持原有稳定构建路径
+  if (rawIR.style === "paper" || opts.optimize === true) {
+    return buildPaperWithCritic(rawIR, {
+      outDir, stagingDir, skipWb, opts: { ...opts, maxAttempts },
+      layoutIR, renderIR, verifySvg, runLegacyValidate, runWhiteboardCheck, runWhiteboardRender, generateFixPlan, atomicWrite,
+    });
+  }
 
   const plan = [];
   const explicit = opts.engine && opts.engine !== "auto" ? opts.engine : null;
@@ -373,18 +392,25 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
   const input = args.find((a) => !a.startsWith("--") && a.endsWith(".json"));
   const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
   if (!input || args.includes("--help")) {
-    console.log("Usage: node build-diagram.mjs <ir.json> [--out-dir dir] [--engine auto] [--skip-whiteboard-cli] [--strict]");
+    console.log("Usage: node build-diagram.mjs <ir.json> [--out-dir dir] [--engine auto] [--venue neurips|cvpr|iclr|icml|acl|aaai] [--column double|single] [--skip-whiteboard-cli] [--strict] [--no-latex-pdf] [--no-pptx] [--force-pptx] [--preview-png]");
     process.exit(input ? 0 : 2);
   }
   const rawIR = JSON.parse(fs.readFileSync(path.resolve(input), "utf8"));
   buildDiagram(rawIR, {
     outDir: opt("--out-dir", null) || undefined,
     engine: opt("--engine", undefined),
+    venue: opt("--venue", undefined),
+    column: opt("--column", undefined),
+    widthPt: opt("--width-pt", undefined) ? Number(opt("--width-pt", undefined)) : undefined,
     skipWhiteboardCli: args.includes("--skip-whiteboard-cli"),
     strict: args.includes("--strict"),
     maxAttempts: Number(opt("--max-attempts", 4)),
+    latexPdf: !args.includes("--no-latex-pdf"),
+    pptx: !args.includes("--no-pptx"),
+    forcePptx: args.includes("--force-pptx"),
+    previewPng: args.includes("--preview-png"),
   }).then((rep) => {
-    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
+    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, paperCritic: rep.paperCritic, publication: rep.publication, fidelityLedger: rep.fidelityLedger, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
     console.log(JSON.stringify(brief, null, 2));
     process.exit(rep.ok ? 0 : 1);
   }).catch((e) => { console.error(e.stack || e); process.exit(1); });

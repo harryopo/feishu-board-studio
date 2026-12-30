@@ -3,8 +3,12 @@
 //   pure-arch（纯架构风，默认）/ editorial（diagram-design 编辑级）/ claude（Anthropic 暖纸语义）/
 //   blueprint（工程蓝图）/ sketch（手绘铅笔）/ notion（Notion 极简柔和）
 import { estWidth, snap4 } from "../geometry.mjs";
+import { richWidth, measureMath } from "../math-tex.mjs";
 
 export const STYLE_NAMES = ["pure-arch", "editorial", "claude", "blueprint", "sketch", "notion", "paper"];
+
+// 2.5D 张量块立体厚度偏移（7px：既具立体感，又使外轮廓端口距正面边框 ≤8px 稳过 endpoint-detached 门禁）
+export const TENSOR_DEPTH = { dx: 7, dy: 7 };
 
 export function resolveStyleName(raw) {
   if (raw && STYLE_NAMES.includes(raw)) return raw;
@@ -12,14 +16,50 @@ export function resolveStyleName(raw) {
 }
 
 // 节点尺寸预算（供 IR 布局前调用，保证文字/图标位置不互压且满足 validate-diagram 左对齐公式）
+// paper 右上角角标预留宽度（尺寸预算与渲染器共用同一口径，保证文字与角标水平分离）
+export function paperCornerSpace(n) {
+  if (n.verdict || n.state) return 34;
+  if (n.badge) return Math.max(40, Math.round(estWidth(n.badge, 14)) + 16);
+  if (n.stackLabel) return Math.max(40, Math.round(estWidth(n.stackLabel, 14)) + 16);
+  return 0;
+}
+
 export function styleNodeSize(n, style, kind) {
   if (kind === "sequence") return { w: snap4(208), h: 68 };
   if (n.kind === "op") return { w: 56, h: 56 };
   if (n.kind === "decision") return { w: 248, h: 148 };
   if (style === "paper") {
+    const icon = Boolean(n.hasExplicitIcon ?? (n.icon && n.icon !== "box"));
+    const cs = paperCornerSpace(n);
+    // 飞书 whiteboard-cli 用真实 Noto Sans 测宽，宽字母/M/W/括号组合比公式估算宽约 10~14%，预算统一加 13% 真实字宽余量
+    const wf = (s, px, b = false) => richWidth(s, px, b) * 1.13;
+    const noteTextW = n.math ? measureMath(n.math, 14).w * 1.08 : (n.note ? wf(n.note, 14) : 0);
+    if (n.kind === "tensor") {
+      const l1 = wf(n.label, 15, true) + (icon ? 30 : 0);
+      const l2 = n.dims ? wf(n.dims, 14) : noteTextW;
+      return { w: snap4(Math.max(112, Math.max(l1, l2) + 38 + cs)), h: (l2 > 0 ? 76 : 60) };
+    }
+    if (n.kind === "tokens") {
+      const toks = Array.isArray(n.tokens) && n.tokens.length ? n.tokens : ["x1", "x2", "…", "xn"];
+      const maxTok = Math.max(...toks.map((t) => wf(t, 14, true)));
+      const cellW = snap4(Math.max(44, maxTok + 40));
+      return { w: snap4(cellW * toks.length), h: 48 };
+    }
+    if (n.kind === "trapezoid") {
+      const tw = Math.max(wf(n.label, 16, true) + (icon ? 34 : 0), noteTextW);
+      return { w: snap4(Math.max(184, tw + 92 + cs * 0.5)), h: n.math || n.note ? 88 : 76 };
+    }
     const isP = n.kind === "start" || n.kind === "end" || n.kind === "pill";
-    if (isP) return { w: snap4(Math.max(196, estWidth(n.label, 16) + 88)), h: 56 };
-    return { w: snap4(Math.max(224, Math.min(320, Math.max(estWidth(n.label, 16), n.note ? estWidth(n.note, 14) : 0) + 88))), h: n.note ? 72 : 60 };
+    if (isP) {
+      const pw = wf(n.label, 16, true) + (icon ? 86 : 44) + cs;
+      return { w: snap4(Math.max(164, pw)), h: 56 };
+    }
+    const l1 = wf(n.label, 16, true) + (icon ? 32 : 0);
+    const textMax = Math.max(l1, noteTextW);
+    const padX = icon ? 50 : 40;
+    const mh = n.math ? measureMath(n.math, 14).h : 0;
+    const baseH = (n.math || n.note) ? Math.max(72, Math.ceil((mh + 52) / 4) * 4) : 56;
+    return { w: snap4(Math.max(140, textMax + padX + cs)), h: baseH };
   }
   const isPill = n.kind === "start" || n.kind === "end" || n.kind === "pill";
 
@@ -47,6 +87,7 @@ export function styleNodeSize(n, style, kind) {
 export function edgeVisual(e, styleSpec, layout) {
   if (styleSpec.name === "paper") {
     if (e.style === "aux") return { stroke: "#64748B", width: 1.5, dash: "5 4", labelColor: "#475569", arrowLen: 10, halfW: 4.6 };
+    if (e.style === "grad") return { stroke: "#B45309", width: 1.5, dash: "2.5 3", labelColor: "#92400E", arrowLen: 10, halfW: 4.6 };
     if (e.style === "link") return { stroke: "#2563EB", width: 1.9, dash: "", labelColor: "#1D4ED8", arrowLen: 11, halfW: 5 };
     return { stroke: "#334155", width: 1.7, dash: "", labelColor: "#334155", arrowLen: 11, halfW: 5 };
   }

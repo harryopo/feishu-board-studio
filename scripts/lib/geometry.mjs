@@ -7,7 +7,7 @@ export function estWidth(text, fontSize) {
   let units = 0;
   for (const ch of String(text || "")) {
     if (/\s/.test(ch)) units += 0.32;
-    else if (/[\u2E80-\u9FFF\uF900-\uFAFF]/.test(ch)) units += 1;
+    else if (/[\u2E80-\u9FFF\u3000-\u303F\uFF01-\uFF60\uFFE0-\uFFE6\uF900-\uFAFF]/.test(ch)) units += 1;
     else if (/[A-Z0-9]/.test(ch)) units += 0.66;
     else units += 0.56;
   }

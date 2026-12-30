@@ -19,7 +19,7 @@ export function placeLabelsForEdges(edges, nodes, zones = []) {
   const result = new Map();
 
   for (const e of list) {
-    const tw = estTextW(e.label);
+    const tw = e._labelW ? Math.ceil(e._labelW) : estTextW(e.label);
     const w = tw + 20, h = 26;
     const orig = e.labelBox
       ? { x: e.labelBox.x + (e.labelBox.w - w) / 2, y: e.labelBox.y + (e.labelBox.h - h) / 2, w, h }
@@ -61,7 +61,8 @@ function genCandidates(pts, orig, w, h) {
     if (len < 20) continue;
     const isVert = Math.abs(b[0] - a[0]) < 1;
     const isHoriz = Math.abs(b[1] - a[1]) < 1;
-    const steps = Math.min(60, Math.max(6, Math.ceil(len / 24)));
+    // 加密水平采样步长至 ~8px（防 17px 级窄走廊窗口被 22px 步长跨过漏解）
+    const steps = Math.min(110, Math.max(18, Math.ceil(len / 8)));
     for (let s = 0; s <= steps; s += 1) {
       const t = s / steps;
       const px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t;

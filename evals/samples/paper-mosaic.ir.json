@@ -1,0 +1,71 @@
+{
+  "style": "paper",
+  "paperTheme": "office",
+  "layout": "grid",
+  "gridCols": 3,
+  "paperKind": "contribution-mosaic",
+  "venue": "cvpr",
+  "containers": [
+    {
+      "id": "tasks",
+      "label": "Task Coverage (3 domains)",
+      "colorIndex": 0
+    },
+    {
+      "id": "caps",
+      "label": "Key Capabilities",
+      "colorIndex": 1
+    }
+  ],
+  "nodes": [
+    {
+      "id": "t1",
+      "label": "Semantic Segmentation",
+      "note": "9 datasets · mIoU",
+      "container": "tasks"
+    },
+    {
+      "id": "t2",
+      "label": "Dense Prediction",
+      "note": "Depth & normals",
+      "container": "tasks"
+    },
+    {
+      "id": "t3",
+      "label": "Cross-Domain Transfer",
+      "note": "6 unseen domains",
+      "container": "tasks"
+    },
+    {
+      "id": "c1",
+      "label": "Adaptive Token Pruning",
+      "note": "−41% FLOPs",
+      "container": "caps",
+      "focus": true
+    },
+    {
+      "id": "c2",
+      "label": "Training-Free Router",
+      "note": "0 extra params",
+      "container": "caps"
+    },
+    {
+      "id": "c3",
+      "label": "Robustness under Shift",
+      "note": "+5.2 mIoU worst-case",
+      "container": "caps"
+    }
+  ],
+  "edges": [
+    {
+      "id": "g1",
+      "from": "t1",
+      "to": "t2"
+    },
+    {
+      "id": "g2",
+      "from": "c1",
+      "to": "c2"
+    }
+  ]
+}

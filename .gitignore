@@ -4,3 +4,6 @@
 # 依赖/构建产物
 node_modules/
 *.log
+
+# 本机工具生成侧车文件
+*.miora

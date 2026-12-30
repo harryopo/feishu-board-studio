@@ -1,0 +1,126 @@
+{
+  "style": "paper",
+  "paperTheme": "neurips",
+  "layout": "spine",
+  "direction": "RIGHT",
+  "paperKind": "model-anatomy",
+  "venue": "cvpr",
+  "legend": [
+    {
+      "label": "Main activation",
+      "lineStyle": "solid",
+      "color": "#334155",
+      "swatch": "line"
+    },
+    {
+      "label": "Residual shortcut",
+      "dashed": true,
+      "color": "#64748B"
+    },
+    {
+      "label": "Gradient loss",
+      "role": "grad"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "img",
+      "kind": "tensor",
+      "label": "Image",
+      "dims": "224×224×3",
+      "colorRole": "cream"
+    },
+    {
+      "id": "s1",
+      "kind": "tensor",
+      "label": "Res Stage 1",
+      "dims": "56×56×64",
+      "repeat": 3
+    },
+    {
+      "id": "add1",
+      "kind": "op",
+      "symbol": "⊕"
+    },
+    {
+      "id": "s2",
+      "kind": "tensor",
+      "label": "Res Stage 2",
+      "dims": "28×28×128",
+      "repeat": 4,
+      "focus": true
+    },
+    {
+      "id": "mul",
+      "kind": "op",
+      "symbol": "⊗"
+    },
+    {
+      "id": "fc",
+      "label": "Classifier Head",
+      "note": "Linear + Softmax",
+      "kind": "end"
+    },
+    {
+      "id": "resLoss",
+      "label": "CE Loss",
+      "math": "mathcal{L}",
+      "colorRole": "cream"
+    }
+  ],
+  "spine": [
+    "img",
+    "s1",
+    "add1",
+    "s2",
+    "mul",
+    "fc"
+  ],
+  "edges": [
+    {
+      "id": "r1",
+      "from": "img",
+      "to": "s1"
+    },
+    {
+      "id": "r2",
+      "from": "s1",
+      "to": "add1"
+    },
+    {
+      "id": "r3",
+      "from": "add1",
+      "to": "s2"
+    },
+    {
+      "id": "r4",
+      "from": "s2",
+      "to": "mul"
+    },
+    {
+      "id": "r5",
+      "from": "mul",
+      "to": "fc"
+    },
+    {
+      "id": "sk1",
+      "from": "img",
+      "to": "add1",
+      "label": "identity",
+      "style": "aux"
+    },
+    {
+      "id": "sk2",
+      "from": "s1",
+      "to": "mul",
+      "label": "shortcut",
+      "style": "aux"
+    },
+    {
+      "id": "rloss",
+      "from": "fc",
+      "to": "resLoss",
+      "style": "grad"
+    }
+  ]
+}

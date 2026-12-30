@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.6.0 (2026-12-30)
+
+### 论文配图深度升级：吸纳 PaperBanana、FigGenie、AutoFigure、TikZ 的学术配图流水线（Paper Critic + 矢量 LaTeX 公式 + 5 大论文骨架 + 真实编译 PDF + 原生可编辑 PPTX）
+
+本版本针对「想画顶会论文那种架构图、配图」的需求做系统增强，规则来自对 PaperBanana / PaperVizAgent（arXiv:2601.23265，Apache-2.0）、FigGenie（3,528 篇 AI 顶会 Figure 1 与 16,105 张系统插图统计，MIT）与 Google NeurIPS 2025 Diagram Style Guide 的一手规范调研（署名与许可见 `THIRD_PARTY_NOTICES.md`）。
+
+- **Paper Critic 两级评审与多候选自动寻优（`lib/paper-critic.mjs` + `lib/paper-builder.mjs`）**：
+  - 对应 PaperBananaBench 两级决策：Tier 1 可读/结构底线（连线零重叠、交叉 <4、四重硬门禁 strict 0 error 0 warning）一票否决；Tier 2 按 **Conciseness（35）+ Aesthetics（65）** 打分（词数与长句超载红旗、FigGenie `node_budget` 与 `ai.bare` 裸骨架检测、弯折数/回绕/交叉、宽高比与按会场版心折算印刷高度、行列对齐率与质心偏移、焦点配额与颜色/线型/状态编码解释完备性）。
+  - `paper` 构建默认在同骨架内生成间距候选（绝不擅自翻转主方向），快筛后取 Critic 前 3 名跑满严格四重门禁，选全过最高分者原子发布；输出 `paper-critique.json`（含 `suggestions`、`concisenessRedFlags` 与 FigGenie §6 融合的 8 条 `visualReviewChecklist`），支撑 Agent 执行 PaperBanana 式 Critic-Refiner 自迭代。
+- **科研忠实性契约（Faithfulness）**：`paper` 默认 `allowAutoEdges: false`（布局器不再自动给相邻站补未声明连线）与 `allowTransitiveReduction: false`（不再在重试中做传递约简删边），`qa-report.json` 的 `fidelityLedger` 明确记录 `autoEdgesAdded: 0`、`removedTransitiveEdges: []`。
+- **原生 LaTeX 矢量公式引擎（`lib/math-tex.mjs`，本地离线 MathJax）**：
+  - 支持 `label`/`note`/边 `label` 内 `$... 与文字**共基线混排**、节点 `math` 独立公式行与 `op` 算子 LaTeX 符号。画板中渲染为 Computer Modern 衬线斜体矢量轮廓，TikZ 导出中原样还原为 `$...。
+  - **实测破解飞书画板两大渲染陷阱**：① MathJax 默认 `stroke-width="0"` 在画板被忽略导致 `θ` 内孔被描边填实 → 强制 `stroke="none"`；② 分数线的 `<rect>` 会被画板当重叠节点 → 自动转 `<polygon>`。
+  - **豆腐字形硬门禁 `unsupported-glyph`**：实测发现画板把 Unicode 下标（`x₁`）与 `⊗`/`∇` 渲染为 `□`，门禁强制拦截并提示用 `$...；另内置 `sanitizeTexInput` 容错修复被 JS/JSON 转义吞掉的反斜杠（`\t`→TAB 等）。
+- **学术图元与五套色板（`render-paper.mjs`）**：
+  - 新节点 `kind`：`tensor`（2.5D 特征图块，7px 顶/侧面明度多边形 + `dims` 尺寸标注）、`trapezoid`（梯形编码/解码器 `taper`）、`tokens`（等宽 token 方格条，超 9 项自动省略号折叠）；`op` 支持 `⊗` 等矢量符号。
+  - 新标记：`state: frozen/trainable`（IconPark 矢量雪花/火焰）、`verdict: good/bad/star`（纯矢量折线勾叉与星）、`badge` 自定义角标；数字 `stack` 自动补 `×` 前缀；右上角一角一标。
+  - **模型解剖默认无图标**（66% 顶会 anatomy 无图标，纯文字学术块），显式写 `icon` 才画（新增 `data-no-icon` 门禁豁免）。新增色板 `office`（office-pastel）、`state`（frozen-trainable）、`verdict`（对比），保留 `neurips` 与 `grayscale`；新增 `style:"grad"` 梯度监督线型、Auto-Legend 自动图例与 `legend` `role`/线样/图标多形态、面板字母 `containers[].tag`（`(a)`/`(b)`）。
+- **四大顶会骨架布局引擎**：
+  - `layout: "unet"`（`lib/layout-paper-u.mjs`）：左右臂镜像同高、同层 skip 纯水平直连、底部瓶颈对称 L 形桥、输入挂左输出挂右；
+  - `layout: "dual-column"`（`lib/layout-paper-seq2seq.mjs`）：自下而上（或向下）双柱对齐、同列相邻纯垂直、跨层残差走容器外侧道、K/V 同源扇出走容器间走廊垂直母线；
+  - `layout: "contrast"`（`lib/layout-paper-contrast.mjs`）：多泳道严格列 x 与面板宽对齐、相邻列水平直连、泳道下独立跳跃通道、行尾 ✓/✗；
+  - `layout: "grid"`（`lib/layout-paper-grid.mjs`）：等大卡片网格与分组面板（贡献马赛克/范围总览）。
+  - 横向 Spine-Bus 升级：逐对走廊宽度自适应边标签包络（加密标签候选采样防漏掉窄窗口）、无跳跃时不预留多余顶部空间、侧挂不打散主轴、多车道 40px 步距标签零穿字、内置与门禁同源预筛的避障路径选择器 `pickCleanPath`。
+- **出版级导出（`export-tikz.mjs`、`export-pptx.mjs`、`lib/publication.mjs`、`scripts/export-publication.mjs`）**：
+  - **`figure.tex`**：可直接 `\input{}` 的 TikZ 片段（`\begingroup\endgroup` 颜色隔离、原生 `$...、会场 pt 版心宽度自适应 7.5pt 起、硬下限 6pt、图例独立 pt 带自动换行）。采用**分段单调坐标重映射**（节点区间与走廊分开伸缩，严格单调双射保持正交/包含/零交叉拓扑）。
+  - **`figure.pdf`**：自动探测本机 `pdflatex`/`xelatex`（如 TinyTeX），中文自动 `xelatex`+xeCJK；编译时用 **TeX `\wd` 实测每个标签行精确 pt 宽度**（零估算误差）驱动牛顿定点反馈迭代（≤3 轮收敛到 0 超框、0 Overfull），产出精确单页无白边矢量 PDF。有 Ghostscript/`rungs` 时可输出 PDF 预览 PNG。
+  - **`diagram.pptx`**（pptxgenjs）：原生形状（roundRect/ellipse/trapezoid/cube/line）+ 原生富文本（Cambria Math 斜体数学段）+ 原生连接线箭头；Selection Pane 语义命名；**默认不覆盖已存在 PPTX**（另存 `diagram.generated.pptx` 保护手改，`--force-pptx` 才覆盖）。
+  - 支持 `--venue` / `--column` 换会场（NeurIPS 396pt / CVPR 495pt 或单栏 237pt 等）一键重导出而无需重画白版。
+- **测试与文档**：新增 `tests/test-paper.mjs`（`npm run test:paper`）与 `npm run test:all` 总入口；新增权威文档 `references/paper-figures.md`、`THIRD_PARTY_NOTICES.md`，更新 `ir-schema.md`、`quality-gates.md`、`style-paradigms.md`、`SKILL.md` 与中英文 README；6 张新骨架样图四重门禁全 0/0、Critic 均 ≥89 分、LaTeX PDF 全部 0 Overfull 且 `fitViolations` 为空。既有四套测试全部零回归通过。
+
 ## 2.5.0 (2026-12-30)
 
 ### 新增第 7 套风格范式：`paper`（学术论文方法图 & 技术路线图）与横向 Spine-Bus 布局

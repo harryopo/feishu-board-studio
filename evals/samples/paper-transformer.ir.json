@@ -1,0 +1,180 @@
+{
+  "style": "paper",
+  "paperTheme": "office",
+  "layout": "dual-column",
+  "paperKind": "model-anatomy",
+  "venue": "neurips",
+  "flow": "up",
+  "legend": [
+    {
+      "label": "Hidden states",
+      "lineStyle": "solid",
+      "color": "#334155",
+      "swatch": "line"
+    },
+    {
+      "label": "Residual bypass",
+      "dashed": true,
+      "color": "#64748B"
+    }
+  ],
+  "containers": [
+    {
+      "id": "encBox",
+      "label": "Encoder Block ×6",
+      "colorIndex": 0
+    },
+    {
+      "id": "decBox",
+      "label": "Decoder Block ×6",
+      "colorIndex": 1
+    }
+  ],
+  "nodes": [
+    {
+      "id": "inE",
+      "kind": "tokens",
+      "tokens": [
+        "$x_1$",
+        "$x_2$",
+        "…",
+        "$x_n$"
+      ],
+      "colorRole": "cream"
+    },
+    {
+      "id": "mhaE",
+      "label": "Multi-Head Attention",
+      "container": "encBox"
+    },
+    {
+      "id": "anE1",
+      "label": "Add & Norm",
+      "container": "encBox"
+    },
+    {
+      "id": "ffnE",
+      "label": "Feed-Forward",
+      "container": "encBox"
+    },
+    {
+      "id": "outE",
+      "label": "Encoder Output",
+      "container": "encBox"
+    },
+    {
+      "id": "inD",
+      "kind": "tokens",
+      "tokens": [
+        "$y_1$",
+        "$y_2$",
+        "…",
+        "$y_m$"
+      ],
+      "colorRole": "cream"
+    },
+    {
+      "id": "mhaD",
+      "label": "Masked Attention",
+      "container": "decBox"
+    },
+    {
+      "id": "anD1",
+      "label": "Add & Norm",
+      "container": "decBox"
+    },
+    {
+      "id": "cross",
+      "label": "Cross Attention",
+      "container": "decBox",
+      "focus": true
+    },
+    {
+      "id": "ffnD",
+      "label": "Feed-Forward",
+      "container": "decBox"
+    }
+  ],
+  "columns": {
+    "left": [
+      "inE",
+      "mhaE",
+      "anE1",
+      "ffnE",
+      "outE"
+    ],
+    "right": [
+      "inD",
+      "mhaD",
+      "anD1",
+      "cross",
+      "ffnD"
+    ]
+  },
+  "edges": [
+    {
+      "id": "t1",
+      "from": "inE",
+      "to": "mhaE"
+    },
+    {
+      "id": "t2",
+      "from": "mhaE",
+      "to": "anE1"
+    },
+    {
+      "id": "t3",
+      "from": "anE1",
+      "to": "ffnE"
+    },
+    {
+      "id": "t4",
+      "from": "ffnE",
+      "to": "outE"
+    },
+    {
+      "id": "t5",
+      "from": "inD",
+      "to": "mhaD"
+    },
+    {
+      "id": "t6",
+      "from": "mhaD",
+      "to": "anD1"
+    },
+    {
+      "id": "t7",
+      "from": "anD1",
+      "to": "cross"
+    },
+    {
+      "id": "t8",
+      "from": "cross",
+      "to": "ffnD"
+    },
+    {
+      "id": "kv1",
+      "from": "outE",
+      "to": "cross",
+      "label": "$K, V$"
+    },
+    {
+      "id": "res1",
+      "from": "inE",
+      "to": "anE1",
+      "style": "aux"
+    },
+    {
+      "id": "res2",
+      "from": "anE1",
+      "to": "outE",
+      "style": "aux"
+    },
+    {
+      "id": "resD",
+      "from": "inD",
+      "to": "anD1",
+      "style": "aux"
+    }
+  ]
+}

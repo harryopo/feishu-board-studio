@@ -32,7 +32,8 @@
 ### 静态几何层（无需浏览器，CI 可跑）
 - **禁项**：`<filter>`（含 feDropShadow）、`<pattern>`、`<clipPath>`、`<mask>`、渐变、`foreignObject`、外链 `<image>`、`font-family`。
 - **铁律**：文字 ≥14px（<12px 直接 error）；标题/副标题/正文含「金句/适用场景/优势vs局限/核心启示/示例演示」等纯架构风禁词即报错。
-- **图标覆盖**：每个 `data-box` 节点必须恰好有对应的 `data-icon-for` 内嵌图标 → **图标覆盖率 = 100%**，缺一个即拦截。
+- **图标覆盖**：每个非豁免 `data-box` 节点必须恰好有对应的 `data-icon-for` 内嵌图标（`data-kind="op"` 圆算子与 `data-no-icon="1"` 的学术纯排版块显式豁免——顶会 `model-anatomy` 66% 无图标；配图标节点则必须 100% 覆盖，禁 `[Icon]` 占位）。
+- **豆腐字形硬门禁（`unsupported-glyph`，v2.6 实测飞书字库白名单沉淀）**：`<text>` 中含飞书实测无字形会渲染成 `□` 的字符（Unicode 下标 `₀-₉`/`ₙ`/`ₜ`/`ᵢ`、上标 `⁰`/`ᵀ`、`⊗`、`∇`、`∉`/`⊂`/`⊆`/`∅` 等）或会渲染成突兀彩色 emoji 的 `↔`，直接报错并建议改用 `paper` 的 `"$x_1$"` / `math` / `symbol` 矢量公式写法。公式一律走 MathJax 矢量 `<path>` 组（`data-math`），且渲染前强制 `stroke="none"`（防飞书忽略 `stroke-width="0"` 把 `θ` 内孔描边填死）、把分数线 `<rect>` 转成 `<polygon>`（防被当成重叠节点）。
 - **重叠与走线**：节点 bbox 互叠（含菱形 polygon）；非正交斜段；`data-connector` 连线缺少对应 `polygon` 箭头（断头线）；连线穿过非端点节点；连线深入源/目标节点身体（`edge-pierces-own-node`，防回环斜切穿菱形内部）。
 - **边距与容器**：节点与连线距画布四边 ≥40px；分区容器（`data-zone`）内节点左右下净距 ≥30px、顶部 ≥46px；连线端点不悬空脱钩（`endpoint-detached`，时序图生命线语义豁免；母线分配支线豁免，改查精确接母线）。
 - **线条秩序三项硬门禁（Spine-Bus 沉淀）**：
@@ -42,7 +43,8 @@
 - **文字与标签**：文字不得骑跨分区容器边线（`text-crosses-zone-border`）；边标签与节点外框净距 ≥4px（不贴框）；边标签距所属连线 ≤52px（`orphan-edge-label`，防孤儿标签）。
 
 ### 浏览器实测层（有 Chromium 时自动开启，报告 `domMode: "chromium-getBBox"`）
-- 用 `getBBox()` 获取每个 `<text>` 的**真实渲染框**（不用估算字宽），检查卡内文字不溢出 rect、菱形内文字不超出斜边安全区。
+- 用 `getBBox()` 获取每个 `<text>` 的**真实渲染框**（不用估算字宽），检查卡内文字不溢出 rect（`dom-text-overflow`）、梯形内文字四角都在多边形内（`dom-trapezoid-overflow`，用 `data-pts` 精确顶点做点包含测试）、菱形内文字不超出斜边安全区。
+- **LaTeX 公式组实测（`data-math`）**：带 `transform` 的 `<g>` 用 `root.getScreenCTM().inverse().multiply(el.getScreenCTM())` 把局部 `getBBox()` 四角精确变换回根 SVG 用户坐标，检查公式不超出所属 `data-math-for` 节点框（`dom-math-overflow`）、公式边标签不贴节点框且距所属折线 ≤52px、公式不与任何 `<text>` 碰撞（`dom-math-overlap`）。
 - 文字框两两不重叠。
 - **线穿文字双保险**：① 像素级 `document.elementsFromPoint()` 栈顶采样（栈顶是线笔画或后绘制的不透明块才算真实遮挡，下层生命线被 loop 蓝块盖住不误报）；② 精确 Liang-Barsky 求线段与文字框的相交区间中点，再对该交点做浏览器命中遮挡核验（既不漏 2.5px 细线穿过笔画间隙，也不误报被遮挡的底层线）。
 - 边标签实测框不贴节点外框、不骑跨/紧贴容器四边（净距 ≥7.5px，与 whiteboard-cli 的 text-overflow 判定完全对齐）。
@@ -51,14 +53,24 @@
 
 ## 自动重试策略（`build-diagram.mjs`）
 
-- 每轮执行「布局（自动引擎择优）→ 渲染 → 门禁 1/2/3」。
-- 任一门禁不过 → 自动尝试下一候选参数：切换引擎（如 `auto` ↔ `elk`/`tala`）+ 放大 `gapLayer`（×1.15 / ×1.25 / ×1.35）或翻转主方向，默认最多 4 轮。
-- **只有全部硬门禁同时通过**才写入最终 `qa-report.json` 为 `ok: true` 并导出 PNG；4 轮全失败返回非零退出码，保留失败报告供模型改 IR，绝不把坏图当好图交付。
+- 通用路径（非 `paper`）：每轮执行「布局（自动引擎择优）→ 渲染 → 门禁 1/2/3」；任一不过自动换引擎或放大 `gapLayer`（×1.15/×1.25/×1.35）或翻转方向（默认最多 4 轮，可传递约简并记台账）。
+- **`paper` 范式专属 Paper Critic 多候选闭环（`lib/paper-builder.mjs`）**：
+  1. 在同骨架内生成间距候选（不擅自翻转方向、不传递约简删边、不自动补未声明边）；
+  2. 阶段一快筛（`legacy` + `whiteboard-cli` + 无未放置标签 + Critic Tier 1 通过）淘汰差候选；
+  3. 按 Paper Critic（PaperBanana 两级框架：Conciseness 35 + Aesthetics 65）分数排序取前 3 名跑完整四重门禁（`verifySvg` 强制 `strict: true`，0 error 0 warning）与 PNG 渲染，选全过最高分者（≥88 分早停）原子发布；同时产出 `paper-critique.json` 供 Agent 按 `suggestions` 与 `visualReviewChecklist` 做下一轮 Refiner 改图。
+- **出版级导出与 TeX 自身字体度量门禁（`export-tikz.mjs` + `publication.mjs`）**：
+  - 通过四重门禁的 `paper` 图自动生成 `figure.tex`（分段单调坐标重映射：按会场 pt 版心伸缩走廊留白而绝不低于节点文字所需宽度，数学上严格单调双射保持正交/容器包含/零交叉拓扑；字号硬下限 6pt；图例独立 pt 条带自动换行）。
+  - 本机有 `pdflatex`/`xelatex` 时真实编译 `figure.pdf`（中文自动 `xelatex` + `xeCJK`），并在编译时用 **TeX 原生 `\setbox0=\hbox{...}\typeout{\the\wd0}` 实测每个标签行的精确 pt 宽度**（LaTeX 自己的字体度量，零估算误差）与映射后框净宽比对；若有超框（`fitViolations`），用单调递增下界的牛顿步反馈重导出（≤3 轮收敛）直至 **0 超框、0 Overfull** 才发布 PDF。出版导出失败不会拖累已合格主图发布（如实写入报告）。
+- 原子发布契约不变：只有全部硬门禁同时通过才替换正式 `diagram.svg/.png/layout.json/qa-report.json`；失败保留旧好图并把详情写 `qa-failure.json`。`diagram.pptx` 已存在时默认不覆盖（另存 `diagram.generated.pptx` 保护手改）。
 
 ## 红绿测试（验证门禁本身）
 
 ```bash
-npm test                  # 完整（含 whiteboard-cli 官方检查与 Chromium 检测）
+npm test                  # 质量门禁红绿测试（4 绿 + 7 破坏红测）
+npm run test:styles       # 7 范式跨图种与 paper 回归 + 焦点配额（13 项）
+npm run test:spine        # 主干总线主轴对齐与线条秩序红测
+npm run test:methodology  # 原子哈希保护、传递约简与布局方法论红测
+npm run test:paper        # 论文范式专项（6 骨架、LaTeX 真编译 0 超框、Critic 单调、PPTX 保护、跨会场重导出）
 npm run test:fast         # 跳过 whiteboard-cli（快，适合离线迭代）
 ```
 

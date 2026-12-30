@@ -200,7 +200,8 @@ export function layoutSpine(ir) {
     }
   }
 
-  // 相邻站之间若未写显式边：自动补一条中轴直连主干线（保持主链连续可读）
+  // 相邻站之间若未写显式边：仅在 allowAutoEdges 时补直连（paper 默认关闭以忠于 IR）
+  if (ir.allowAutoEdges !== false) {
   for (let si = 0; si < stations.length - 1; si += 1) {
     if (adjGroups.has(si)) continue;
     const A = stations[si], B = stations[si + 1];
@@ -211,6 +212,7 @@ export function layoutSpine(ir) {
     const bx = Math.round(nodePos.get(bN.id).x + nodePos.get(bN.id).w / 2);
     const points = Math.abs(ax - bx) <= 4 ? [[ax, nodePos.get(aN.id).y + nodePos.get(aN.id).h], [ax, nodePos.get(bN.id).y]] : orthoSnap([[ax, nodePos.get(aN.id).y + nodePos.get(aN.id).h], [ax, nodePos.get(aN.id).y + nodePos.get(aN.id).h + 44], [bx, nodePos.get(aN.id).y + nodePos.get(aN.id).h + 44], [bx, nodePos.get(bN.id).y]], 2);
     outEdges.push({ id: `spine_auto_${si}`, from: aN.id, to: bN.id, label: "", style: "main", isAutoTrunk: true, points, labelBox: null });
+  }
   }
 
   // 6. 反馈回流线：左侧车道化通道（车道间距 28px，标签紧贴线旁）

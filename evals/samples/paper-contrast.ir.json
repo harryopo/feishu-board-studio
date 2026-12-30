@@ -1,0 +1,127 @@
+{
+  "style": "paper",
+  "paperTheme": "verdict",
+  "layout": "contrast",
+  "paperKind": "side-by-side-contrast",
+  "venue": "cvpr",
+  "containers": [
+    {
+      "id": "p1",
+      "tag": "(a)",
+      "label": "Baseline: Serial Pipeline",
+      "colorIndex": 0
+    },
+    {
+      "id": "p2",
+      "tag": "(b)",
+      "label": "Ours: Adaptive Co-Design",
+      "colorIndex": 1
+    }
+  ],
+  "nodes": [
+    {
+      "id": "b0",
+      "label": "Input $x$",
+      "kind": "pill",
+      "colorRole": "neutral"
+    },
+    {
+      "id": "b1",
+      "label": "Single Encoder",
+      "colorRole": "neutral"
+    },
+    {
+      "id": "b2",
+      "label": "Fixed Fusion",
+      "colorRole": "neutral"
+    },
+    {
+      "id": "b3",
+      "label": "Prediction",
+      "kind": "end",
+      "verdict": "bad",
+      "colorRole": "neutral"
+    },
+    {
+      "id": "o0",
+      "label": "Input $x$",
+      "kind": "pill",
+      "colorRole": "blue"
+    },
+    {
+      "id": "o1",
+      "label": "Dual Encoder",
+      "colorRole": "blue"
+    },
+    {
+      "id": "o2",
+      "label": "Adaptive Fusion",
+      "focus": true
+    },
+    {
+      "id": "o3",
+      "label": "Prediction",
+      "kind": "end",
+      "verdict": "good",
+      "colorRole": "blue"
+    }
+  ],
+  "lanes": [
+    [
+      "b0",
+      "b1",
+      "b2",
+      "b3"
+    ],
+    [
+      "o0",
+      "o1",
+      "o2",
+      "o3"
+    ]
+  ],
+  "edges": [
+    {
+      "id": "b_e1",
+      "from": "b0",
+      "to": "b1"
+    },
+    {
+      "id": "b_e2",
+      "from": "b1",
+      "to": "b2"
+    },
+    {
+      "id": "b_e3",
+      "from": "b2",
+      "to": "b3"
+    },
+    {
+      "id": "o_e1",
+      "from": "o0",
+      "to": "o1"
+    },
+    {
+      "id": "o_e2",
+      "from": "o1",
+      "to": "o2"
+    },
+    {
+      "id": "o_e3",
+      "from": "o2",
+      "to": "o3"
+    },
+    {
+      "id": "b_skip",
+      "from": "b1",
+      "to": "b3",
+      "style": "aux"
+    },
+    {
+      "id": "o_skip",
+      "from": "o1",
+      "to": "o3",
+      "style": "aux"
+    }
+  ]
+}

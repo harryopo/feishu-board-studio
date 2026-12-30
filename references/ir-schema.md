@@ -1,18 +1,18 @@
 # IR Schema — 声明式图结构规范（v2 自动布局流水线输入）
 
-模型只写这份 JSON，不写任何坐标。完整可跑样例在 `evals/samples/`（4 个文件均已实测四重门禁全绿）。
+模型只写这份 JSON，不写任何坐标。完整可跑样例在 `evals/samples/`（含通用架构/流程/时序、5 套风格与 8 个 `paper` 论文 IR，均实测四重门禁全绿）。
 
 ## 顶层字段
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `kind` | `"architecture" \| "flowchart" \| "sequence"` | 是 | 图种。缺省 `architecture` |
-| `style` | `"pure-arch" \| "editorial" \| "claude" \| "blueprint" \| "sketch" \| "notion"` | 否 | 视觉风格，默认 `pure-arch`。只改皮肤与卡片/线型语言，IR 结构不变。`editorial` 未指定 `direction` 时默认左→右 `RIGHT` |
+| `style` | `"pure-arch" \| "editorial" \| "claude" \| "blueprint" \| "sketch" \| "notion" \| "paper"` | 否 | 视觉风格，默认 `pure-arch`。`editorial` 与无容器 `paper` 未指定 `direction` 时默认左→右 `RIGHT` |
 | `title` | string | 建议 | 顶部主标题（36px bold），客观命名，**禁口号/金句** |
 | `subtitle` | string | 否 | 一行客观副标题（16px 灰），如「多端接入 → 规划推理 → 工具执行」 |
 | `palette` | `"tech-blue" \| "warm-amber" \| "graphite"` | 否 | 色板，默认 `tech-blue`（科技蓝） |
 | `engine` | `"auto" \| "tala-grid" \| "tala" \| "elk" \| "spine"` | 否 | 默认 `auto` 自动选引擎；指定 `tala` 强制自由拓扑布局；设 `layout: "spine"` 时自动用主干总线布局 |
-| `layout` | `"spine"` | 否 | **主干总线模式**：主链严格同 x 居中、扇出/汇流走对称母线零叠线、支撑节点右侧短直连、回流走左侧车道 |
+| `layout` | `"spine" \| "unet" \| "dual-column" \| "contrast" \| "grid"` | 否 | 指定布局骨架。`"spine"` 主干总线（横/纵按 `direction`）；`unet` U 型对称编解码；`dual-column`（或 `"seq2seq"`）双柱编码-解码；`contrast`（或 `"lanes"`）镜像对比泳道；`grid` 等宽卡片网格。后四种为学术论文高频骨架，也可用于通用图 |
 | `spine` | string[] | 配 `layout` | 主链顺序数组，元素可混写节点 id 或容器 id（容器内并列节点作为该站内部子模块）。留空时若有容器自动按 `containers` 顺序作为主链 |
 | `direction` | `"DOWN" \| "RIGHT"` | 否 | 主阅读方向，默认 `DOWN`（主要用于 `elk` 与自由拓扑） |
 | `gapLayer` | number | 否 | 层间基础间距（默认 72，流程图 76）。标签拥挤时增大到 88~104 |
@@ -30,7 +30,11 @@
 | `label` | 节点主标题（17px bold），建议 ≤10 个汉字宽 |
 | `note` | 可选一行小注（14px 灰），**视觉宽度 ≤14 个汉字**（英文按 0.65 字折算）。超宽会被 IR 预检拒绝 |
 | `icon` | IconPark 英文关键词或中文语义（程序内置同义词表自动纠偏；找不到自动用 35 手绘图标兜底）。常用映射见下 |
-| `kind` | `card`（默认架构卡）/ `process`（流程卡，同卡片渲染）/ `start` 或 `end`（起止药丸）/ `decision`（判断菱形，琥珀强调） |
+| `kind` | `card`（默认架构卡）/ `process` / `start` 或 `end`（起止药丸）/ `pill` / `decision`（菱形）/ `op`（圆算子，配 `symbol`）/ `tensor`（2.5D 特征图块，配 `dims`）/ `trapezoid`（梯形模块，配 `taper`）/ `tokens`（token 方格条，配 `tokens` 数组） |
+| `symbol` | `kind:"op"` 圆算子符号（默认 `+`；支持 `+ ⊕ ⊙ × C`，其它如 `"⊗"`、`"\\otimes"` 自动走 MathJax 矢量轮廓避免豆腐字） |
+| `dims` / `taper` / `tokens` | `tensor` 尺寸标注（如 `"64×64×64"`，缺省用 `note`）/ `trapezoid` 收窄方向（`"right"` 左宽右窄编码，`"left"` 解码扩张）/ `tokens` 方格文本数组（支持 `"$w_1$"` LaTeX 数学；>9 项自动中间省略号折叠） |
+| `state` / `verdict` / `badge` / `math` | `state:"frozen"/"trainable"`（雪花/火焰矢量角标）/ `verdict:"good"/"bad"/"star"`（✓/✗/★）/ `badge` 自定义短文本角标（如 `"LoRA"`）/ `math` 独立 LaTeX 公式字符串（如 `"\\frac{a}{b}"`，卡片第二行渲染）。右上角角标一角一标，优先级 `verdict > state > badge > stack` |
+| `repeat` / `stack` | 重复层叠：`repeat: 6` 或 `stack: 6`（数字自动写成 `"×6"`）→ 卡片层叠轮廓线 + `×N` 标记 |
 | `container` | 所属 `containers[].id`（可选；无容器则参与自由拓扑布局） |
 | `focus` | `true` 加粗主色描边突出（全图建议 1 个焦点，克制原则） |
 | `width` / `height` | 可选覆写卡片像素尺寸（一般不用，程序按文字长度自动预算并取 4 倍数） |
@@ -41,19 +45,36 @@
 
 ## Container 字段
 
-`id`（唯一）、`label`（分区名，如「接入层」，自动配圆形数字徽章）、`colorIndex`（可选 0/1/2 指定 3 组淡色之一，默认按数组下标循环）。
+`id`（唯一）、`label`（分区名）、`colorIndex`（颜色索引）、`tag`（可选前缀标记，如 `"(a)"`、`"1"`，渲染为 `"(a) Baseline"`，常用于对比面板字母编号）、`panel`（`true` 时用方角实线面板框）。
 
 ## Edge 字段
 
 | 字段 | 说明 |
 |---|---|
 | `from` / `to` | 两端节点 `id`（时序图 `from === to` 自动画 U 型自消息） |
-| `label` | 可选连线标签（≤6 字最佳，如「是」「否」「派发」「反馈」），程序自动放在不压线/不碰节点/不骑跨容器的空位 |
-| `style` | `"main"`（默认，主流程实线）/ `"aux"`（虚线，用于回流、返回、异步、辅助依赖）/ `"link"`（外部 HTTP/API 调用线，仅在 `editorial` 风格下显示为 link 蓝 `#2E5AA8`，其它风格按主线处理） |
+| `label` | 可选连线标签（≤6 字最佳；`paper` 下支持 `"$K, V$"` 行内公式，按真实公式宽度算包络） |
+| `style` | `"main"`（默认，主流程实线）/ `"aux"`（虚线：回流、返回、异步、skip、辅助依赖，`"skip"` 同义）/ `"link"`（外部 HTTP/API 或学术蓝高亮线）/ `"grad"`（`paper` 范式梯度/监督损失赭色点线） |
 
 ## Loop 字段（仅 sequence）
 
 `{ "label": "loop [条件]", "from": <消息下标0起 或 消息id>, "to": <消息下标 或 消息id> }`。程序自动算循环帧外框（闭合 polyline）与左上角蓝色标签块（polygon），并保证首条消息标签与帧标签块错开 ≥20px、loop 顶框与前一条 loop 外消息净距 ≥36px。支持嵌套循环。
+
+## `paper` 专属顶层字段（`style: "paper"` 时生效）
+
+| 字段 | 类型 / 取值 | 说明 |
+|---|---|---|
+| `paperTheme` | `"neurips" \| "office" \| "state" \| "verdict" \| "grayscale"` | 学术色板（别名 `paperPalette` 及 `"office-pastel"`/`"frozen-trainable"`/`"verdict-contrast"` 均支持） |
+| `paperKind` | 8 类 Figure 1 类型之一（`stage-pipeline` / `model-anatomy` / `side-by-side-contrast` / `worked-walkthrough` / `concept-schematic` / `scope-overview` / `actor-interaction` / `contribution-mosaic`） | 告诉 Paper Critic 该图的类型预算与宽高比期望 |
+| `venue` / `column` / `widthPt` | `venue`: `neurips`(默认)/`iclr`/`cvpr`/`icml`/`acl`/`aaai`；`column`: `"double"`(默认)/`"single"`；`widthPt` 手动覆写目标 pt 宽 | 决定 `figure.tex` 与 `figure.pdf` 的精确版心宽度（如 NeurIPS 396pt、CVPR 全宽 495pt / 单栏 237pt） |
+| `targetRatio` | number（如 `2.3`） | 可选指定目标宽高比供 Critic 寻优 |
+| `legend` | 数组 | 项支持色块 `{label,color,stroke}`、`role`（`"focus"/"main"/"aux"/"grad"` 自动取色板色）、线样 `{label, dashed:true}` 或 `{lineStyle:"solid", swatch:"line"}`、图标 `{label, icon:"snowflake", stroke}`。**未提供时 `paper` 自动生成 ≤4 项 Auto-Legend**；显式写 `[]` 可关闭 |
+| `allowAutoEdges` / `allowTransitiveReduction` | boolean（默认均 `false`） | 科研忠实性契约：不自动补未声明相邻站连线、不自动传递约简删边（`fidelityLedger` 记账） |
+| `uLeft` / `uRight` / `uBottleneck` / `uLabels` | 数组 / id | `layout:"unet"` 参数：左臂从上到下、右臂从上到下（同层镜像水平对齐）、底部瓶颈 id、左右区域标题 |
+| `columns` / `flow` | `{left:[], right:[]}`；`flow`: `"up"`(默认)/`"down"` | `layout:"dual-column"` 参数：按数据流顺序书写（`up` 首元素在最底）；`colLabels` 或 `uLabels` 可作无容器列标题 |
+| `lanes` | string[][] | `layout:"contrast"` 参数：每条数组是一条泳道从左到右的节点 id |
+| `gridCols` | number | `layout:"grid"` 参数：列数（默认自适应 ≤3~4） |
+
+> **`paper` 公式与字形铁律**：普通 `<text>` 禁写 Unicode 下标（`₀₁₂ₙₜᵢ`）、`⊗`、`∇`（触发 `unsupported-glyph` 门禁）；一律写 `"$x_1$"`、`symbol:"⊗"` 或 `math` 字段，自动用 MathJax 渲染成 Computer Modern 衬线斜体矢量轮廓（画板清晰，TikZ 中原生 `$...$`）。完整规范与骨架模板见 [`paper-figures.md`](./paper-figures.md)。
 
 ## 三类图 IR 写作建议（避开返工）
 
