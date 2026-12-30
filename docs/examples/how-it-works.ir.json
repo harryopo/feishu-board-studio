@@ -1,0 +1,135 @@
+{
+  "kind": "architecture",
+  "title": "feishu-board-studio 工作原理",
+  "subtitle": "声明式结构输入 → 多后端自动布局 → 范式渲染 → 四重硬门禁闭环 → 原生交付",
+  "palette": "tech-blue",
+  "engine": "tala",
+  "nodes": [
+    {
+      "id": "ir",
+      "label": "结构 IR JSON",
+      "note": "节点/容器/连线描述",
+      "icon": "document",
+      "kind": "start"
+    },
+    {
+      "id": "plan",
+      "label": "网格规划器",
+      "note": "层序编排与重心排序",
+      "icon": "layers"
+    },
+    {
+      "id": "tala",
+      "label": "TALA 布局",
+      "note": "网格锁定/自由正交走线",
+      "icon": "exchange"
+    },
+    {
+      "id": "elk",
+      "label": "ELK 寻优",
+      "note": "多策略评分择优兜底",
+      "icon": "cpu"
+    },
+    {
+      "id": "seq",
+      "label": "时序确定性布局",
+      "note": "生命线与循环帧包络",
+      "icon": "hourglass"
+    },
+    {
+      "id": "render",
+      "label": "六范式渲染器",
+      "note": "6 种风格 · 正交折线",
+      "icon": "tool"
+    },
+    {
+      "id": "icon",
+      "label": "IconPark 引擎",
+      "note": "100% 图标语义内嵌",
+      "icon": "box"
+    },
+    {
+      "id": "gate",
+      "label": "四重硬门禁",
+      "note": "像素遮挡/画板/对比度",
+      "icon": "shield",
+      "focus": true
+    },
+    {
+      "id": "svg",
+      "label": "合规 SVG",
+      "note": "零 filter · 画板原生",
+      "icon": "code",
+      "kind": "end"
+    },
+    {
+      "id": "feishu",
+      "label": "飞书画板",
+      "note": "写入原生可编辑节点",
+      "icon": "message"
+    },
+    {
+      "id": "png",
+      "label": "PNG 预览目检",
+      "note": "模型看图二次把关",
+      "icon": "eye"
+    }
+  ],
+  "edges": [
+    {
+      "from": "ir",
+      "to": "plan"
+    },
+    {
+      "from": "plan",
+      "to": "tala"
+    },
+    {
+      "from": "plan",
+      "to": "elk"
+    },
+    {
+      "from": "plan",
+      "to": "seq"
+    },
+    {
+      "from": "tala",
+      "to": "render"
+    },
+    {
+      "from": "elk",
+      "to": "render"
+    },
+    {
+      "from": "seq",
+      "to": "render"
+    },
+    {
+      "from": "icon",
+      "to": "render"
+    },
+    {
+      "from": "render",
+      "to": "gate"
+    },
+    {
+      "from": "gate",
+      "to": "svg",
+      "label": "通过"
+    },
+    {
+      "from": "gate",
+      "to": "plan",
+      "label": "失败自动重排",
+      "style": "aux"
+    },
+    {
+      "from": "svg",
+      "to": "png"
+    },
+    {
+      "from": "svg",
+      "to": "feishu"
+    }
+  ]
+}
