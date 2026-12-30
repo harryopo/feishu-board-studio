@@ -11,6 +11,7 @@ import path from "node:path";
 import { estWidth, escapeXml, arrowHead, segHitsRect } from "./lib/geometry.mjs";
 import { resolveIcon, iconTag } from "./lib/icons.mjs";
 import { FORBIDDEN_TEXT } from "./lib/ir.mjs";
+import { renderThemedIR } from "./lib/styles/render-themed.mjs";
 
 function fmtPts(pts) {
   return pts.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(" ");
@@ -27,6 +28,12 @@ function findPrevPoint(pts) {
 }
 
 export function renderIR(layout) {
+  if (layout.style && layout.style !== "pure-arch") {
+    for (const t of [layout.title, layout.subtitle]) {
+      for (const w of FORBIDDEN_TEXT) if (t && t.includes(w)) throw new Error(`标题/副标题含禁词：“${w}”`);
+    }
+    return renderThemedIR(layout);
+  }
   const W = layout.width, H = layout.height;
   const P = layout.palette;
   const out = [];

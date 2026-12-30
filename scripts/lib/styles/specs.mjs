@@ -1,0 +1,73 @@
+// specs.mjs — 多风格设计规范注册表（token 来自顶级设计系统一手规范，全部过 WCAG 对比度契约与画板硬限制）
+// 支持风格：
+//   pure-arch（纯架构风，默认）/ editorial（diagram-design 编辑级）/ claude（Anthropic 暖纸语义）/
+//   blueprint（工程蓝图）/ sketch（手绘铅笔）/ notion（Notion 极简柔和）
+import { estWidth, snap4 } from "../geometry.mjs";
+
+export const STYLE_NAMES = ["pure-arch", "editorial", "claude", "blueprint", "sketch", "notion"];
+
+export function resolveStyleName(raw) {
+  if (raw && STYLE_NAMES.includes(raw)) return raw;
+  return "pure-arch";
+}
+
+// 节点尺寸预算（供 IR 布局前调用，保证文字/图标位置不互压且满足 validate-diagram 左对齐公式）
+export function styleNodeSize(n, style, kind) {
+  if (kind === "sequence") return { w: snap4(208), h: 68 };
+  if (n.kind === "decision") return { w: 248, h: 148 };
+  const isPill = n.kind === "start" || n.kind === "end" || n.kind === "pill";
+
+  if (style === "claude") {
+    if (isPill) return { w: snap4(Math.max(220, estWidth(n.label, 17) + 110)), h: 64 };
+    const tw = estWidth(n.label, 17), nw = n.note ? estWidth(n.note, 14) : 0;
+    return { w: snap4(Math.max(248, tw + 52, nw + 44)), h: n.note ? 116 : 96 };
+  }
+  if (isPill) {
+    return { w: snap4(Math.max(216, estWidth(n.label, 17) + 116)), h: 64 };
+  }
+  if (style === "editorial") {
+    // 文字主导 + 右上角小图标：标题宽 + 右侧图标与安全留白（≥72px）
+    return { w: snap4(Math.max(252, Math.min(380, estWidth(n.label, 18) + 88, estWidth(n.note || "", 14) + 40))), h: n.note ? 88 : 72 };
+  }
+  if (style === "notion") {
+    // 左侧 44px 图标底托 + 12px 间距 → 文字 x+72，校验器需右侧 ≥18px
+    return { w: snap4(Math.max(260, Math.min(384, Math.max(estWidth(n.label, 17), n.note ? estWidth(n.note, 14) : 0) + 104))), h: n.note ? 88 : 76 };
+  }
+  // blueprint / sketch：左置图标，文字 x+68，沿用校验器余量公式
+  return { w: snap4(Math.max(256, Math.min(384, Math.max(estWidth(n.label, 17), n.note ? estWidth(n.note, 14) : 0) + 104))), h: n.note ? 88 : 72 };
+}
+
+// 连线颜色与箭头尺寸配置（每个风格独立的色彩角色规则，非纯换色调）
+export function edgeVisual(e, styleSpec, layout) {
+  const targetNode = layout.nodes.find((n) => n.id === e.to);
+  if (styleSpec.name === "editorial") {
+    // diagram-design 色彩角色：默认蓝石灰 muted、外部 link 蓝 #2E5AA8、仅焦点链路用焦橘 accent
+    if (e.style === "link" || e.role === "api") return { stroke: "#2E5AA8", width: 1.8, dash: "", labelColor: "#2E5AA8", arrowLen: 11, halfW: 5 };
+    if (targetNode && targetNode.focus && e.style === "main") return { stroke: "#BF4520", width: 2, dash: "", labelColor: "#BF4520", arrowLen: 11, halfW: 5 };
+    return e.style === "aux"
+      ? { stroke: "#4F5D75", width: 1.4, dash: "4 3", labelColor: "#4F5D75", arrowLen: 10, halfW: 4.8 }
+      : { stroke: "#4F5D75", width: 1.8, dash: "", labelColor: "#4F5D75", arrowLen: 11, halfW: 5 };
+  }
+  if (styleSpec.name === "notion") {
+    // Notion Clean：全图统一单一蓝色箭头
+    return e.style === "aux"
+      ? { stroke: "#3B82F6", width: 1.6, dash: "4 3", labelColor: "#2563EB", arrowLen: 11, halfW: 5 }
+      : { stroke: "#3B82F6", width: 2, dash: "", labelColor: "#2563EB", arrowLen: 11, halfW: 5 };
+  }
+  if (styleSpec.name === "claude") {
+    return e.style === "aux"
+      ? { stroke: "#7A756E", width: 1.6, dash: "5 4", labelColor: "#5A5550", arrowLen: 11, halfW: 5.5 }
+      : { stroke: "#5A5A5A", width: 2.2, dash: "", labelColor: "#4A4A4A", arrowLen: 12, halfW: 6 };
+  }
+  if (styleSpec.name === "blueprint") {
+    return e.style === "aux"
+      ? { stroke: "#5AA9D6", width: 1.5, dash: "6 4", labelColor: "#8FD8FF", arrowLen: 12, halfW: 5.5 }
+      : { stroke: "#4CC3F0", width: 2.2, dash: "", labelColor: "#8FD8FF", arrowLen: 12, halfW: 5.5 };
+  }
+  if (styleSpec.name === "sketch") {
+    return e.style === "aux"
+      ? { stroke: "#6E675C", width: 1.6, dash: "5 4", labelColor: "#5E574B", arrowLen: 12, halfW: 6.5 }
+      : { stroke: "#3D3A33", width: 2, dash: "", labelColor: "#3D3A33", arrowLen: 13, halfW: 7 };
+  }
+  return null; // 由 pure-arch 默认逻辑处理
+}

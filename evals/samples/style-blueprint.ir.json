@@ -1,0 +1,102 @@
+{
+  "style": "blueprint",
+  "kind": "architecture",
+  "title": "云原生微服务部署拓扑",
+  "subtitle": "流量入口 → 服务网格治理 → 计算与数据工作负载分层",
+  "containers": [
+    {
+      "id": "ingress",
+      "label": "流量接入域"
+    },
+    {
+      "id": "mesh",
+      "label": "服务网格域"
+    },
+    {
+      "id": "data",
+      "label": "数据持久化域"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "lb",
+      "label": "负载均衡 LB",
+      "note": "四层流量分发",
+      "icon": "exchange",
+      "container": "ingress"
+    },
+    {
+      "id": "waf",
+      "label": "WAF 防火墙",
+      "note": "Web 攻击防护",
+      "icon": "shield",
+      "container": "ingress"
+    },
+    {
+      "id": "gw",
+      "label": "API Gateway",
+      "note": "南北向路由与鉴权",
+      "icon": "api",
+      "container": "mesh",
+      "focus": true
+    },
+    {
+      "id": "svcA",
+      "label": "账户微服务",
+      "note": "K8s Deployment",
+      "icon": "box",
+      "container": "mesh"
+    },
+    {
+      "id": "svcB",
+      "label": "订单微服务",
+      "note": "弹性伸缩副本组",
+      "icon": "box",
+      "container": "mesh"
+    },
+    {
+      "id": "rds",
+      "label": "云数据库 RDS",
+      "note": "主备高可用集群",
+      "icon": "disk",
+      "container": "data"
+    },
+    {
+      "id": "redis",
+      "label": "缓存 Redis",
+      "note": "会话与热点缓存",
+      "icon": "lightning",
+      "container": "data"
+    }
+  ],
+  "edges": [
+    {
+      "from": "lb",
+      "to": "waf"
+    },
+    {
+      "from": "waf",
+      "to": "gw"
+    },
+    {
+      "from": "gw",
+      "to": "svcA"
+    },
+    {
+      "from": "gw",
+      "to": "svcB"
+    },
+    {
+      "from": "svcA",
+      "to": "redis"
+    },
+    {
+      "from": "svcB",
+      "to": "rds"
+    },
+    {
+      "from": "svcB",
+      "to": "redis"
+    }
+  ]
+}

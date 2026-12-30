@@ -1,0 +1,83 @@
+{
+  "style": "sketch",
+  "kind": "flowchart",
+  "title": "Agent 推理闭环草图",
+  "subtitle": "方案讨论稿：先跑通思考与工具循环，再收口到答案",
+  "nodes": [
+    {
+      "id": "start",
+      "label": "接收问题",
+      "icon": "user",
+      "kind": "start"
+    },
+    {
+      "id": "think",
+      "label": "思考拆解",
+      "note": "规划第一步动作",
+      "icon": "brain"
+    },
+    {
+      "id": "act",
+      "label": "调用工具",
+      "note": "执行外部函数",
+      "icon": "tool"
+    },
+    {
+      "id": "obs",
+      "label": "观察反馈",
+      "note": "记录执行结果",
+      "icon": "eye"
+    },
+    {
+      "id": "done",
+      "label": "信息足够？",
+      "icon": "help",
+      "kind": "decision"
+    },
+    {
+      "id": "ans",
+      "label": "组织答案",
+      "note": "整合证据成文",
+      "icon": "message"
+    },
+    {
+      "id": "end",
+      "label": "交付用户",
+      "icon": "check",
+      "kind": "end"
+    }
+  ],
+  "edges": [
+    {
+      "from": "start",
+      "to": "think"
+    },
+    {
+      "from": "think",
+      "to": "act"
+    },
+    {
+      "from": "act",
+      "to": "obs"
+    },
+    {
+      "from": "obs",
+      "to": "done"
+    },
+    {
+      "from": "done",
+      "to": "ans",
+      "label": "够了"
+    },
+    {
+      "from": "ans",
+      "to": "end"
+    },
+    {
+      "from": "done",
+      "to": "think",
+      "label": "继续迭代",
+      "style": "aux"
+    }
+  ]
+}

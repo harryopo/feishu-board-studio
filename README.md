@@ -4,7 +4,35 @@
 
 支持 **WorkBuddy / Claude Code / Codex** 等兼容 Agent Skills 规范的环境。
 
-## 实测效果图（全部由 IR 一键自动生成，无任何手调坐标）
+## 六套视觉风格画廊（同一 IR 结构换 `"style"` 即可切换，全部自动布局 + 四重门禁）
+
+| `style` | 视觉风格与来源基因 | 最适合 |
+|---|---|---|
+| `pure-arch`（默认） | 纯架构风：白底淡彩层带 + 数字徽章 + 图标卡，零解释文字 | 正式架构评审与技术文档 |
+| `editorial` | 编辑级杂志风（吸收 8.5 万星 `diagram-design` 官方 token：焦橘单焦点 + 蓝石灰细线 + 雾白纸） | 技术博客、产品架构叙事 |
+| `claude` | Anthropic Claude 暖纸插图风（4 色 pastel 语义分层 + 竖版居中图标卡） | AI/Agent 方案讲解 |
+| `blueprint` | 工程蓝图风（深海蓝底 + 青色工程角标 + 方角细线） | 云原生 / K8s / 部署拓扑 |
+| `sketch` | 手绘铅笔草图风（程序化铅笔抖线、文字锐利，不用 filter） | 讨论稿、头脑风暴、手绘配图 |
+| `notion` | Notion 极简文档风（pastel 图标底托 + 虚线分组 + 细蓝统一箭头） | 文档 / Wiki / SaaS 介绍 |
+
+| `editorial`（编辑级杂志风） | `claude`（暖纸插图风） | `blueprint`（工程蓝图风） |
+|---|---|---|
+| ![editorial](docs/examples/style-editorial.png) | ![claude](docs/examples/style-claude.png) | ![blueprint](docs/examples/style-blueprint.png) |
+
+| `sketch`（手绘草图风） | `notion`（Notion 文档风） | |
+|---|---|---|
+| ![sketch](docs/examples/style-sketch.png) | ![notion](docs/examples/style-notion.png) | |
+
+复现全部风格样例：
+
+```bash
+for s in editorial claude blueprint sketch notion; do
+  node scripts/build-diagram.mjs evals/samples/style-$s.ir.json --out-dir ./out/style-$s
+done
+npm run test:styles   # 5 套新风格四重门禁 + 0 对比度警告测试
+```
+
+## 实测效果图（默认纯架构风，全部由 IR 一键自动生成，无任何手调坐标）
 
 | 分层架构（`tala-grid` 网格锁定布局） | 流程图（判断循环 + 回环） |
 |---|---|

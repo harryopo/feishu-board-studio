@@ -1,0 +1,77 @@
+{
+  "style": "editorial",
+  "kind": "architecture",
+  "direction": "RIGHT",
+  "title": "Content Delivery Architecture",
+  "subtitle": "Reader request through CDN edge, application origin, and content pipeline",
+  "containers": [
+    {
+      "id": "edge",
+      "label": "EDGE · 边缘分发"
+    },
+    {
+      "id": "app",
+      "label": "ORIGIN · 应用源站"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "reader",
+      "label": "Reader 读者",
+      "note": "HTTPS 请求入口",
+      "icon": "user"
+    },
+    {
+      "id": "cdn",
+      "label": "CDN Edge",
+      "note": "静态缓存与 TLS 卸载",
+      "icon": "cloud-storage",
+      "container": "edge"
+    },
+    {
+      "id": "cache",
+      "label": "Edge Cache",
+      "note": "热点页面缓存",
+      "icon": "lightning",
+      "container": "edge"
+    },
+    {
+      "id": "origin",
+      "label": "App Origin",
+      "note": "SSR 服务端渲染主节点",
+      "icon": "server",
+      "container": "app",
+      "focus": true
+    },
+    {
+      "id": "cms",
+      "label": "Content CMS",
+      "note": "内容源与版本管理",
+      "icon": "folder",
+      "container": "app"
+    }
+  ],
+  "edges": [
+    {
+      "from": "reader",
+      "to": "cdn",
+      "label": "HTTPS",
+      "style": "link"
+    },
+    {
+      "from": "cdn",
+      "to": "cache"
+    },
+    {
+      "from": "cdn",
+      "to": "origin",
+      "label": "SSR",
+      "style": "main"
+    },
+    {
+      "from": "origin",
+      "to": "cms",
+      "label": "READ"
+    }
+  ]
+}

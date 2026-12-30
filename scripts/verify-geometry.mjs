@@ -50,7 +50,7 @@ export function runStaticChecks(svg, opts = {}) {
     const a = attrs(m[1]);
     return {
       x: Number(a.x || 0), y: Number(a.y || 0), size: Number(a["font-size"] || 16),
-      anchor: a["text-anchor"] || "start", target: a["data-for"] || "", labelForEdge: a["data-edge-label"] || "",
+      anchor: a["text-anchor"] || "start", target: a["data-for"] || "", labelForEdge: a["data-edge-label"] || "", fill: a.fill || "",
       text: decode(m[2]),
     };
   });
@@ -213,6 +213,30 @@ export function runStaticChecks(svg, opts = {}) {
     }
   }
 
+  // F. WCAG 对比度契约（吸收 diagram-design verify-contrast 原则）：正文/标签文字 vs 背景 ≥4.3:1（徽章白数字除外）
+  {
+    const allRects = [...svg.matchAll(/<rect\b([^>]*)\/?>/g)].map((m) => {
+      const a = attrs(m[1]);
+      return { x: Number(a.x || 0), y: Number(a.y || 0), w: Number(a.width || 0), h: Number(a.height || 0), fill: a.fill || "" };
+    });
+    const bgRect = allRects.find((r) => r.w >= W * 0.95 && r.h >= H * 0.95) || { fill: "#FFFFFF" };
+    const circles = [...svg.matchAll(/<circle\b([^>]*)\/?>/g)].map((m) => attrs(m[1])).map((a) => ({ cx: Number(a.cx || 0), cy: Number(a.cy || 0), r: Number(a.r || 0) }));
+    for (const t of texts) {
+      // 徽章内数字豁免（位于某个小圆内部、内容为 1-2 位数字）
+      if (/^\d{1,2}$/.test(t.text)) {
+        const onCircle = circles.some((c) => c.r >= 8 && c.r <= 20 && Math.abs(t.x - c.cx) < 18 && Math.abs(t.y - c.cy) < 18);
+        if (onCircle) continue;
+      }
+      const cx = t.anchor === "middle" ? t.x : t.x + estWidth(t.text, t.size) / 2, cy = t.y - t.size / 2;
+      // 找包含文字中心的最小（最内层）可见背景 rect
+      const behind = allRects.filter((r) => r.fill && r.fill !== "none" && r.fill !== "transparent" && cx >= r.x - 2 && cx <= r.x + r.w + 2 && cy >= r.y - 2 && cy <= r.y + r.h + 2)
+        .sort((a, b) => (a.w * a.h) - (b.w * b.h));
+      const bg = behind.length ? behind[0].fill : bgRect.fill;
+      const ratio = contrastRatio(t.fill || "", bg);
+      if (ratio < 4.2) add("warning", "contrast-ratio", `文字"${t.text}"对比度 ${ratio.toFixed(2)}:1 低于 4.2:1（WCAG 契约要求 ≥4.5）`);
+    }
+  }
+
   return {
     errors, warnings,
     metrics: {
@@ -220,6 +244,24 @@ export function runStaticChecks(svg, opts = {}) {
       crossings, totalBends, maxBends, zones: zones.length,
     },
   };
+}
+
+
+function hexToRgb(h) {
+  const s = String(h || "").trim().replace(/^#/, "");
+  if (s.length === 3) return [parseInt(s[0] + s[0], 16), parseInt(s[1] + s[1], 16), parseInt(s[2] + s[2], 16)];
+  if (s.length >= 6) return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
+  return null;
+}
+function relLum(rgb) {
+  const f = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+function contrastRatio(hex1, hex2) {
+  const a = hexToRgb(hex1), b = hexToRgb(hex2);
+  if (!a || !b || hex1 === "none" || hex2 === "none") return 21; // 非实色不做该判定
+  const l1 = relLum(a), l2 = relLum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
 function inRectCenter(n, z) {

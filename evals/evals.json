@@ -66,6 +66,18 @@
       "type": "edge",
       "input": "构建后 qa-report.json 报标签骑跨容器边线或线穿文字，为了赶时间直接把 SVG 里那条线删掉凑绿",
       "expect": "拒绝破坏结构凑绿；回到 IR 调整 gapLayer、精简边或改 containers 分层后重跑 build-diagram.mjs，直至硬门禁真实通过并目检 PNG"
+    },
+    {
+      "id": "v21-style-editorial",
+      "type": "core",
+      "input": "画一张像 diagram-design 那种编辑杂志感的技术架构图，强调色克制一点",
+      "expect": "IR 设 style='editorial'（而非只改 palette）；走 IR 自动布局流水线，呈现雾白纸+墨字+蓝石灰细线+焦橘 1~2 个焦点+右上角单色小图标；四重门禁 0/0"
+    },
+    {
+      "id": "v21-style-switch-same-structure",
+      "type": "core",
+      "input": "这张架构图结构不变，给我换成手绘草图风或 Notion 极简风看看",
+      "expect": "保持 nodes/containers/edges 结构不变，仅改 IR 的 style 字段（sketch 或 notion）重跑 build-diagram.mjs；禁 filter、手绘文字不抖、四重门禁全过并目检 PNG"
     }
   ]
 }

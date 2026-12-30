@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.1.0 (2026-12-30)
+
+### 新增：5 套特色视觉风格（吸收顶级架构 skill 设计基因）+ WCAG 对比度门禁
+
+- **风格系统架构**：新增 `scripts/lib/styles/specs.mjs` 与 `scripts/lib/styles/render-themed.mjs`；IR 顶层新增 `style` 字段（默认 `pure-arch` 纯架构风不变，完全向后兼容），只需在 IR 加 `"style"` 即可切换风格，布局与自动门禁流水线完全复用。
+- **五套新风格（造型/线型/色彩角色/图标摆位各异，非单纯换色调）**：
+  - `editorial`：吸收 `cathrynlavery/diagram-design` 官方 style-guide 色板与对比度契约——雾白纸 `#F5F5F5`、墨 `#2D3142`、蓝石灰连线 `#4F5D75`、焦橘强调 `#BF4520` 仅用于焦点（1-accent 原则），文字主导卡片 + 右上角单色小图标，新增 `style: "link"` 外部 HTTP 蓝线（`#2E5AA8`），默认左→右阅读方向。
+  - `claude`：Anthropic 博客插图风——暖奶油底 `#F8F6F3`，4 色 pastel 语义分层（柔蓝/薄荷绿/暖米黄/雾灰），深灰描边圆角，顶部居中图标 + 居中文字竖版卡。
+  - `blueprint`：工程蓝图风——深海蓝图纸底 + 青蓝细线方角卡 + 四角内侧工程括号标 + 四角图纸外框 L 角标（无 `<pattern>` 兼容画板）。
+  - `sketch`：手绘铅笔草图风——借鉴 diagram-design「只抖图形不抖文字」原则，用确定性 PRNG 双道手绘抖线 polyline 替代画板禁用的 `<filter>`，卡片与菱形均为铅笔回声笔触，文字 100% 锐利。
+  - `notion`：Notion 文档极简风——白底浅灰卡、虚线分组、全图单一细蓝箭头，左侧 pastel 圆角底托（squircle）+ 单色小图标。
+- **门禁增强**：`verify-geometry.mjs` 新增 WCAG 对比度契约检查（吸收上游 `verify-contrast.py` 理念，检查文字与所在底色对比度 <4.2:1 报警告，徽章数字豁免）；修复 `colorIndex` 存原始层序号由各风格自行取模。
+- **测试与样例**：新增 `tests/test-styles.mjs`（5 套新风格四重门禁 + 0 对比度警告验收），`evals/samples/style-*.ir.json` 5 个样例，`docs/examples/style-*.png` 5 张效果图，README 风格画廊。
+
 ## 2.0.0 (2026-12-30)
 
 ### 核心架构升级：从「模型手算 SVG 坐标」到「声明式 IR + 自动布局 + 四重硬门禁」

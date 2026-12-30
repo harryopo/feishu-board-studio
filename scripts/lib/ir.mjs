@@ -1,5 +1,6 @@
 // ir.mjs — 图中间表示（IR）规范化、节点尺寸预算、色板与风格常量
 import { estWidth, snap4 } from "./geometry.mjs";
+import { resolveStyleName, styleNodeSize, STYLE_NAMES } from "./styles/specs.mjs";
 
 // 纯架构风色板：3 组淡彩分区（rect fill 共 6 种非白填充，稳过 semantic-fills ≤7）
 export const PALETTES = {
@@ -48,8 +49,9 @@ export function normalizeIR(raw) {
   if (!raw || typeof raw !== "object") throw new Error("IR 必须是 JSON 对象");
   const kind = raw.kind || "architecture";
   if (!["architecture", "flowchart", "sequence"].includes(kind)) errors.push(`未知 kind: ${kind}`);
-  const themeName = raw.palette || "tech-blue";
-  if (!PALETTES[themeName]) errors.push(`未知 palette: ${themeName}（可选 ${PALETTE_KEYS.join("/")}）`);
+  const styleName = resolveStyleName(raw.style || (raw.palette && !PALETTES[raw.palette] && STYLE_NAMES.includes(raw.palette) ? raw.palette : undefined));
+  const themeName = PALETTES[raw.palette] ? raw.palette : (styleName === "pure-arch" ? "tech-blue" : "tech-blue");
+  if (raw.style && !STYLE_NAMES.includes(raw.style)) errors.push(`未知 style: ${raw.style}（可选 ${STYLE_NAMES.join("/")}）`);
 
   const nodes = (raw.nodes || []).map((n, i) => {
     const id = String(n.id || `n${i + 1}`);
@@ -82,7 +84,7 @@ export function normalizeIR(raw) {
     label: String(c.label || c.name || `分区 ${i + 1}`),
     tab: c.tab ? String(c.tab) : null,
     badge: c.badge !== false,
-    colorIndex: Number.isInteger(c.colorIndex) ? c.colorIndex % 3 : i % 3,
+    colorIndex: Number.isInteger(c.colorIndex) ? c.colorIndex : i,
   }));
   const containerIds = new Set();
   for (const c of containers) {
@@ -98,7 +100,7 @@ export function normalizeIR(raw) {
     from: String(e.from || ""),
     to: String(e.to || ""),
     label: e.label ? String(e.label) : "",
-    style: e.style === "aux" || e.style === "dashed" || e.dashed ? "aux" : "main",
+    style: e.style === "link" ? "link" : (e.style === "aux" || e.style === "dashed" || e.dashed ? "aux" : "main"),
     fromPort: e.fromPort || null,
     toPort: e.toPort || null,
   }));
@@ -124,17 +126,19 @@ export function normalizeIR(raw) {
     throw err;
   }
 
-  const direction = (raw.direction || "DOWN").toUpperCase() === "RIGHT" ? "RIGHT" : "DOWN";
+  const direction = (raw.direction ? raw.direction.toUpperCase() : (styleName === "editorial" ? "RIGHT" : "DOWN")) === "RIGHT" ? "RIGHT" : "DOWN";
   const palette = { ...PALETTES[themeName], ...(raw.accent ? { accent: raw.accent } : {}) };
 
   // 尺寸预算（全部 4 的倍数，4px 网格纪律）
   for (const n of nodes) {
-    n.w = n.width || nodeWidth(n, kind);
-    n.h = n.height || nodeHeight(n, kind);
+    const dims = styleNodeSize(n, styleName, kind);
+    n.w = n.width || dims.w;
+    n.h = n.height || dims.h;
     n.w = snap4(n.w); n.h = snap4(n.h);
   }
 
   return {
+    style: styleName,
     kind,
     title: raw.title || "",
     subtitle: raw.subtitle || "",

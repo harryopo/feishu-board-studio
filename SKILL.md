@@ -2,13 +2,14 @@
 name: feishu-board-studio
 description: >
   飞书画板与架构图终极工坊。触发词：画架构图、画流程图、画时序图、架构图、流程图、时序图、纯架构图、
-  画板、飞书画板、飞书架构图、信息图、海报图、知识卡片图、把架构画到飞书、画到飞书、白板图、微服务拓扑图。
+  画板、飞书画板、飞书架构图、信息图、海报图、知识卡片图、把架构画到飞书、画到飞书、白板图、微服务拓扑图、
+  杂志风架构图、编辑级架构图、手绘架构图、手绘流程图、蓝图风架构图、Notion 风架构图、Claude 暖色架构图、换个风格。
   IR 声明式输入 + 自动布局（TALA 网格锁定/自由 TALA/ELK 多策略寻优/时序确定性布局），模型不再手算坐标；
   四重硬门禁（几何与像素级遮挡门禁、静态语义校验、官方 whiteboard-cli 兼容检查、渲染 PNG）+ 自动换引擎重试；
   纯架构图风默认（淡彩分区+数字徽章+IconPark 图标 100% 覆盖，零解释文字），另含海报风/商务风/科研论文风。
   覆盖 lark-cli 认证、写入飞书画板原生节点、导出复核。独立自包含。
 agent_created: true
-version: 2.0.0
+version: 2.1.0
 metadata:
   requires:
     bins: ["node"]
@@ -76,9 +77,18 @@ metadata:
 
 ### Phase 2 · 风格与色板
 
-**画架构图 / 流程图 / 时序图一律默认纯架构图风（IR 流水线）**：
+**IR 流水线支持 6 套内置视觉风格（`ir.json` 顶层加 `"style"` 字段即可，布局与四重门禁完全复用）**：
 
-- 色板 `palette`：`tech-blue`（科技蓝，默认）、`warm-amber`（暖纸琥珀）、`graphite`（石墨灰蓝）。
+| `style` | 风格名称与来源基因 | 视觉与骨架特征（非换色调） | 最适合 |
+|---|---|---|---|
+| `pure-arch`（默认） | **纯架构图风**（本 skill 招牌，参考 PLM/Java 分层等） | 白底 + 淡彩分区容器 + 数字徽章胶囊 + 左色条图标卡 + 蓝实线/灰虚线。色板 `palette`：`tech-blue`/`warm-amber`/`graphite` | 正式架构文档、技术评审（架构图就是架构） |
+| `editorial` | **编辑级杂志风**（吸收 8.5 万星 `diagram-design` 官方 token） | 雾白纸 `#F5F5F5`、墨 `#2D3142`、蓝石灰细线箭头、**焦橘 `#BF4520` 全图仅 1~2 个焦点**；文字主导卡 + 右上角单色小图标；支持 `edge.style: "link"`（外部 HTTP 蓝 `#2E5AA8`）；未指定时默认左→右方向 | 技术博客主图、产品架构叙事、对外分享 |
+| `claude` | **暖纸人文插图风**（Anthropic Claude 博客插图） | 暖奶油底 `#F8F6F3`，4 色 pastel 语义分层（柔蓝/薄荷绿/暖米黄/雾灰），深灰描边，**图标居上 + 文字居中竖版卡**，容器细虚线分组 | AI/Agent 架构讲解、亲和型方案汇报 |
+| `blueprint` | **工程蓝图风** | 深海蓝图纸底、青蓝细线方角卡、四角内侧工程括号标、图纸四角 L 外框标；青蓝主连线 + 琥珀焦点（无 `<pattern>`，画板兼容） | 基础设施/云原生/K8s/部署拓扑、工程蓝图感展示 |
+| `sketch` | **手绘铅笔草图风** | 暖纸底，**程序化双道手绘抖线边框**（替代画板禁用的 filter，文字 100% 锐利不抖），墨色手绘线条 + 陶土焦点 | 方案讨论稿、头脑风暴、文章手绘配图 |
+| `notion` | **Notion 极简文档风** | 纯白底、浅灰卡、虚线分组框、**全图统一细蓝箭头**；左侧 **pastel 圆角方块图标底托 + 单色小图标** | 嵌入文档/Wiki/Notion 风格页面、SaaS 方案介绍 |
+
+用户没指定风格时**默认 `pure-arch`**；用户说「换个风格」「来杂志风/手绘风/蓝图风/Notion 风/Claude 暖色风」时直接改 IR 的 `style` 字段重新构建即可，无需改结构（也可顺手微调 `title`/`subtitle` 语气以贴合场景）。纯架构风铁律（禁金句/示例/适用场景/优势局限、禁 `<filter>`）对**全部 IR 风格**生效（已由门禁强制拦截）。
 - 卡片结构：IconPark 真图标（**100% 覆盖，程序内嵌，禁 `[Icon]` 占位**）+ 名称 + 可选一行小注（≤14 字）；分区容器带圆形数字徽章与左色条。
 - **纯架构风铁律（门禁强制拦截）**：禁金句收尾、示例演示区、适用场景卡、优势 vs 局限、关系总结文字块；禁 `<filter>`（含 `feDropShadow`）/`pattern`/`clipPath`/`mask`/`radialGradient`/`font-family`；文字 ≥14px；只允许实线主流程 + 虚线辅助回流两种线义。规范细节 → [`references/style-architecture.md`](references/style-architecture.md)。
 - **海报风 / 商务风 / 科研论文风**（非纯架构风需求才走）：沿用 `assets/templates/` 中的 `poster.svg` 等模板与 [`references/style-poster.md`](references/style-poster.md) / [`references/style-business.md`](references/style-business.md) / [`references/style-paper.md`](references/style-paper.md)，仍须过 Phase 4 门禁。其中 `templates/flowchart.svg`、`sequence.svg` 是已验收的效果参考样张，纯架构三图请优先走 IR 流水线。

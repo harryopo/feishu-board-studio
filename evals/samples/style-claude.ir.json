@@ -1,0 +1,120 @@
+{
+  "style": "claude",
+  "kind": "architecture",
+  "title": "多智能体协作平台架构",
+  "subtitle": "用户触点 → Agent 编排与规划 → 工具与知识能力 → 数据与模型支撑",
+  "containers": [
+    {
+      "id": "touch",
+      "label": "触点与入口"
+    },
+    {
+      "id": "agent",
+      "label": "智能体编排层"
+    },
+    {
+      "id": "cap",
+      "label": "工具与能力层"
+    },
+    {
+      "id": "base",
+      "label": "数据与模型"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "chat",
+      "label": "对话工作台",
+      "note": "自然语言交互",
+      "icon": "message",
+      "container": "touch"
+    },
+    {
+      "id": "im",
+      "label": "企业 IM 插件",
+      "note": "消息机器人接入",
+      "icon": "robot",
+      "container": "touch"
+    },
+    {
+      "id": "lead",
+      "label": "主控 Agent",
+      "note": "任务规划与分派",
+      "icon": "brain",
+      "container": "agent",
+      "focus": true
+    },
+    {
+      "id": "worker",
+      "label": "专家子 Agent",
+      "note": "领域任务执行",
+      "icon": "user",
+      "container": "agent"
+    },
+    {
+      "id": "tool",
+      "label": "工具调用器",
+      "note": "函数与接口调用",
+      "icon": "tool",
+      "container": "cap"
+    },
+    {
+      "id": "rag",
+      "label": "知识检索",
+      "note": "向量与全文检索",
+      "icon": "search",
+      "container": "cap"
+    },
+    {
+      "id": "llm",
+      "label": "大模型服务",
+      "note": "推理与总结生成",
+      "icon": "cpu",
+      "container": "base"
+    },
+    {
+      "id": "mem",
+      "label": "记忆存储",
+      "note": "轨迹与长期记忆",
+      "icon": "disk",
+      "container": "base"
+    }
+  ],
+  "edges": [
+    {
+      "from": "chat",
+      "to": "lead"
+    },
+    {
+      "from": "im",
+      "to": "lead"
+    },
+    {
+      "from": "lead",
+      "to": "worker"
+    },
+    {
+      "from": "lead",
+      "to": "tool"
+    },
+    {
+      "from": "worker",
+      "to": "rag"
+    },
+    {
+      "from": "tool",
+      "to": "mem",
+      "label": "写入"
+    },
+    {
+      "from": "lead",
+      "to": "llm"
+    },
+    {
+      "from": "mem",
+      "to": "lead",
+      "label": "上下文回流",
+      "style": "aux"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "style": "notion",
+  "kind": "architecture",
+  "title": "Data Pipeline Overview",
+  "subtitle": "数据采集 → 流批一体处理 → 指标存储与服务消费",
+  "containers": [
+    {
+      "id": "src",
+      "label": "SOURCES · 数据源"
+    },
+    {
+      "id": "proc",
+      "label": "PROCESSING · 处理引擎"
+    },
+    {
+      "id": "serve",
+      "label": "SERVING · 数据服务"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "app",
+      "label": "App 埋点",
+      "note": "客户端行为事件",
+      "icon": "iphone",
+      "container": "src"
+    },
+    {
+      "id": "api",
+      "label": "业务日志",
+      "note": "服务端结构化日志",
+      "icon": "document",
+      "container": "src"
+    },
+    {
+      "id": "kafka",
+      "label": "Kafka 消息流",
+      "note": "高吞吐实时队列",
+      "icon": "exchange",
+      "container": "proc",
+      "focus": true
+    },
+    {
+      "id": "flink",
+      "label": "Flink 计算",
+      "note": "实时窗口聚合",
+      "icon": "lightning",
+      "container": "proc"
+    },
+    {
+      "id": "olap",
+      "label": "ClickHouse",
+      "note": "OLAP 列式分析库",
+      "icon": "disk",
+      "container": "serve"
+    },
+    {
+      "id": "bi",
+      "label": "BI 看板",
+      "note": "业务自助分析",
+      "icon": "computer",
+      "container": "serve"
+    }
+  ],
+  "edges": [
+    {
+      "from": "app",
+      "to": "kafka"
+    },
+    {
+      "from": "api",
+      "to": "kafka"
+    },
+    {
+      "from": "kafka",
+      "to": "flink"
+    },
+    {
+      "from": "flink",
+      "to": "olap"
+    },
+    {
+      "from": "olap",
+      "to": "bi",
+      "label": "SQL 查询"
+    }
+  ]
+}

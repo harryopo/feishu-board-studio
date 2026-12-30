@@ -7,6 +7,7 @@
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
 | `kind` | `"architecture" \| "flowchart" \| "sequence"` | 是 | 图种。缺省 `architecture` |
+| `style` | `"pure-arch" \| "editorial" \| "claude" \| "blueprint" \| "sketch" \| "notion"` | 否 | 视觉风格，默认 `pure-arch`。只改皮肤与卡片/线型语言，IR 结构不变。`editorial` 未指定 `direction` 时默认左→右 `RIGHT` |
 | `title` | string | 建议 | 顶部主标题（36px bold），客观命名，**禁口号/金句** |
 | `subtitle` | string | 否 | 一行客观副标题（16px 灰），如「多端接入 → 规划推理 → 工具执行」 |
 | `palette` | `"tech-blue" \| "warm-amber" \| "graphite"` | 否 | 色板，默认 `tech-blue`（科技蓝） |
@@ -46,7 +47,7 @@
 |---|---|
 | `from` / `to` | 两端节点 `id`（时序图 `from === to` 自动画 U 型自消息） |
 | `label` | 可选连线标签（≤6 字最佳，如「是」「否」「派发」「反馈」），程序自动放在不压线/不碰节点/不骑跨容器的空位 |
-| `style` | `"main"`（默认，实线蓝箭头）/ `"aux"`（虚线灰箭头，用于回流、返回、异步、辅助依赖） |
+| `style` | `"main"`（默认，主流程实线）/ `"aux"`（虚线，用于回流、返回、异步、辅助依赖）/ `"link"`（外部 HTTP/API 调用线，仅在 `editorial` 风格下显示为 link 蓝 `#2E5AA8`，其它风格按主线处理） |
 
 ## Loop 字段（仅 sequence）
 

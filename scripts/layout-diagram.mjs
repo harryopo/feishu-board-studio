@@ -98,6 +98,7 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
   }));
 
   const out = {
+    style: ir.style,
     kind: ir.kind,
     title: ir.title,
     subtitle: ir.subtitle,
