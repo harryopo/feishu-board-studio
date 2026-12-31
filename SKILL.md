@@ -64,11 +64,11 @@ metadata:
    - 技术路线图/研究框架 → `layout: "spine"` + `direction: "DOWN"` + `paperTheme: "grayscale"`（黑白打印安全）。
 3. **写论文 IR 的五条铁律**：
    - **模型解剖默认不写图标**（顶会 `model-anatomy` 66% 无图标，纯文字模块更地道）；只有 `actor-interaction`（角色交互）或用户明确要求时才写 `icon`。
-   - **公式一律写 `$...$` 或 `math` 字段**：`label: "Input $x_t$"`、`note` 或边 `label` 里写 `$K, V$`、节点 `math: "\\mathcal{L}_{\\mathrm{CE}}"`、`op` 圆算子 `symbol: "⊗"`。程序会用 MathJax 渲染成 Computer Modern 衬线斜体矢量轮廓（画板里清晰无豆腐块），TikZ 导出时变回原生 `$...$`。**禁止在普通文字里写 Unicode 下标（`x₁`）或裸 `⊗`/`∇`**（触发 `unsupported-glyph` 门禁，画板字体缺失该字形）。
+   - **公式一律写 `$...$` 或 `math` 字段**：`label: "Input $x_t$"`、`note` 或边 `label` 里写 `$K, V$`、节点 `math: "\\mathcal{L}_{\\mathrm{CE}}"`、`op` 圆算子 `symbol: "⊗"`。程序会用 MathJax 渲染成 Computer Modern 衬线斜体矢量轮廓（画板渲染无字形缺失），TikZ 导出时变回原生 `$...$`。**禁止在普通文字里写 Unicode 下标（`x₁`）或裸 `⊗`/`∇`**（触发 `unsupported-glyph` 门禁，画板字体缺失该字形）。
    - **善用学术图元**：`kind:"tensor"`（2.5D 特征图块，配 `dims:"64×64×64"` 尺寸）、`kind:"trapezoid"`（编码器 `taper:"right"` / 解码器 `taper:"left"`）、`kind:"tokens"`（`tokens:["$x_1$","$x_2$","…","$x_n$"]` 等宽 token 格条，超 9 项自动折叠省略号）、`kind:"op"`（⊕/⊗ 圆算子）、`repeat` 或 `stack`（数字自动 `×N` 层叠）、`state:"frozen"/"trainable"`（矢量雪花/火焰）、`verdict:"good"/"bad"`（矢量 ✓/✗）、`focus:true`（核心创新暖色，全图程序上限 2 个）。
    - **线型含义分明**：`main` 深灰实线前向流、`aux` 灰虚线残差/skip、`grad` 赭色点线梯度/损失监督（避免数据流与梯度流同线型）；不同线型含义用 `legend`（或自动图例）解释清楚。
    - **忠实性默认开启**：`paper` 下 `allowAutoEdges` 默认 `false`（没声明的相邻站不自动补连线）、`allowTransitiveReduction` 默认 `false`（不擅自删边），保证 100% 忠于作者的方法逻辑。
-   - **证据溯源（v2.7）**：从论文正文/方法段落提炼 IR 时，给关键节点与边补 `evidence:"explicit"|"derived"` 和 `source:"§3.1 / Eq.(4)"`；`evidencePolicy:"strict"` 下任何未溯源元素触发 Tier 1 硬否决，杜绝「模块瞎编、连线反了」（吸收 Agent2Figure 证据契约）。
+   - **证据溯源（v2.7）**：从论文正文/方法段落提炼 IR 时，给关键节点与边补 `evidence:"explicit"|"derived"` 和 `source:"§3.1 / Eq.(4)"`；`evidencePolicy:"strict"` 下任何未溯源元素触发 Tier 1 硬否决，抑制无出处的模块臆造与错误连接（参考 Agent2Figure 证据契约）。
 
 最小论文 IR 示例（横向方法图）：
 
@@ -182,7 +182,7 @@ node <本skill目录>/scripts/build-diagram.mjs ./ir.json \
 3. **画板官方兼容检查 `whiteboard-cli --check`**（`textOverflow` / `nodeOverlap` / `textOcclusion` 三项全 0，0 error 0 warning；脚本内部直接调 node 入口规避 Windows 含空格路径拆词）。
 4. **渲染出 `diagram.png` 并模型亲自目检（不可省！）**：机器全绿不等于好看。必须打开 `diagram.png` 目检：主链路是否一眼读通？有没有箭头方向别扭、标签归属含混、焦点被抢？目检不满意 → **改 IR 重跑 Phase 3**（只调 IR 结构/文案/容器归属/焦点标记，不改坐标）。
 
-单跑回归测试（验证门禁本身有效）：`cd <本skill目录> && npm test`（4 类图端到端四重门禁 + 7 个破坏红测）；全套测试为 `npm run test:all`（含 `test:styles`、`test:spine`、`test:methodology` 与 `test:paper`——后者覆盖 6 大论文骨架四重门禁、LaTeX 真编译零超框、Critic 单调性红测、豆腐字门禁红测、PPTX 保护契约与跨会场重导出）。
+单跑回归测试（验证门禁本身有效）：`cd <本skill目录> && npm test`（4 类图端到端四重门禁 + 7 个破坏红测）；全套测试为 `npm run test:all`（含 `test:styles`、`test:spine`、`test:methodology`、`test:paper`、`test:v27` 与 `test:feishu-native` 共 7 套测试，覆盖论文骨架门禁、LaTeX 编译超框检查、Critic 单调性、缺字门禁、证据溯源、多轮回归、飞书原生 OpenAPI 节点绑定与 CLI 安全契约）。
 
 ### Phase 5 · 第一阶段交付（预览确认）
 

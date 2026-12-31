@@ -53,4 +53,4 @@
 
 布局不变、整体换色即可从任意既有图派生（参考 `gen_variants.py` 思路）：按层带 y 区间
 分桶，逐行替换 zone/tab/node/bar/badge/icon/connector/text 的颜色属性。注意：
-**内嵌 `<rect>` 的图标行必须先于 rect 分支处理**，否则换色漏网（实测踩坑）。
+**内嵌 `<rect>` 的图标行必须先于 rect 分支处理**，否则换色漏网（实测验证）。

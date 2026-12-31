@@ -33,7 +33,7 @@
 - **禁项**：`<filter>`（含 feDropShadow）、`<pattern>`、`<clipPath>`、`<mask>`、渐变、`foreignObject`、外链 `<image>`、`font-family`。
 - **铁律**：文字 ≥14px（<12px 直接 error）；标题/副标题/正文含「金句/适用场景/优势vs局限/核心启示/示例演示」等纯架构风禁词即报错。
 - **图标覆盖**：每个非豁免 `data-box` 节点必须恰好有对应的 `data-icon-for` 内嵌图标（`data-kind="op"` 圆算子与 `data-no-icon="1"` 的学术纯排版块显式豁免——顶会 `model-anatomy` 66% 无图标；配图标节点则必须 100% 覆盖，禁 `[Icon]` 占位）。
-- **豆腐字形硬门禁（`unsupported-glyph`，v2.6 实测飞书字库白名单沉淀）**：`<text>` 中含飞书实测无字形会渲染成 `□` 的字符（Unicode 下标 `₀-₉`/`ₙ`/`ₜ`/`ᵢ`、上标 `⁰`/`ᵀ`、`⊗`、`∇`、`∉`/`⊂`/`⊆`/`∅` 等）或会渲染成突兀彩色 emoji 的 `↔`，直接报错并建议改用 `paper` 的 `"$x_1$"` / `math` / `symbol` 矢量公式写法。公式一律走 MathJax 矢量 `<path>` 组（`data-math`），且渲染前强制 `stroke="none"`（防飞书忽略 `stroke-width="0"` 把 `θ` 内孔描边填死）、把分数线 `<rect>` 转成 `<polygon>`（防被当成重叠节点）。
+- **缺字字形门禁（`unsupported-glyph`）**：`<text>` 中含飞书实测无字形会渲染成 `□` 的字符（Unicode 下标 `₀-₉`/`ₙ`/`ₜ`/`ᵢ`、上标 `⁰`/`ᵀ`、`⊗`、`∇`、`∉`/`⊂`/`⊆`/`∅` 等）或会渲染成突兀彩色 emoji 的 `↔`，直接报错并建议改用 `paper` 的 `"$x_1$"` / `math` / `symbol` 矢量公式写法。公式一律走 MathJax 矢量 `<path>` 组（`data-math`），且渲染前强制 `stroke="none"`（防飞书忽略 `stroke-width="0"` 把 `θ` 内孔描边填死）、把分数线 `<rect>` 转成 `<polygon>`（防被当成重叠节点）。
 - **重叠与走线**：节点 bbox 互叠（含菱形 polygon）；非正交斜段；`data-connector` 连线缺少对应 `polygon` 箭头（断头线）；连线穿过非端点节点；连线深入源/目标节点身体（`edge-pierces-own-node`，防回环斜切穿菱形内部）。
 - **边距与容器**：节点与连线距画布四边 ≥40px；分区容器（`data-zone`）内节点左右下净距 ≥30px、顶部 ≥46px；连线端点不悬空脱钩（`endpoint-detached`，时序图生命线语义豁免；母线分配支线豁免，改查精确接母线）。
 - **线条秩序三项硬门禁（Spine-Bus 沉淀）**：
@@ -89,7 +89,7 @@ npm run test:fast         # 跳过 whiteboard-cli（快，适合离线迭代）
 `compileFeishuNative` 从 `layout.json` 直接编译 `diagram.openapi.json`，测试 `tests/test-feishu-native.mjs` 校验：
 - 原生节点 id 唯一、几何字段合法、`locked: false`；类型限于 `composite_shape` / `text_shape` / `connector` / `svg`。
 - `connector` 数量 = IR 边数；`end.arrow_style === "triangle_arrow"`；`start/end` 的 `position` 与 `attached_object` **二选一**；`attached_object.id` 必须指向存在的卡片；带标签连线生成原生 `captions.data`。
-- 排版预设只输出飞书原生 Text 字段（无 `font_family`），字号 ≥14px；数学转安全纯文本无豆腐字形；图标 `<g data-icon-for>` 用平衡 `<g>` 提取为独立 `svg` 节点。
+- 排版预设只输出飞书原生 Text 字段（无 `font_family`），字号 ≥14px；数学转飞书兼容纯文本避免缺字；图标 `<g data-icon-for>` 用平衡 `<g>` 提取为独立 `svg` 节点。
 - CLI 安全契约：未确认 `--overwrite` 一律拒绝；token 遮蔽；`user` 身份状态如实返回。
 
 ## 工程教训（写门禁必须遵守的原则）
@@ -98,4 +98,4 @@ npm run test:fast         # 跳过 whiteboard-cli（快，适合离线迭代）
 2. **碰撞检测用包络，渲染必须与包络对齐**：标签碰撞框的大小/文字基线位置必须和实际渲染出的文字位置一致，否则差 2px 就会漏判骑跨。用真实 `getBBox()` 是最终裁决。
 3. **硬约束先筛、软偏好再排（Hard-Filter, Then Rank）**：用「加权扣分取最小」选位置，权重一旦漏项就会选出违规点。必须先过滤掉违反任何一条硬约束的候选，再按美观距离排序。
 4. **好路径不二次扭曲**：布局引擎给出的干净正交折线原样保留，只在检测到穿身等异常时做局部修复。
-5. **门禁全绿 ≠ 视觉好看**：必须保留「模型 Read PNG 目检」环节，并把目检发现的新缺陷沉淀为新的自动化门禁或红测试样本（本次所有门禁均源于真实踩坑闭环）。
+5. **门禁全绿 ≠ 视觉好看**：必须保留「模型 Read PNG 目检」环节，并把目检发现的新缺陷沉淀为新的自动化门禁或红测试样本（门禁规则均源于实测缺陷闭环）。

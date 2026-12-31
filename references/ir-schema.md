@@ -33,7 +33,7 @@
 | `note` | 可选一行小注（14px 灰），**视觉宽度 ≤14 个汉字**（英文按 0.65 字折算）。超宽会被 IR 预检拒绝 |
 | `icon` | IconPark 英文关键词或中文语义（程序内置同义词表自动纠偏；找不到自动用 35 手绘图标兜底）。常用映射见下 |
 | `kind` | `card`（默认架构卡）/ `process` / `start` 或 `end`（起止药丸）/ `pill` / `decision`（菱形）/ `op`（圆算子，配 `symbol`）/ `tensor`（2.5D 特征图块，配 `dims`）/ `trapezoid`（梯形模块，配 `taper`）/ `tokens`（token 方格条，配 `tokens` 数组） |
-| `symbol` | `kind:"op"` 圆算子符号（默认 `+`；支持 `+ ⊕ ⊙ × C`，其它如 `"⊗"`、`"\\otimes"` 自动走 MathJax 矢量轮廓避免豆腐字） |
+| `symbol` | `kind:"op"` 圆算子符号（默认 `+`；支持 `+ ⊕ ⊙ × C`，其它如 `"⊗"`、`"\\otimes"` 自动走 MathJax 矢量轮廓避免缺字） |
 | `dims` / `taper` / `tokens` | `tensor` 尺寸标注（如 `"64×64×64"`，缺省用 `note`）/ `trapezoid` 收窄方向（`"right"` 左宽右窄编码，`"left"` 解码扩张）/ `tokens` 方格文本数组（支持 `"$w_1$"` LaTeX 数学；>9 项自动中间省略号折叠） |
 | `state` / `verdict` / `badge` / `math` | `state:"frozen"/"trainable"`（雪花/火焰矢量角标）/ `verdict:"good"/"bad"/"star"`（✓/✗/★）/ `badge` 自定义短文本角标（如 `"LoRA"`）/ `math` 独立 LaTeX 公式字符串（如 `"\\frac{a}{b}"`，卡片第二行渲染）。右上角角标一角一标，优先级 `verdict > state > badge > stack` |
 | `repeat` / `stack` | 重复层叠：`repeat: 6` 或 `stack: 6`（数字自动写成 `"×6"`）→ 卡片层叠轮廓线 + `×N` 标记 |
