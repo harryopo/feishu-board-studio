@@ -66,7 +66,7 @@ FigGenie 对 3,274 张设计首图的聚类：**58% 的好图同时属于 1~2 �
 
 ### 2.2 飞书画板字形白名单与 LaTeX 公式（v2.6 实测）
 
-我们实测了飞书 `whiteboard-cli` 字体渲染，发现 **`₀₁₂ₙₜᵢ` 等 Unicode 下标、`⊗`、`∇` 会渲染成豆腐块 `□`**，`↔` 会变成突兀的蓝色 emoji！为此：
+实测飞书 `whiteboard-cli` 字体渲染表明，`₀₁₂ₙₜᵢ` 等 Unicode 下标及 `⊗`、`∇` 会渲染为缺字方框 `□`，`↔` 会被渲染为彩色 emoji。规则如下：
 
 - **硬门禁 `unsupported-glyph`**：`<text>` 里出现上述字符直接报错，并给出修复建议。
 - **画板纯文本安全符号**：`⊕ ⊙ × ÷ → ← ↑ ↓ ⇒ ⇐`、希腊字母（`α β γ θ λ μ π σ φ` 等）、`∑ ∏ ∫ ∞ ≈ ≠ ≤ ≥ ± √ ∂`、`✓ ✗ ★ ☆ ① ② ③`、`…`。
@@ -218,7 +218,7 @@ FigGenie 对 3,274 张设计首图的聚类：**58% 的好图同时属于 1~2 �
 - **Tier 1（底线门槛）**：
   - 外部四重硬门禁全绿：自研静态几何 + Chromium 像素遮挡/DOM 实测（**strict：0 error 0 warning**）+ `validate-diagram.mjs`（0/0）+ 飞书官方 `whiteboard-cli --check`（`textOverflow`/`nodeOverlap`/`textOcclusion` 全 0）；数学矢量组也纳入了容器归属、文字碰撞、边标签距离检查。
   - Critic Tier 1 内部结构红线：连线交叉 < 4（“意面线”红线）、节点零重叠、连线不穿非端点模块。
-  - **证据溯源红线（v2.7，Agent2Figure）**：`evidencePolicy:"strict"` 下每个节点与每条连线都必须有 `evidence:"explicit"|"derived"` 与 `source`，否则记 `evidence-missing` 否决。防的是「模块瞎编、连线反了」这类几何检查抓不到的内容错误。
+  - **证据溯源红线（v2.7，Agent2Figure）**：`evidencePolicy:"strict"` 下每个节点与每条连线均须声明 `evidence:"explicit"|"derived"` 与 `source`，否则记 `evidence-missing` 否决，用于抑制无原文出处的模块臆造与错误连接。
 - **Tier 2（排名打分，满分 100）**：
   - **简洁性 Conciseness（35 分）**：文字词数克制（英文词数 + 中文折半；>12 词扣分，>15 词记入 `concisenessRedFlags` 严重长句红旗）、标签平均宽度不臃肿、模块数符合对应 `paperKind` 的 `node_budget`（FigGenie q3/p90）、非“裸骨架”（FigGenie `ai.bare`：≤5 个模块且文本项过少时建议补真实维度/样本/公式，而非无脑吹“越简单越好”）。
   - **美观度 Aesthetics（65 分）**：
@@ -346,7 +346,7 @@ node scripts/export-publication.mjs <输出目录>/layout.json --out-dir <新目
 | **编码不给 key**（颜色/虚线含义只在图注里） | **41% 好图被批**（好图最普遍缺陷第一名） | 自动图例 / 显式 `legend` / 首条边直接写 label；冻结训练色必须配雪花火焰 |
 | **靠位置暗示关系**（A 放 B 旁边不画箭头，靠读者猜） | **31% 好图被批** | 读者需要知道的关系就画 `edges` 箭头，不依赖布局位置或同名 |
 | **所有重复块画 N 份** | FigGenie shape-zoo 反模式 | 画一份加 `stack`/`repeat`（`×N` 层叠）或放进 `×N` 容器 |
-| **Unicode 下标直接打进画板文字** | 飞书实测 `x₁` → `x□` 豆腐块（触发 `unsupported-glyph`） | 写 `"$x_1$"` 行内公式，自动矢量 LaTeX 渲染 |
+| **Unicode 下标直接打进画板文字** | 飞书实测 `x₁` 渲染为缺字方框（触发 `unsupported-glyph`） | 写 `"$x_1$"` 行内公式，自动矢量 LaTeX 渲染 |
 | **红绿是唯一区分信号**（色盲不友好） | 对比图色觉陷阱 | 同时给 ✓/✗（`verdict`）、形状/文字标签或图例文字说明 |
 
 ---

@@ -2,72 +2,44 @@
 
 ## 2.8.0 (2026-12-30)
 
-### 飞书原生可编辑优先 + CLI 全闭环 + 原生排版预设
+### Native OpenAPI Nodes, CLI Writeback Loop & Typography Presets
 
-用户明确指出「飞书的最大特点就是可编辑」。本版本从写入侧重构，不再把 SVG 当纯视觉快照导入，完整补齐飞书 CLI 能力接线。
-
-- **原生 OpenAPI 节点编译器（`scripts/lib/feishu-native.mjs`）**：从 `layout.json` 直接编译 `diagram.openapi.json`（`build-diagram.mjs` 默认自动产出，`--no-openapi` 关闭）：
-  - `composite_shape` 原生形状（圆角矩形/菱形/梯形/立方体/椭圆）+ 原生可编辑 `text`；`text_shape` 标题/小注/图例；独立可选中 `svg` 图标节点（平衡 `<g>` 提取）。
-  - `connector` 原生直角折线 + `turning_point` + `end.arrow_style:"triangle_arrow"` + 原生可编辑 `captions.data`；**`start/end.attached_object: {id, snap_to, position}` 端点绑定到卡片节点**（遵循官方 `position` 与 `attached_object` 二选一契约），移动卡片时连线自动跟随。
-  - 数学公式落为飞书安全纯文本（无豆腐字形），避免公式变成不可编辑的静态矢量块。
-- **4 套飞书原生排版预设（`--typography-preset classic|academic|compact|presentation`）**：飞书硬编码 Noto Sans SC、不支持 `font-family` 与文本混排，预设严格只调原生 `font_weight` / `italic` / `font_size` / `horizontal_align` / `vertical_align` / `text_color`，字号 ≥14px。
-- **飞书 CLI 全闭环（`scripts/lib/feishu-cli.mjs` + `scripts/feishu-publish.mjs`）**：认证检测与两步设备流引导、文档 token 解析（`--doc-url` / `--create-doc-title`）、`--overwrite --dry-run` 覆盖探测、幂等写入（未确认拒绝覆盖）、`+export --output-type raw --output <file>` 读回复核（`feishu-readback.json`）、`+export preview` / `+query`；`whiteboard-cli -f svg -t openapi -F data` 作为对照兜底通道。Windows 下解析 `lark-cli.cmd` 真实 JS 入口用 `process.execPath` 直跑，规避 Node 22 `EINVAL` 与 `&` 拆参；token 全程遮蔽。
-- **文档与测试**：`SKILL.md` Phase 6/7、`references/write-and-verify.md` 重写、IR Schema / 质量门禁 / 中英 README / Banner 同步；新增第 7 套测试 `tests/test-feishu-native.mjs`（9 项全绿），全 7 套测试 ALL PASS。
-- **验证缺口（如实说明）**：本机 `lark-cli` user 身份 refresh token 已于 2026-09-14 过期，真实云端写入与读回未能执行；本地已完整验证原生节点结构、CLI 参数、dry-run 契约、认证状态探测与对照通道。
+- **Native OpenAPI node compiler (`scripts/lib/feishu-native.mjs`)**: compiles `layout.json` directly into `diagram.openapi.json` (emitted by default; `--no-openapi` to disable), replacing SVG snapshot import:
+  - `composite_shape` with native editable `text`, `text_shape` labels and titles, and standalone selectable `svg` icon nodes (balanced `<g>` extraction).
+  - `connector` with `right_angled_polyline`, `turning_point`, `end.arrow_style: "triangle_arrow"`, native `captions.data`, and `start/end.attached_object: {id, snap_to, position}` endpoint binding so connectors follow cards when moved.
+  - Formulas emitted as font-safe plain text in native nodes; mathematical vector outlines remain available in SVG/TikZ/PDF exports.
+- **Native typography presets** (`--typography-preset classic|academic|compact|presentation`): limited to Feishu-native `font_weight`, `italic`, `font_size`, alignment, and `text_color` (font family fixed to Noto Sans SC; text runs not supported); minimum font size 14px.
+- **Feishu CLI writeback loop (`scripts/lib/feishu-cli.mjs`, `scripts/feishu-publish.mjs`)**: auth status check and two-step device-flow guidance, board token resolution (`--whiteboard-token` / `--doc-url` / `--create-doc-title`), `--overwrite --dry-run` probe, idempotent write guarded by `--yes` on overwrite, `+export --output-type raw` readback verification (`feishu-readback.json`), `preview` / `+query` export, and `whiteboard-cli -f svg -t openapi -F data` fallback. Windows invocations execute the resolved JS entry directly to avoid `.cmd` `EINVAL` and shell splitting; tokens are masked in logs.
+- **Verification**: new test suite `tests/test-feishu-native.mjs` (9 tests); all 7 test suites pass. Live cloud write/readback was not executed because the local `lark-cli` user refresh token had expired.
 
 ## 2.7.0 (2026-12-30)
 
-### 证据溯源 + 多轮改图防漂移 + 确定性感知审计
+### Evidence Grounding, Revision Regression & Perceptual Audit
 
-对标 2026 年学术配图赛道最新公开研究，将三项有量化证据支撑的能力增量接入 `paper` 范式，不改动 7 范式/5 骨架/四重门禁/出版导出的既有行为：
-
-- **元素级证据溯源（吸收 Agent2Figure，AAAI 2027 / arXiv:2612.02439）**：
-  - `IR` 的 Node 与 Edge 新增 `evidence: "explicit"|"derived"|"missing"` 与 `source` 字段，顶层新增 `evidencePolicy: "strict"|"report"`。
-  - `lib/paper-critic.mjs` 新增 `evidenceAudit`：只认当前 IR 声明（不回退读取 layout 可能残留的上一版元数据），输出三档计数、覆盖率、来源清单与 `strictViolations`；`strict` 下任何未溯源节点/边触发 Tier 1 `evidence-missing` 硬否决。总分 100 分权重保持不变。
-- **多轮改图回归门禁与类型化编辑台账（吸收 PaperBanana-Interact arXiv:2608.30241 与 CRAFTER arXiv:2605.30611）**：
-  - 新增 `lib/revision-ledger.mjs`：`baselineFromDir`、`loadRevisionSpec`、`checkRevision`、`appendEditLog`、`writeRevisionReport`；支持 `must-keep` / `must-remove` / `constraint` 断言、`preserveBaseline` 遗忘检测、`driftThreshold` 质量漂移检测（默认 3 分）。
-  - `lib/paper-builder.mjs` 在四重门禁后追加回归门禁；任一回归失败即**回退历史最优**（原 `diagram.svg` / `figure.pdf` 不被覆盖），写 `revision-regression.json` 与 `qa-failure.json`；成功时追加 `edit_log.json` 并把 `revision` 写入 `paper-critique.json` / `qa-report.json`。
-  - `build-diagram.mjs` 新增 CLI：`--evidence-policy`、`--requirements`、`--baseline`、`--preserve-baseline`、`--revision-log`。
-- **SciFig-Eval 确定性感知审计（吸收 SciFig arXiv:2601.04390）**：
-  - `perceptualAudit` 输出画布利用率、留白均衡（4×3 网格占位方差）、数据墨水比、对齐一致性、无重叠、色相克制（可选实测颜色与字号数组）等 0–10 客观指标；WCAG 对比度明确交由几何门禁、不伪造测量值。仅作诊断，不参与 100 分排名。
-- **文档与测试**：`SKILL.md`、`references/ir-schema.md`、`references/paper-figures.md`、`references/quality-gates.md`、中英 README 与 Banner 同步至 v2.7；新增第 6 套测试 `tests/test-v27.mjs`（15 项，含 strict 红绿、遗忘/漂移红测、历史最优回退 SHA256 不变、CLI 端到端），全 6 套测试 ALL PASS。
+- **Element-level evidence grounding** (Agent2Figure, arXiv:2612.02439): `evidence` (`explicit|derived|missing`) and `source` on nodes and edges, plus `evidencePolicy: "strict"|"report"`. `evidenceAudit` reports coverage and sources from the current IR only; `strict` mode raises a Tier 1 `evidence-missing` veto for ungrounded elements.
+- **Multi-turn revision guards** (PaperBanana-Interact arXiv:2608.30241, CRAFTER arXiv:2605.30611): new `lib/revision-ledger.mjs` with `must-keep` / `must-remove` / `constraint` assertions, `preserveBaseline` forgetting detection, and `driftThreshold` quality-drift checks (default 3 points). Failed regressions keep historical outputs untouched and write `revision-regression.json`; passing turns append to `edit_log.json`. New CLI flags: `--evidence-policy`, `--requirements`, `--baseline`, `--preserve-baseline`, `--revision-log`.
+- **SciFig-Eval deterministic perceptual audit** (arXiv:2601.04390): `perceptualAudit` reports canvas utilization, whitespace balance, ink economy, alignment, overlap freedom, and color restraint; WCAG contrast remains delegated to the geometry gate. Diagnostic only, excluded from the 100-point score.
+- **Tests**: new `tests/test-v27.mjs` (15 tests); all 6 test suites pass.
 
 ## 2.6.1 (2026-12-30)
 
-### 打包补全修复
+### Packaging Fix
 
-- 补入 v2.6.0 提交时漏纳入 Git 索引的 `scripts/lib/publication.mjs`（出版导出编排模块），修复全新 `git clone` 运行 paper 构建时的 `ERR_MODULE_NOT_FOUND`。发布流程新增「全仓相对导入与 Git 跟踪文件一致性核对 + 全新目录克隆验收」。
+- Added `scripts/lib/publication.mjs` (missing from the `v2.6.0` Git index, causing `ERR_MODULE_NOT_FOUND` in clean clones). Added a release check verifying that all relative imports are git-tracked, plus a clean-clone build verification.
 
 ## 2.6.0 (2026-12-30)
 
-### 论文配图深度升级：吸纳 PaperBanana、FigGenie、AutoFigure、TikZ 的学术配图流水线（Paper Critic + 矢量 LaTeX 公式 + 5 大论文骨架 + 真实编译 PDF + 原生可编辑 PPTX）
+### Academic Figure Pipeline (Paper Critic, LaTeX Math, Five Archetypes, PDF & PPTX Export)
 
-本版本针对「想画顶会论文那种架构图、配图」的需求做系统增强，规则来自对 PaperBanana / PaperVizAgent（arXiv:2601.23265，Apache-2.0）、FigGenie（3,528 篇 AI 顶会 Figure 1 与 16,105 张系统插图统计，MIT）与 Google NeurIPS 2025 Diagram Style Guide 的一手规范调研（署名与许可见 `THIRD_PARTY_NOTICES.md`）。
+Methodology and thresholds distilled from PaperBanana / PaperVizAgent (arXiv:2601.23265, Apache-2.0), FigGenie (MIT), and the Google NeurIPS 2025 Diagram Style Guide (see `THIRD_PARTY_NOTICES.md`).
 
-- **Paper Critic 两级评审与多候选自动寻优（`lib/paper-critic.mjs` + `lib/paper-builder.mjs`）**：
-  - 对应 PaperBananaBench 两级决策：Tier 1 可读/结构底线（连线零重叠、交叉 <4、四重硬门禁 strict 0 error 0 warning）一票否决；Tier 2 按 **Conciseness（35）+ Aesthetics（65）** 打分（词数与长句超载红旗、FigGenie `node_budget` 与 `ai.bare` 裸骨架检测、弯折数/回绕/交叉、宽高比与按会场版心折算印刷高度、行列对齐率与质心偏移、焦点配额与颜色/线型/状态编码解释完备性）。
-  - `paper` 构建默认在同骨架内生成间距候选（绝不擅自翻转主方向），快筛后取 Critic 前 3 名跑满严格四重门禁，选全过最高分者原子发布；输出 `paper-critique.json`（含 `suggestions`、`concisenessRedFlags` 与 FigGenie §6 融合的 8 条 `visualReviewChecklist`），支撑 Agent 执行 PaperBanana 式 Critic-Refiner 自迭代。
-- **科研忠实性契约（Faithfulness）**：`paper` 默认 `allowAutoEdges: false`（布局器不再自动给相邻站补未声明连线）与 `allowTransitiveReduction: false`（不再在重试中做传递约简删边），`qa-report.json` 的 `fidelityLedger` 明确记录 `autoEdgesAdded: 0`、`removedTransitiveEdges: []`。
-- **原生 LaTeX 矢量公式引擎（`lib/math-tex.mjs`，本地离线 MathJax）**：
-  - 支持 `label`/`note`/边 `label` 内 `$... 与文字**共基线混排**、节点 `math` 独立公式行与 `op` 算子 LaTeX 符号。画板中渲染为 Computer Modern 衬线斜体矢量轮廓，TikZ 导出中原样还原为 `$...。
-  - **实测破解飞书画板两大渲染陷阱**：① MathJax 默认 `stroke-width="0"` 在画板被忽略导致 `θ` 内孔被描边填实 → 强制 `stroke="none"`；② 分数线的 `<rect>` 会被画板当重叠节点 → 自动转 `<polygon>`。
-  - **豆腐字形硬门禁 `unsupported-glyph`**：实测发现画板把 Unicode 下标（`x₁`）与 `⊗`/`∇` 渲染为 `□`，门禁强制拦截并提示用 `$...；另内置 `sanitizeTexInput` 容错修复被 JS/JSON 转义吞掉的反斜杠（`\t`→TAB 等）。
-- **学术图元与五套色板（`render-paper.mjs`）**：
-  - 新节点 `kind`：`tensor`（2.5D 特征图块，7px 顶/侧面明度多边形 + `dims` 尺寸标注）、`trapezoid`（梯形编码/解码器 `taper`）、`tokens`（等宽 token 方格条，超 9 项自动省略号折叠）；`op` 支持 `⊗` 等矢量符号。
-  - 新标记：`state: frozen/trainable`（IconPark 矢量雪花/火焰）、`verdict: good/bad/star`（纯矢量折线勾叉与星）、`badge` 自定义角标；数字 `stack` 自动补 `×` 前缀；右上角一角一标。
-  - **模型解剖默认无图标**（66% 顶会 anatomy 无图标，纯文字学术块），显式写 `icon` 才画（新增 `data-no-icon` 门禁豁免）。新增色板 `office`（office-pastel）、`state`（frozen-trainable）、`verdict`（对比），保留 `neurips` 与 `grayscale`；新增 `style:"grad"` 梯度监督线型、Auto-Legend 自动图例与 `legend` `role`/线样/图标多形态、面板字母 `containers[].tag`（`(a)`/`(b)`）。
-- **四大顶会骨架布局引擎**：
-  - `layout: "unet"`（`lib/layout-paper-u.mjs`）：左右臂镜像同高、同层 skip 纯水平直连、底部瓶颈对称 L 形桥、输入挂左输出挂右；
-  - `layout: "dual-column"`（`lib/layout-paper-seq2seq.mjs`）：自下而上（或向下）双柱对齐、同列相邻纯垂直、跨层残差走容器外侧道、K/V 同源扇出走容器间走廊垂直母线；
-  - `layout: "contrast"`（`lib/layout-paper-contrast.mjs`）：多泳道严格列 x 与面板宽对齐、相邻列水平直连、泳道下独立跳跃通道、行尾 ✓/✗；
-  - `layout: "grid"`（`lib/layout-paper-grid.mjs`）：等大卡片网格与分组面板（贡献马赛克/范围总览）。
-  - 横向 Spine-Bus 升级：逐对走廊宽度自适应边标签包络（加密标签候选采样防漏掉窄窗口）、无跳跃时不预留多余顶部空间、侧挂不打散主轴、多车道 40px 步距标签零穿字、内置与门禁同源预筛的避障路径选择器 `pickCleanPath`。
-- **出版级导出（`export-tikz.mjs`、`export-pptx.mjs`、`lib/publication.mjs`、`scripts/export-publication.mjs`）**：
-  - **`figure.tex`**：可直接 `\input{}` 的 TikZ 片段（`\begingroup\endgroup` 颜色隔离、原生 `$...、会场 pt 版心宽度自适应 7.5pt 起、硬下限 6pt、图例独立 pt 带自动换行）。采用**分段单调坐标重映射**（节点区间与走廊分开伸缩，严格单调双射保持正交/包含/零交叉拓扑）。
-  - **`figure.pdf`**：自动探测本机 `pdflatex`/`xelatex`（如 TinyTeX），中文自动 `xelatex`+xeCJK；编译时用 **TeX `\wd` 实测每个标签行精确 pt 宽度**（零估算误差）驱动牛顿定点反馈迭代（≤3 轮收敛到 0 超框、0 Overfull），产出精确单页无白边矢量 PDF。有 Ghostscript/`rungs` 时可输出 PDF 预览 PNG。
-  - **`diagram.pptx`**（pptxgenjs）：原生形状（roundRect/ellipse/trapezoid/cube/line）+ 原生富文本（Cambria Math 斜体数学段）+ 原生连接线箭头；Selection Pane 语义命名；**默认不覆盖已存在 PPTX**（另存 `diagram.generated.pptx` 保护手改，`--force-pptx` 才覆盖）。
-  - 支持 `--venue` / `--column` 换会场（NeurIPS 396pt / CVPR 495pt 或单栏 237pt 等）一键重导出而无需重画白版。
-- **测试与文档**：新增 `tests/test-paper.mjs`（`npm run test:paper`）与 `npm run test:all` 总入口；新增权威文档 `references/paper-figures.md`、`THIRD_PARTY_NOTICES.md`，更新 `ir-schema.md`、`quality-gates.md`、`style-paradigms.md`、`SKILL.md` 与中英文 README；6 张新骨架样图四重门禁全 0/0、Critic 均 ≥89 分、LaTeX PDF 全部 0 Overfull 且 `fitViolations` 为空。既有四套测试全部零回归通过。
+- **Paper Critic two-tier review and multi-candidate selection (`lib/paper-critic.mjs`, `lib/paper-builder.mjs`)**: Tier 1 readability and fidelity vetoes; Tier 2 Conciseness (35) + Aesthetics (65) scoring using node budgets, `ai.bare` detection, routing length/bends, aspect and print-height bands, alignment, and legend completeness. Candidate spacing variants are evaluated within the chosen skeleton and published atomically with `paper-critique.json`.
+- **Faithfulness contract**: `allowAutoEdges: false` and `allowTransitiveReduction: false` by default in `paper`, recorded in `fidelityLedger`.
+- **Offline LaTeX vector math (`lib/math-tex.mjs`, local MathJax)**: inline `$...$` and `math` fields rendered as Computer Modern vector outlines (`stroke="none"`, fraction bars converted to `<polygon>`). `unsupported-glyph` gate rejects Unicode subscripts and symbols missing from the whiteboard font; `sanitizeTexInput` restores backslashes lost to JSON/JS escape sequences.
+- **Academic primitives and five palettes (`render-paper.mjs`)**: `tensor`, `trapezoid`, `tokens`, `op`, `state` (`frozen`/`trainable`), `verdict`, `badge`, numeric `stack` (`×N`), and `grad` supervision lines. Palettes: `neurips`, `office`, `state`, `verdict`, `grayscale`, plus auto-legend and panel tags.
+- **Layout engines**: `unet`, `dual-column`, `contrast`, and `grid` archetypes; horizontal Spine-Bus enhancements for label envelopes, residual lanes, and obstacle-avoiding path selection.
+- **Publication exports (`export-tikz.mjs`, `export-pptx.mjs`, `lib/publication.mjs`, `scripts/export-publication.mjs`)**: `\input`-ready `figure.tex`; TeX-compiled `figure.pdf` with `\wd` width measurement and bounded Newton refinement (≤3 passes, 0 Overfull, 0 overflow, font size ≥6pt); native editable `diagram.pptx` with hand-edit protection; venue re-export without relayout.
+- **Tests and docs**: added `tests/test-paper.mjs`, `npm run test:all`, `references/paper-figures.md`, and `THIRD_PARTY_NOTICES.md`.
 
 ## 2.5.0 (2026-12-30)
 

@@ -9,7 +9,7 @@ description: >
   TikZ 配图、可编辑论文 PPT 配图、矢量论文 PDF 图。
   IR 声明式输入 + 自动布局（TALA 网格锁定/自由 TALA/ELK 多策略寻优/时序确定性布局/横纵主干总线/U 型对称/双柱/镜像对比泳道/网格），模型不再手算坐标；
   四重硬门禁（几何与像素级遮挡门禁、静态语义校验、官方 whiteboard-cli 兼容检查、渲染 PNG）+ 自动重试；
-  paper 范式内置 Paper Critic 两级评审与多候选择优、元素级证据溯源（explicit/derived/missing）、多轮改图回归门禁（防遗忘/防质量漂移/历史最优回退）、SciFig-Eval 确定性感知审计、LaTeX/MathJax 矢量公式（无豆腐字）、出版级 TikZ/LaTeX PDF 与原生可编辑 PPTX 导出。
+  paper 范式内置 Paper Critic 两级评审与多候选择优、元素级证据溯源（explicit/derived/missing）、多轮改图回归门禁（防遗忘/防质量漂移/历史最优回退）、SciFig-Eval 确定性感知审计、LaTeX/MathJax 矢量公式（无缺字问题）、出版级 TikZ/LaTeX PDF 与原生可编辑 PPTX 导出。
   v2.8 从 layout 直接编译飞书 OpenAPI 原生可编辑节点（composite_shape/text_shape/connector 端点附着绑定 + 原生三角箭头 + captions + 独立 svg 图标），4 套飞书原生排版预设（仅字重/斜体/字号/对齐/主题色，不臆造 font-family），并提供 lark-cli 认证检测、dry-run 覆盖探测、幂等写入、+export raw 读回复核的完整 CLI 闭环。
   纯架构图风默认（淡彩分区+数字徽章+IconPark 图标覆盖，零解释文字），另含 6 套风格范式与论文专用范式。覆盖 lark-cli 认证、写入飞书画板原生节点。
 agent_created: true
@@ -64,7 +64,7 @@ metadata:
    - 技术路线图/研究框架 → `layout: "spine"` + `direction: "DOWN"` + `paperTheme: "grayscale"`（黑白打印安全）。
 3. **写论文 IR 的五条铁律**：
    - **模型解剖默认不写图标**（顶会 `model-anatomy` 66% 无图标，纯文字模块更地道）；只有 `actor-interaction`（角色交互）或用户明确要求时才写 `icon`。
-   - **公式一律写 `$...$` 或 `math` 字段**：`label: "Input $x_t$"`、`note` 或边 `label` 里写 `$K, V$`、节点 `math: "\\mathcal{L}_{\\mathrm{CE}}"`、`op` 圆算子 `symbol: "⊗"`。程序会用 MathJax 渲染成 Computer Modern 衬线斜体矢量轮廓（画板里清晰无豆腐块），TikZ 导出时变回原生 `$...$`。**禁止在普通文字里写 Unicode 下标（`x₁`）或裸 `⊗`/`∇`**（会触发 `unsupported-glyph` 门禁——画板实测渲染为 `□`）。
+   - **公式一律写 `$...$` 或 `math` 字段**：`label: "Input $x_t$"`、`note` 或边 `label` 里写 `$K, V$`、节点 `math: "\\mathcal{L}_{\\mathrm{CE}}"`、`op` 圆算子 `symbol: "⊗"`。程序会用 MathJax 渲染成 Computer Modern 衬线斜体矢量轮廓（画板里清晰无豆腐块），TikZ 导出时变回原生 `$...$`。**禁止在普通文字里写 Unicode 下标（`x₁`）或裸 `⊗`/`∇`**（触发 `unsupported-glyph` 门禁，画板字体缺失该字形）。
    - **善用学术图元**：`kind:"tensor"`（2.5D 特征图块，配 `dims:"64×64×64"` 尺寸）、`kind:"trapezoid"`（编码器 `taper:"right"` / 解码器 `taper:"left"`）、`kind:"tokens"`（`tokens:["$x_1$","$x_2$","…","$x_n$"]` 等宽 token 格条，超 9 项自动折叠省略号）、`kind:"op"`（⊕/⊗ 圆算子）、`repeat` 或 `stack`（数字自动 `×N` 层叠）、`state:"frozen"/"trainable"`（矢量雪花/火焰）、`verdict:"good"/"bad"`（矢量 ✓/✗）、`focus:true`（核心创新暖色，全图程序上限 2 个）。
    - **线型含义分明**：`main` 深灰实线前向流、`aux` 灰虚线残差/skip、`grad` 赭色点线梯度/损失监督（避免数据流与梯度流同线型）；不同线型含义用 `legend`（或自动图例）解释清楚。
    - **忠实性默认开启**：`paper` 下 `allowAutoEdges` 默认 `false`（没声明的相邻站不自动补连线）、`allowTransitiveReduction` 默认 `false`（不擅自删边），保证 100% 忠于作者的方法逻辑。

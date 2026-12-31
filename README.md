@@ -38,8 +38,8 @@
 
 - **模型只写结构（IR JSON），程序算所有坐标**：声明节点、分区和连线即可，正交走线、箭头方向、避让与对齐全部交给布局引擎。
 - **7 套「风格范式」（Style Paradigms），不是换色调**：每套范式有独立的卡片造型、图标摆位、线型语言、色彩角色和程序强制纪律（例如 `editorial` 强制全图最多 2 个焦点，`paper` 默认纯排版学术块与 LaTeX 矢量公式）。
-- **飞书原生可编辑优先（v2.8 重磅升级）**：不再把 SVG 当视觉快照导入。直接从 `layout.json` 编译飞书 OpenAPI 原生节点 `diagram.openapi.json`（`composite_shape` 原生形状 + `text_shape` 原生文本 + `connector` 原生三角箭头且 `start/end.attached_object` 端点绑定卡片，移动卡片时连线自动跟随 + 独立可选中 `svg` 图标），配套 4 套原生排版预设与 `lark-cli` 认证检测 / dry-run 覆盖探测 / 幂等写入 / `+export raw` 读回复核完整闭环。
-- **论文级学术配图流水线（v2.7 升级）**：内置 `paper` 范式吸收 PaperBanana（两级评审与 Critic 迭代）、FigGenie（3,528 篇顶会 Figure 1 统计骨架）、Agent2Figure（元素级证据溯源）、PaperBanana-Interact / CRAFTER（多轮改图防遗忘与防漂移）、SciFig-Eval（确定性感知审计）与 TikZ 排版规范——**Paper Critic 多候选择优 + 五大论文骨架 + 证据溯源 strict 门禁 + 回归门禁与历史最优回退 + 离线 LaTeX 矢量公式（杜绝画板豆腐字）+ 真实 LaTeX 编译 `figure.pdf` + `figure.tex` + 原生可编辑 `diagram.pptx`**，本地离线、零外部模型 API。
+- **飞书原生可编辑节点（v2.8）**：从 `layout.json` 直接编译飞书 OpenAPI 原生节点 `diagram.openapi.json`（`composite_shape` 原生形状、`text_shape` 原生文本、`connector` 原生三角箭头且 `start/end.attached_object` 端点绑定卡片，移动卡片时连线自动跟随，以及独立可选中 `svg` 图标），配套 4 套原生排版预设与 `lark-cli` 认证检测、dry-run 覆盖探测、幂等写入、`+export raw` 读回复核链路。
+- **学术配图流水线（`paper` 范式）**：综合 PaperBanana（两级评审与 Critic 迭代）、FigGenie（顶会 Figure 1 统计骨架）、Agent2Figure（元素级证据溯源）、PaperBanana-Interact / CRAFTER（多轮改图回归约束）、SciFig-Eval（确定性视觉审计）与 TikZ 排版规范——提供 **Paper Critic 多候选择优、五大论文骨架、证据溯源 strict 门禁、回归门禁与历史最优回退、离线 LaTeX 矢量公式、LaTeX 编译 `figure.pdf`、`\input` 兼容 `figure.tex` 与原生可编辑 `diagram.pptx`**，全部本地离线运行，不依赖外部模型 API。
 - **四重硬门禁 + 自动重试闭环**：任何一张图在交付前必须通过几何/像素遮挡检查、静态语义校验、官方画板兼容检查和渲染目检；不过关自动换引擎或加间距重排。
 - **6 秒级出图，100% IconPark 真图标**：图标程序化内嵌（与飞书画板内置 IconPark 同源），带同义词纠偏与兜底，禁止 `[Icon]` 占位。
 - **既是独立 CLI 工具，也是 Agent Skill**：无需飞书账号即可本地批量出 PNG/SVG；接入 `lark-cli` 后一键写入飞书，变成**可继续编辑的画板原生节点**。
@@ -119,7 +119,7 @@
 
 ## 学术 / 论文图范式（`paper`，v2.6 深度升级）
 
-不只是“换个浅色皮肤”——我们把 **PaperBanana** 的两级评价与 Critic 迭代闭环、**FigGenie** 从 3,528 篇顶会 Figure 1 统计出的图种与版式规律、**NeurIPS 2025 官方风格指南**和 **TikZ 印刷物理**落进了代码。权威规范见 **[论文配图完全指南](./references/paper-figures.md)**。
+`paper` 范式实现了 **PaperBanana** 两级评价与 Critic 迭代闭环、**FigGenie** 从 3,528 篇顶会 Figure 1 统计的图种与版式规律、**NeurIPS 2025 Diagram Style Guide** 及 **TikZ** 印刷物理约束。规范详见 **[论文配图指南](./references/paper-figures.md)**。
 
 ### 六大顶会配图骨架（全部由本工具 IR 自动生成、四重门禁 0/0）
 
@@ -167,15 +167,15 @@
 
 ### 论文图独有能力一览
 
-| 能力 | 怎么做到的（对应吸收的开源方案） |
+| 能力 | 实现方式与参考来源 |
 |---|---|
 | **Paper Critic 两级评审 + 多候选择优** | 吸收 **PaperBananaBench** 两级决策（可读/忠实 Tier 1 硬否决 + 简洁/美观 Tier 2 打分）与 **FigGenie** 实测阈值（`node_budget`、`ai.bare` 裸骨架、6pt 字重底线、宽高比/印刷高度甜区）：构建器自动在同一骨架内比较多个间距候选，快筛后对前 3 名跑严格四重门禁（0/0），发布最高分者并写 `paper-critique.json`（含具体改图建议与 8 条目检清单） |
 | **五大顶会骨架引擎** | `spine`（横/纵主干总线）、`unet`（左右镜像同高 + 对称瓶颈 L 桥）、`dual-column`（自下而上双柱 + 容器外残差道 + K/V 母线）、`contrast`（跨泳道列对齐）、`grid`（等大卡片）——全部按顶会图种结构信号选型 |
-| **LaTeX 矢量公式 + 豆腐字门禁** | 本地离线 **MathJax** 把 `$x_t$`、`\mathcal{L}`、`⊗` 渲染成 Computer Modern 衬线斜体矢量轮廓（实测攻克画板忽略 `stroke-width="0"` 把 `θ` 填实与分数线重叠两个坑）；**新增 `unsupported-glyph` 门禁**拦截画板会变 `□` 的 Unicode 下标 `x₁` 和裸 `⊗` |
+| **LaTeX 矢量公式与缺字门禁** | 本地离线 **MathJax** 将 `$x_t$`、`\mathcal{L}`、`⊗` 渲染为 Computer Modern 衬线斜体矢量轮廓（处理画板忽略 `stroke-width="0"` 导致的字形内孔填充及分数线误检问题）；`unsupported-glyph` 门禁拦截画板缺字的 Unicode 下标 `x₁` 与裸 `⊗` |
 | **真实 LaTeX 编译出版级 `figure.pdf`** | 自动探测本机 `pdflatex`/`xelatex`（如 TinyTeX / TeX Live），用**分段单调坐标重映射**把走廊留白按精确会场 pt 版心伸缩（数学上保持正交与零交叉），再用 **TeX `\wd` 实测字宽做牛顿反馈迭代（≤3 轮）保证零超框、零 Overfull**，字号 ≥6pt（默认 7.5pt 起） |
 | **TikZ 源码 `figure.tex` + 原生可编辑 `diagram.pptx`** | `figure.tex` 可直接 `\input{}`（颜色定义组内隔离、原生 `$...$` 跟随正文数学字体）；`diagram.pptx` 每个框/圆/梯形都是 PowerPoint 原生形状、每条连线是原生箭头连接线，并**默认不覆盖已存在的 PPTX**（自动另存 `diagram.generated.pptx` 保护手改） |
 | **科研忠实性契约** | `paper` 默认不自动补画未声明的连线（`allowAutoEdges: false`）、不自动传递约简删边（论文里的残差直达边往往是核心贡献！），`fidelityLedger` 明确记账 |
-| **元素级证据溯源（v2.7，Agent2Figure）** | 每个节点与连线可标注 `evidence:"explicit"\|"derived"\|"missing"` 与 `source:"§3.2 Eq.(4)"`；`evidencePolicy:"strict"` 下任何未溯源元素触发 Tier 1 `evidence-missing` 否决，`evidenceAudit` 输出覆盖率与来源清单，杜绝「模块瞎编、连线反了」 |
+| **元素级证据溯源（v2.7，Agent2Figure）** | 每个节点与连线可标注 `evidence:"explicit"\|"derived"\|"missing"` 与 `source:"§3.2 Eq.(4)"`；`evidencePolicy:"strict"` 下任何未溯源元素触发 Tier 1 `evidence-missing` 否决，`evidenceAudit` 输出覆盖率与来源清单，抑制无出处的模块臆造与错误连接 |
 | **多轮改图防漂移 / 防遗忘（v2.7，PaperBanana-Interact / CRAFTER）** | 用 `requirements.json` 固化 `must-keep` / `must-remove` / `constraint`、`preserveBaseline` 与 `driftThreshold`；基线元素丢失或 Critic 分滑坡即触发**历史最优回退**（原 SVG/PDF 不被覆盖），成功时写 `revision-regression.json` 与类型化 `edit_log.json` |
 | **SciFig-Eval 确定性感知审计（v2.7）** | `perceptualAudit` 输出画布利用率、留白均衡、数据墨水比、对齐一致性、无重叠、色相克制等 0–10 客观诊断；WCAG 对比度由几何门禁负责，不伪造未测数值 |
 | **飞书原生可编辑节点与排版预设（v2.8）** | 从 `layout.json` 直接编译 `diagram.openapi.json`：`composite_shape`/`text_shape`/`connector`/`svg` 原生节点，`end.arrow_style:"triangle_arrow"` + `attached_object` 端点绑定（拖卡片连线自动跟随）+ 原生 `captions`；4 套原生排版预设 `classic/academic/compact/presentation` 只用飞书支持的 `font_weight`/`italic`/`font_size`/对齐/主题色（飞书硬编码 Noto Sans SC，无 `font-family`） |
@@ -284,7 +284,7 @@ lark-cli whiteboard +update --as user --whiteboard-token <你的画板token> \
 
 ## 质量门禁与测试（红绿测试自证有效）
 
-我们把上游顶级设计 Skill（diagram-design）的「审美硬约束 CI 化」理念与飞书画板官方校验链结合，做成四重门禁：
+四重门禁结合上游设计规范（diagram-design）的「审美约束 CI 化」机制与飞书画板官方校验链：
 
 | 门禁 | 检查什么 | 失败处理 |
 |---|---|---|
@@ -303,7 +303,7 @@ npm run test:feishu-native # v2.8 专项：OpenAPI 原生节点、端点绑定�
 npm run test:fast     # 快速模式（跳过需联网的 whiteboard-cli 检查）
 ```
 
-门禁原理与踩坑记录见 **[质量门禁规范](./references/quality-gates.md)**。
+门禁原理与工程约束见 **[质量门禁规范](./references/quality-gates.md)**。
 
 ---
 
@@ -327,7 +327,7 @@ cd ~/.agents/skills/feishu-board-studio && npm install
 
 | 文档 | 内容 |
 |---|---|
-| [SKILL.md](./SKILL.md) | Agent 七阶段执行入口、画图技能族分工与踩坑速查 |
+| [SKILL.md](./SKILL.md) | Agent 七阶段执行入口、画图技能族分工与常见问题索引 |
 | [论文配图完全指南](./references/paper-figures.md) | **论文图首选参考**：8 类顶会首图路由、会场 pt 尺寸、公式白名单、5 大骨架 IR 模板、Paper Critic 与 LaTeX/PPT 指南 |
 | [风格范式规范](./references/style-paradigms.md) | 7 套范式的 Token/造型/纪律规格卡、最小 IR 与扩展 SOP |
 | [第三方规则与开源致谢](./THIRD_PARTY_NOTICES.md) | FigGenie（MIT）、PaperVizAgent（Apache-2.0）规则与阈值引用许可说明 |

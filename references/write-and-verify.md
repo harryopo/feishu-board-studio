@@ -37,7 +37,7 @@ node scripts/feishu-publish.mjs --check
 node scripts/feishu-publish.mjs --publish ./out/layout.json --out-dir ./out \
   --svg ./out/diagram.svg --whiteboard-token wbcnXXX --typography-preset academic
 
-# 3. 用户确认后写入（--overwrite 整板重建必须 --yes，且先完成第 2 步影响告知）
+# 3. 经确认后写入（--overwrite 整板重建须显式指定 --yes，且已完成第 2 步影响探测）
 node scripts/feishu-publish.mjs --publish ./out/layout.json --out-dir ./out \
   --svg ./out/diagram.svg --whiteboard-token wbcnXXX --overwrite --yes --preview
 ```
@@ -63,4 +63,4 @@ node scripts/feishu-publish.mjs --publish ./out/layout.json --out-dir ./out \
 | 导出 raw 后 `+update` 无法解析 | 终端输出带 `{ok,identity,data}` 包装 → 必须 `--output <file>` 落盘 |
 | 覆盖更新后 preview 仍是旧图 | preview 缓存 → 换文件名重新导出 |
 | SVG 回写后连线不断开但拖卡片不跟随 | SVG 是视觉快照，无 `attached_object` → 改用 `--input_format raw` 原生节点 |
-| 画板中文字/公式变豆腐块 | 飞书字库白名单限制 → 用 `$...$` / `math` 矢量公式，原生路径自动转安全纯文本 |
+| 画板中文字/公式出现缺字（tofu） | 飞书字库缺字 → 使用 `$...$` / `math` 矢量公式，原生节点路径自动转换为兼容纯文本 |
