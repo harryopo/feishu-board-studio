@@ -23,7 +23,7 @@
 
 ## 阶段 C · 标准流程
 
-按 SKILL.md Phase 2-7 走（风格默认商务风；路演场景用户会主动说"海报风"）。
+按 SKILL.md Phase 2-7 走（未指定风格时默认 `pure-arch` 纯架构风；路演或海报场景按用户要求选 `editorial` / `style-poster` 等）。
 
 ## 注意
 

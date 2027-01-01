@@ -16,12 +16,34 @@ import { renderIR } from "./render-ir.mjs";
 import { verifySvg } from "./verify-geometry.mjs";
 import { buildPaperWithCritic } from "./lib/paper-builder.mjs";
 import { compileFeishuNative } from "./lib/feishu-native.mjs";
+import { firstJsonPositional } from "./lib/cli-util.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 
+// 学术官方版式套餐（色板 paperTheme + 字体搭配 fontFamily 一键打包，用户显式指定 paperTheme/fontFamily 时优先覆盖）
+export const ACADEMIC_PRESETS = {
+  "neurips-sans": { label: "顶会经典版（无衬线标签 + 衬线公式 + 低饱和蓝 pastel）", paperTheme: "neurips", fontFamily: "sans" },
+  "academic-serif": { label: "国际期刊衬线版（XITS 衬线 + XITS Math 公式 + 宋体）", paperTheme: "neurips", fontFamily: "academic" },
+  "campus-tnr-hei": { label: "高校规范混搭版（中文微软雅黑黑体 + 英文 Times New Roman + 清爽 pastel）", paperTheme: "office", fontFamily: "campus" },
+  "classic-times": { label: "经典 Times+宋体版（Times New Roman + 宋体 + 蓝琥珀学术色）", paperTheme: "state", fontFamily: "times" },
+  "nature-schematic": { label: "Nature 示意图风（细描边 + 低饱和淡彩分区带 + 无衬线，配 nature-single/136/double 版心）", paperTheme: "nature-schematic", fontFamily: "sans" },
+};
+
+export function applyAcademicPreset(rawIR, opts = {}) {
+  const key = opts.academicPreset || rawIR.academicPreset;
+  if (!key || !ACADEMIC_PRESETS[key]) return rawIR;
+  const p = ACADEMIC_PRESETS[key];
+  return {
+    ...rawIR,
+    paperTheme: rawIR.paperTheme || p.paperTheme,
+    fontFamily: opts.fontFamily || rawIR.fontFamily || p.fontFamily,
+    academicPresetApplied: key,
+  };
+}
+
 function loadSharp() {
-  for (const p of [path.join(__dirname, "..", "node_modules"), "C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules"]) {
+  for (const p of [path.join(__dirname, "..", "node_modules")]) {
     try { return require(path.join(p, "sharp")); } catch { /* next */ }
   }
   try { return require("sharp"); } catch { return null; }
@@ -131,7 +153,9 @@ function generateFixPlan(geometryErrors, legacyErrors, wbIssues, layoutFailedMsg
       push("标签无合规空位：增大 gapLayer（层间距）至 96~112，或为边精简/删减非必要 label", { gapLayer: 104 });
       push("改为主干总线布局 layout:'spine' 用母线汇流减少走廊拥挤", { layout: "spine" });
     } else {
-      push("布局阶段报错：检查 IR 的 id 引用是否存在、容器与节点关系是否正确");
+      push(`布局阶段报错：${String(layoutFailedMsg).replace(/^Error:\s*/, "").slice(0, 240)}`);
+      if (/IR 校验失败/.test(layoutFailedMsg)) push("按上方 IR 校验提示精简超宽小注/修正节点 id 与容器引用后重跑");
+      else push("检查 IR 的 id 引用是否存在、容器与节点关系是否正确");
     }
   }
   const allIssues = [
@@ -191,6 +215,42 @@ function generateFixPlan(geometryErrors, legacyErrors, wbIssues, layoutFailedMsg
       default:
         if (it.message && /overflows container/.test(it.message)) push("画板判定文字溢出容器：缩短对应 label/note 文案或增大 gapLayer 让标签脱离容器边线");
     }
+  }
+  return plan;
+}
+
+// —— 通用路径重试计划（纯函数，供构建与红绿测试共用）——
+export function buildRetryPlan(rawIR, opts = {}) {
+  const plan = [];
+  const explicit = opts.engine && opts.engine !== "auto" ? opts.engine : null;
+  const baseEngine = explicit || (rawIR.engine && rawIR.engine !== "auto" ? rawIR.engine : "auto");
+  const isSpine = rawIR.layout === "spine" || baseEngine === "spine";
+  const allowTR = rawIR.allowTransitiveReduction !== false; // 默认 auto 重试可精简并记台账；显式 false 严格禁止删边
+  if (explicit) {
+    plan.push({ engine: explicit, gapScale: 1 });
+    plan.push({ engine: explicit, gapScale: 1.2 });
+    plan.push({ engine: explicit, gapScale: 1.4 });
+    plan.push({ engine: explicit, gapScale: 1.3, directionFlip: true });
+  } else if (isSpine) {
+    plan.push({ engine: "spine", gapScale: 1 });
+    plan.push({ engine: "spine", gapScale: 1.2 });
+    plan.push({ engine: "spine", gapScale: 1.4 });
+    plan.push({ engine: "spine", gapScale: 1.3, directionFlip: true });
+  } else if (baseEngine !== "auto") {
+    // IR 显式指定 engine（如 tala / tala-grid / elk）：首轮尊重指定引擎，重试再扩展间距或回退 auto
+    plan.push({ engine: baseEngine, gapScale: 1 });
+    plan.push({ engine: baseEngine, gapScale: 1.2 });
+    plan.push({ engine: "auto", gapScale: 1.2, transitiveReduction: allowTR });
+    plan.push({ engine: "elk", gapScale: 1.35, transitiveReduction: allowTR });
+  } else {
+    plan.push({ engine: "auto", gapScale: 1 });
+    plan.push({ engine: "elk", gapScale: 1.15 });
+    plan.push(allowTR
+      ? { engine: "auto", gapScale: 1.2, transitiveReduction: true }
+      : { engine: "auto", gapScale: 1.28 });
+    plan.push(allowTR
+      ? { engine: "elk", gapScale: 1.35, transitiveReduction: true }
+      : { engine: "elk", gapScale: 1.45 });
   }
   return plan;
 }
@@ -258,7 +318,7 @@ function emitNativeOpenApi(layout, outDir, opts = {}) {
   try {
     const svgPath = path.join(outDir, "diagram.svg");
     const svgText = fs.existsSync(svgPath) ? fs.readFileSync(svgPath, "utf8") : null;
-    const native = compileFeishuNative(layout, { typographyPreset: opts.typographyPreset || "classic", svgText });
+    const native = compileFeishuNative(layout, { typographyPreset: opts.typographyPreset || layout.typographyPreset || "classic", svgText });
     atomicWrite(path.join(outDir, "diagram.openapi.json"), JSON.stringify({ nodes: native.nodes }, null, 2));
     return native.meta;
   } catch (e) {
@@ -266,7 +326,70 @@ function emitNativeOpenApi(layout, outDir, opts = {}) {
   }
 }
 
+// —— v2.15 可编辑/交互交付扩展（--editable / --drawio / --vsdx / --html）：draw.io + Visio 原生可编辑 + 自包含交互 HTML ——
+// 契约：仅在用户要求「可编辑 / 可演示」时显式开启；任一扩展导出失败不影响已通过门禁的出版产物，失败原因原样写进返回值与 qa-report。
+async function emitEditableExports(layout, outDir, opts = {}) {
+  const wantDrawio = opts.editable === true || opts.drawio === true;
+  const wantVsdx = opts.editable === true || opts.vsdx === true;
+  const wantHtml = opts.html === true;
+  if (!wantDrawio && !wantVsdx && !wantHtml) return null;
+  const res = { requested: { drawio: wantDrawio, vsdx: wantVsdx, html: wantHtml } };
+  if (wantDrawio) {
+    try {
+      const { buildDrawioModel, validateDrawioXml } = await import("./export-drawio.mjs");
+      const { xml, stats } = buildDrawioModel(layout, { containers: true });
+      const check = validateDrawioXml(xml);
+      if (!check.ok) throw new Error(`drawio 结构自检未通过: ${JSON.stringify(check)}`);
+      const outPath = path.join(outDir, "diagram.drawio");
+      fs.writeFileSync(outPath, xml.replace(/\s*\n\s*/g, ""), "utf8");
+      res.drawio = { ok: true, path: outPath, shapeCount: stats.shapeCount, edgeCount: stats.edgeCount, waypointCount: stats.waypointCount, check };
+    } catch (e) {
+      res.drawio = { ok: false, error: String(e.message || e) };
+    }
+  }
+  if (wantVsdx) {
+    try {
+      const { runVsdxExport } = await import("./export-vsdx.mjs");
+      const outPath = path.join(outDir, "diagram.vsdx");
+      const r = runVsdxExport(layout, { outPath, png: path.join(outDir, "vsdx-preview.png"), widthPt: opts.widthPt || 415, force: true });
+      res.vsdx = r.ok === true
+        ? { ok: true, path: outPath, previewPath: path.join(outDir, "vsdx-preview.png"), shapeCount: r.shapeCount, edgeCount: r.edgeCount, waypointCount: r.waypointCount, widthPt: r.widthPt, heightPt: r.heightPt, executable: r.executable }
+        : { ok: false, error: r.reason || "vsdx 导出失败", exitCode: r.exitCode ?? null, stderr: r.stderr ? String(r.stderr).slice(0, 400) : undefined };
+    } catch (e) {
+      res.vsdx = { ok: false, error: String(e.message || e) };
+    }
+  }
+  if (wantHtml) {
+    try {
+      const { buildHtml } = await import("./export-html.mjs");
+      const svgPath = path.join(outDir, "diagram.svg");
+      if (!fs.existsSync(svgPath)) throw new Error("缺少 diagram.svg，无法内联生成交互 HTML");
+      const theme = opts.htmlTheme === "dark" ? "dark" : "light";
+      const html = buildHtml(layout, fs.readFileSync(svgPath, "utf8"), { theme });
+      const outPath = path.join(outDir, "diagram.html");
+      fs.writeFileSync(outPath, html, "utf8");
+      res.html = { ok: true, path: outPath, bytes: Buffer.byteLength(html, "utf8"), theme };
+    } catch (e) {
+      res.html = { ok: false, error: String(e.message || e) };
+    }
+  }
+  return res;
+}
+
+// 把可编辑扩展结果补写回 qa-report.json（paper 分支的报告由 paper-builder 先落盘）
+function attachEditableExportsToReport(outDir, extras) {
+  if (!extras) return;
+  try {
+    const p = path.join(outDir, "qa-report.json");
+    if (!fs.existsSync(p)) return;
+    const rep = JSON.parse(fs.readFileSync(p, "utf8"));
+    rep.editableExports = extras;
+    atomicWrite(p, JSON.stringify(rep, null, 2));
+  } catch { /* 报告补写失败不推翻已发布产物 */ }
+}
+
 export async function buildDiagram(rawIR, opts = {}) {
+  rawIR = applyAcademicPreset(rawIR, opts);
   const outDir = path.resolve(opts.outDir || path.join(process.cwd(), "diagram-output"));
   fs.mkdirSync(outDir, { recursive: true });
   const stagingDir = path.join(outDir, ".staging");
@@ -283,30 +406,14 @@ export async function buildDiagram(rawIR, opts = {}) {
     if (rep.ok) {
       const layout = JSON.parse(fs.readFileSync(path.join(outDir, "layout.json"), "utf8"));
       rep.feishuNative = emitNativeOpenApi(layout, outDir, opts);
+      const pubWidthPt = rep.publication && rep.publication.tex && rep.publication.tex.widthPt ? rep.publication.tex.widthPt : opts.widthPt;
+      rep.editableExports = await emitEditableExports(layout, outDir, { ...opts, widthPt: pubWidthPt });
+      attachEditableExportsToReport(outDir, rep.editableExports);
     }
     return rep;
   }
 
-  const plan = [];
-  const explicit = opts.engine && opts.engine !== "auto" ? opts.engine : null;
-  const baseEngine = explicit || rawIR.engine || "auto";
-  const isSpine = rawIR.layout === "spine" || explicit === "spine";
-  if (explicit) {
-    plan.push({ engine: explicit, gapScale: 1 });
-    plan.push({ engine: explicit, gapScale: 1.2 });
-    plan.push({ engine: explicit, gapScale: 1.4 });
-    plan.push({ engine: explicit, gapScale: 1.3, directionFlip: true });
-  } else if (isSpine) {
-    plan.push({ engine: "spine", gapScale: 1 });
-    plan.push({ engine: "spine", gapScale: 1.2 });
-    plan.push({ engine: "spine", gapScale: 1.4 });
-    plan.push({ engine: "spine", gapScale: 1.3, directionFlip: true });
-  } else {
-    plan.push({ engine: "auto", gapScale: 1 });
-    plan.push({ engine: "elk", gapScale: 1.15 });
-    plan.push({ engine: "auto", gapScale: 1.2, transitiveReduction: true }); // 吸收传递约简减少跨层冗线
-    plan.push({ engine: "elk", gapScale: 1.35, transitiveReduction: true });
-  }
+  const plan = buildRetryPlan(rawIR, { ...opts, engine: opts.engine });
   const attempts = maxAttempts > 0 ? plan.slice(0, maxAttempts) : plan.slice(0, 4);
   const attemptHistory = [];
 
@@ -314,7 +421,7 @@ export async function buildDiagram(rawIR, opts = {}) {
     const step = attempts[i];
     let modIR = JSON.parse(JSON.stringify(rawIR));
     let reducedEdges = [];
-    if (step.transitiveReduction) {
+    if (step.transitiveReduction && rawIR.allowTransitiveReduction !== false) {
       const r = reduceTransitiveEdges(modIR);
       modIR = r.ir; reducedEdges = r.removed;
     }
@@ -378,6 +485,7 @@ export async function buildDiagram(rawIR, opts = {}) {
         removedTransitiveEdges: reducedEdges,
         note: reducedEdges.length ? `为减少跨层冗线，自动精简了 ${reducedEdges.length} 条可由其它路径替代的直达边（可达性保持不变）` : "未精简任何连线",
       };
+      const editableExports = await emitEditableExports(layout, outDir, opts);
       const report = {
         ok: true, publishedAtomically: true, outDir, svgPath: finalSvg, pngPath: finalPng, layoutPath: finalLayout,
         engine: layout.engine, attemptsUsed: i + 1,
@@ -385,6 +493,7 @@ export async function buildDiagram(rawIR, opts = {}) {
         render: rendered,
         fidelityLedger,
         feishuNative: emitNativeOpenApi(layout, outDir, opts),
+        editableExports,
         layoutMetrics: layout.metrics,
         attemptHistory,
       };
@@ -409,10 +518,10 @@ export async function buildDiagram(rawIR, opts = {}) {
 // CLI
 if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
   const args = process.argv.slice(2);
-  const input = args.find((a) => !a.startsWith("--") && a.endsWith(".json"));
+  const input = firstJsonPositional(args);
   const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
   if (!input || args.includes("--help")) {
-    console.log("Usage: node build-diagram.mjs <ir.json> [--out-dir dir] [--engine auto] [--venue neurips|cvpr|iclr|icml|acl|aaai] [--column double|single] [--skip-whiteboard-cli] [--strict] [--no-latex-pdf] [--no-pptx] [--force-pptx] [--preview-png] [--evidence-policy strict|report] [--requirements req.json] [--baseline dir] [--preserve-baseline] [--revision-log log.json] [--typography-preset classic|academic|compact|presentation] [--no-openapi]");
+    console.log("Usage: node build-diagram.mjs <ir.json> [--out-dir dir] [--engine auto] [--venue neurips|cvpr|iclr|icml|acl|aaai|word|word-a4|word-a4-25|word-a4-narrow|nature-single|nature-136|nature-double] [--column double|single] [--academic-preset neurips-sans|academic-serif|campus-tnr-hei|classic-times] [--font-family academic|times|campus|sans] [--skip-whiteboard-cli] [--strict] [--no-latex-pdf] [--no-pptx] [--force-pptx] [--preview-png] [--evidence-policy strict|report] [--requirements req.json] [--baseline dir] [--preserve-baseline] [--revision-log log.json] [--typography-preset classic|academic|compact|presentation] [--no-openapi] [--editable] [--drawio] [--vsdx] [--html [--html-theme light|dark]]");
     process.exit(input ? 0 : 2);
   }
   const rawIR = JSON.parse(fs.readFileSync(path.resolve(input), "utf8"));
@@ -422,6 +531,7 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
     venue: opt("--venue", undefined),
     column: opt("--column", undefined),
     widthPt: opt("--width-pt", undefined) ? Number(opt("--width-pt", undefined)) : undefined,
+    fontSizePt: opt("--font-pt", undefined) ? Number(opt("--font-pt", undefined)) : undefined,
     skipWhiteboardCli: args.includes("--skip-whiteboard-cli"),
     strict: args.includes("--strict"),
     maxAttempts: Number(opt("--max-attempts", 4)),
@@ -429,15 +539,24 @@ if (process.argv[1] && process.argv[1].endsWith("build-diagram.mjs")) {
     pptx: !args.includes("--no-pptx"),
     forcePptx: args.includes("--force-pptx"),
     previewPng: args.includes("--preview-png"),
+    fontFamily: opt("--font-family", undefined),
+    fontLatin: opt("--font-latin", undefined),
+    fontCjk: opt("--font-cjk", undefined),
+    academicPreset: opt("--academic-preset", undefined),
     evidencePolicy: opt("--evidence-policy", undefined),
     requirements: opt("--requirements", undefined),
     baseline: opt("--baseline", undefined),
     preserveBaseline: args.includes("--preserve-baseline"),
     revisionLog: opt("--revision-log", undefined),
-    typographyPreset: opt("--typography-preset", "classic"),
+    typographyPreset: opt("--typography-preset", undefined),
     emitOpenApi: !args.includes("--no-openapi"),
+    editable: args.includes("--editable"),
+    drawio: args.includes("--drawio"),
+    vsdx: args.includes("--vsdx"),
+    html: args.includes("--html"),
+    htmlTheme: opt("--html-theme", "light"),
   }).then((rep) => {
-    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, paperCritic: rep.paperCritic, publication: rep.publication, fidelityLedger: rep.fidelityLedger, revision: rep.revision, feishuNative: rep.feishuNative, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
+    const brief = { ok: rep.ok, outDir: rep.outDir, engine: rep.engine, attemptsUsed: rep.attemptsUsed, gates: rep.gates, paperCritic: rep.paperCritic, publication: rep.publication, fidelityLedger: rep.fidelityLedger, revision: rep.revision, feishuNative: rep.feishuNative, editableExports: rep.editableExports, supportedFixes: rep.supportedFixes, attemptHistoryCount: (rep.attemptHistory || []).length };
     console.log(JSON.stringify(brief, null, 2));
     process.exit(rep.ok ? 0 : 1);
   }).catch((e) => { console.error(e.stack || e); process.exit(1); });

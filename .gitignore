@@ -4,6 +4,15 @@
 # 依赖/构建产物
 node_modules/
 *.log
+diagram-output/
+out/
+diagrams/
 
 # 本机工具生成侧车文件
 *.miora
+
+# 临时调试脚本（AI 迭代遗留）
+_dbg-*.mjs
+
+# lark-cli 设备流登录临时二维码
+lark-login-qr.png

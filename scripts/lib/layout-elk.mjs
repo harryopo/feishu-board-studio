@@ -28,6 +28,12 @@ async function runElkOnce(ir, opts) {
       id: c.id,
       layoutOptions: {
         "elk.padding": "[top=60,left=32,bottom=32,right=32]",
+        // INCLUDE_CHILDREN 下跨容器/子图层间间距需在各层子图显式声明，否则回退 ELK 默认 20px 导致末端直段 <20px
+        "elk.layered.spacing.nodeNodeBetweenLayers": String(opts.gapLayer),
+        "elk.spacing.nodeNodeBetweenLayers": String(opts.gapLayer),
+        "elk.layered.spacing.edgeNodeBetweenLayers": "28",
+        "elk.spacing.edgeNode": "28",
+        "elk.spacing.edgeEdge": "16",
       },
       children: (childrenByParent.get(c.id) || []).map((n) => ({ id: n.id, width: n.w, height: n.h, ...elkNodeOpts(n) })),
     };
@@ -42,6 +48,10 @@ async function runElkOnce(ir, opts) {
     id: e.id,
     sources: [e.from],
     targets: [e.to],
+    // 让 ELK 优先保持主干 main/link 流方向，反馈/辅助 aux 边低优先级（减少回环反馈把下游拉成上游的乱序）
+    layoutOptions: e.style === "aux"
+      ? { "elk.layered.priority.direction": "1", "elk.layered.priority.straightness": "1" }
+      : { "elk.layered.priority.direction": "50", "elk.layered.priority.straightness": "10" },
     ...(e.label ? { labels: [{ text: e.label, width: labelW(e.label), height: 22 }] } : {}),
   }));
 
@@ -57,10 +67,10 @@ async function runElkOnce(ir, opts) {
       "elk.layered.crossingMinimization.strategy": "LAYER_SWEEP",
       "elk.layered.spacing.nodeNodeBetweenLayers": String(opts.gapLayer),
       "elk.spacing.nodeNode": String(opts.gapNode),
-      "elk.spacing.edgeNode": "24",
+      "elk.spacing.edgeNode": "28",
       "elk.spacing.edgeEdge": "16",
       "elk.spacing.edgeLabel": "12",
-      "elk.layered.spacing.edgeNodeBetweenLayers": "20",
+      "elk.layered.spacing.edgeNodeBetweenLayers": "28",
       "elk.spacing.componentComponent": "48",
       "elk.separateConnectedComponents": "false",
     },

@@ -53,7 +53,7 @@
 
 ## 自动重试策略（`build-diagram.mjs`）
 
-- 通用路径（非 `paper`）：每轮执行「布局（自动引擎择优）→ 渲染 → 门禁 1/2/3」；任一不过自动换引擎或放大 `gapLayer`（×1.15/×1.25/×1.35）或翻转方向（默认最多 4 轮，可传递约简并记台账）。
+- 通用路径（非 `paper`）：每轮执行「布局（按 `buildRetryPlan` 计划选引擎）→ 渲染 → 门禁 1/2/3」；未显式指定引擎时默认 `auto` 自动择优，重试按 `elk` 或放大间距（×1.15 / ×1.2 / ×1.35）/翻转方向推进（默认最多 4 轮，可传 `--max-attempts` 调整）；IR 顶层显式指定 `engine`（如 `tala`、`elk`）时首轮严格使用该引擎。传递约简默认仅在 `auto` 重试第 3/4 轮候选启用并记入 `fidelityLedger.removedTransitiveEdges`；IR 显式 `allowTransitiveReduction: false` 时所有重试轮均严格禁止删边（`paper` 与 `spine` 始终不删边）。
 - **`paper` 范式专属 Paper Critic 多候选闭环（`lib/paper-builder.mjs`）**：
   1. 在同骨架内生成间距候选（不擅自翻转方向、不传递约简删边、不自动补未声明边）；
   2. 阶段一快筛（`legacy` + `whiteboard-cli` + 无未放置标签 + Critic Tier 1 通过）淘汰差候选；
@@ -76,7 +76,9 @@ npm run test:spine        # 主干总线主轴对齐与线条秩序红测
 npm run test:methodology  # 原子哈希保护、传递约简与布局方法论红测
 npm run test:paper        # 论文范式专项（6 骨架、LaTeX 真编译 0 超框、Critic 单调、PPTX 保护、跨会场重导出）
 npm run test:v27          # 证据溯源、多轮改图防漂移/防遗忘、SciFig-Eval 感知审计专项
-npm run test:feishu-native # 飞书原生可编辑节点（端点绑定/三角箭头/captions/排版预设/CLI 闭环）专项
+npm run test:feishu-native # 飞书原生可编辑节点（端点绑定/三角箭头/captions/折点/公式与图标矢量/配色/时序母线/读回口径/CLI 安全）专项
+npm run test:portability  # 可移植性专项（硬编码路径静态扫描、依赖声明完整性、engine/约简开关契约、%dp0% 解析、脱离 .workbuddy 沙盒子进程）
+npm run test:all          # 一键串跑上述全部 8 套正式套件（全离线本地与官方 whiteboard-cli 本地缓存可跑）
 npm run test:fast         # 跳过 whiteboard-cli（快，适合离线迭代）
 ```
 
@@ -84,13 +86,18 @@ npm run test:fast         # 跳过 whiteboard-cli（快，适合离线迭代）
 - **绿测试**：4 个真实场景（分层架构、带回环流程图、含 loop 时序图、12 节点微服务拓扑）端到端四重门禁全过。
 - **红测试（7 个定向破坏 mutation）**：对真实合格 SVG 分别破坏（线穿字、斜切穿节点身体、孤儿标签、删箭头、删图标、文字超长溢出、加 filter 与金句），断言门禁**必须报错且命中指定的检查项名称**——防止「因为其它无关错误碰巧失败」的假阳性。
 
-## v2.8 原生可编辑性契约（除四重门禁外的写入侧校验）
+## v2.9 原生可编辑性契约（除四重门禁外的写入侧校验）
 
-`compileFeishuNative` 从 `layout.json` 直接编译 `diagram.openapi.json`，测试 `tests/test-feishu-native.mjs` 校验：
-- 原生节点 id 唯一、几何字段合法、`locked: false`；类型限于 `composite_shape` / `text_shape` / `connector` / `svg`。
-- `connector` 数量 = IR 边数；`end.arrow_style === "triangle_arrow"`；`start/end` 的 `position` 与 `attached_object` **二选一**；`attached_object.id` 必须指向存在的卡片；带标签连线生成原生 `captions.data`。
-- 排版预设只输出飞书原生 Text 字段（无 `font_family`），字号 ≥14px；数学转飞书兼容纯文本避免缺字；图标 `<g data-icon-for>` 用平衡 `<g>` 提取为独立 `svg` 节点。
-- CLI 安全契约：未确认 `--overwrite` 一律拒绝；token 遮蔽；`user` 身份状态如实返回。
+`compileFeishuNative` 从 `layout.json`（配合可选 `svgText` 同目录 `diagram.svg`）编译 `diagram.openapi.json`，测试 `tests/test-feishu-native.mjs` 校验：
+- 原生节点 id 唯一、`x/y/width/height` 合法、**所有节点显式 `locked: false`**；类型限于 `composite_shape` / `text_shape` / `connector` / `svg`；按 4 层顺序组装（底层容器/母线 → 卡片 `composite_shape` → 业务连线 `connector` → 覆盖层文字与矢量 SVG）。
+- **业务连线与总 connector 数区分**：业务连线由 `meta.flowConnectorIndices`（`layerEdges` 在 `nodes` 中的下标）精确标识，数量等于 `layout.edges.length`（非 `isBranch` 的 `end.arrow_style === "triangle_arrow"`，带标签边生成 `captions.data`）；总 connector 数可大于 IR 边数（额外包含母线、时序生命线、图例线条和 `tokens` 分隔线 connector）。
+- **飞书后端临时句柄与样式契约**：提交给飞书的 `nodes[].id` 统一使用带冒号的临时占位句柄（`o001:n` 卡片、`a001:n` 文本、`c001:n` 连线、`d001:n` SVG），所有连线 `attached_object.id` 与 `start_object/end_object.id` 同步重映射到这些临时句柄；原始语义 id 保存在 `meta.localIds`（与 `nodes` 下标一一对应），不得直接提交无冒号语义 id（如 `n_web`）。`connector` 节点的 `style` 不得包含 `fill_color` / `fill_opacity`（飞书连线只允许描边属性）。
+- **官方折点契约**：只输出 `turning_points`（复数，相对 connector 包围盒 `(x,y)`），严禁出现 `turning_point`；与官方 `whiteboard-cli -f svg -t openapi -F data` 输出字段名交叉核验一致。
+- **端点绑定合理性**：`start/end` 的 `position` 与同级 `attached_object` 二选一，`attached_object.id` 必须指向存在的 `composite_shape` 卡片；时序消息线不绑头部卡片（生命线/消息用精确绝对坐标），普通卡片连线绑定以支持拖动跟随。
+- **公式与图标**：独立 `math` 和非安全 `op` 符号（如 `\otimes`）经 `lib/svg-flatten.mjs` 矩阵烘焙为扁平像素 `<path>` 矢量 `svg`（`viewBox="0 0 w h"` 正区间、无嵌套 `transform`、坐标全部在 viewBox 界内、卡片文字留空不重复）；IconPark 与手绘兜底图标（48 / 28 坐标系）均保留 `fill`/`stroke` 属性；`tokens` 还原外框+分隔线+独立格内文本；原生文本不含裸 LaTeX 宏与缺字字形。
+- **配色保留**：非 `paper` 风格（如 `claude` 多色 pastel、`editorial` 焦点色、`blueprint` 深海蓝）和不同 `colorIndex` 分区在 `composite_shape` 的 `fill_color` 中保留主题色，不统一退化为 `#FFFFFF`。
+- **排版预设白名单**：只输出飞书原生 Text 字段（无 `font_family`），字号 ≥14px，`font_weight` 为 `regular`/`bold`。
+- **CLI 安全与读回口径**：未确认 `--yes` 绝不执行 `--overwrite` 或云端新建文档；token 遮蔽；`user` 身份状态如实返回且未就绪时拒绝写入；`--check` 不创建 `diagram-output/` 目录；`readbackVerify` 的 `boundEndpointCount`（端点数）与 `attachedConnectorCount`（双端绑定连线数）分离计算并落盘 `feishu-readback.json`。
 
 ## 工程教训（写门禁必须遵守的原则）
 

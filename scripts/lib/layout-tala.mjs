@@ -2,6 +2,8 @@
 // 设计原则：D2 只做坐标求解器，输出 JSON 坐标；渲染由 render-ir.mjs 的纯架构风渲染器完成。
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { orthoSnap } from "./geometry.mjs";
 import { computeMetrics, scoreMetrics } from "./score-layout.mjs";
 import { placeLabelsForEdges } from "./label-place.mjs";
@@ -9,13 +11,21 @@ import { computeGridPositions } from "./grid-plan.mjs";
 
 export function findD2Bin() {
   if (process.env.D2_BIN && fs.existsSync(process.env.D2_BIN)) return process.env.D2_BIN;
-  const localPortable = "C:/Users/Administrator/.workbuddy/tools/d2/d2-v0.12.1/bin/d2.exe";
-  if (fs.existsSync(localPortable)) return localPortable;
   // 通用探测 PATH 中的 d2
   try {
     const out = execFileSync("d2", ["--version"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     if (out && /v?\d+\.\d+/.test(out)) return "d2";
   } catch { /* 未安装 */ }
+  // 常见本机便携安装目录（按用户 home 目录解析，不写死用户名）
+  const toolsDir = path.join(os.homedir(), ".workbuddy", "tools", "d2");
+  if (fs.existsSync(toolsDir)) {
+    const candidates = [];
+    for (const d of fs.readdirSync(toolsDir)) {
+      const p = path.join(toolsDir, d, "bin", process.platform === "win32" ? "d2.exe" : "d2");
+      if (fs.existsSync(p)) candidates.push(p);
+    }
+    if (candidates.length) return candidates.sort().reverse()[0];
+  }
   return null;
 }
 

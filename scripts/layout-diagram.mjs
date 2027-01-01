@@ -8,37 +8,96 @@ import { layoutWithElk } from "./lib/layout-elk.mjs";
 import { layoutWithTala, findD2Bin } from "./lib/layout-tala.mjs";
 import { layoutSequence } from "./lib/layout-sequence.mjs";
 import { layoutSpine } from "./lib/layout-spine.mjs";
+import { layoutHorizontalLanes } from "./lib/layout-lanes-h.mjs";
+import { layoutSpineSerpentine } from "./lib/layout-serpentine.mjs";
 import { layoutUNet } from "./lib/layout-paper-u.mjs";
 import { layoutDualColumn } from "./lib/layout-paper-seq2seq.mjs";
 import { layoutContrast } from "./lib/layout-paper-contrast.mjs";
 import { layoutPaperGrid } from "./lib/layout-paper-grid.mjs";
+import { layoutBlocks } from "./lib/layout-blocks.mjs";
 import { richWidth } from "./lib/math-tex.mjs";
 import { TENSOR_DEPTH } from "./lib/styles/specs.mjs";
 import { computeMetrics, scoreMetrics } from "./lib/score-layout.mjs";
 import { snap4 } from "./lib/geometry.mjs";
 import { refineEdgeEndpoints } from "./lib/port-fix.mjs";
 import { placeLabelsForEdges } from "./lib/label-place.mjs";
+import { firstJsonPositional } from "./lib/cli-util.mjs";
 
-export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
+function computeLayerArrows(ir, containers) {
+  if (!ir.layerArrows || !Array.isArray(containers) || containers.length < 2) return null;
+  const byId = new Map(containers.map((c) => [c.id, c]));
+  const pairs = [];
+  if (Array.isArray(ir.layerArrows)) {
+    for (const item of ir.layerArrows) {
+      const a = byId.get(String(item.from || ""));
+      const b = byId.get(String(item.to || ""));
+      if (a && b) pairs.push({ a, b, dir: item.dir === "up" ? "up" : "down" });
+    }
+  } else {
+    const sorted = [...containers].sort((a, b) => a.y - b.y);
+    for (let i = 0; i < sorted.length - 1; i += 1) pairs.push({ a: sorted[i], b: sorted[i + 1], dir: "down" });
+  }
+  const out = [];
+  for (const { a, b, dir } of pairs) {
+    const gap = dir === "up" ? (b.y - (a.y + a.h)) : (b.y - (a.y + a.h));
+    if (gap < 44) continue;
+    // 克制箭头：paper 保留论文块状箭头；F2 主题再收细一档（v2.17.1 反馈：01 层间箭头仍太粗）
+    // v2.17.2：箭头头部别太宽、尾巴要够长（细长箭形，避免宽扁短促）
+    const isPaper = String(ir.style || "").toLowerCase() === "paper";
+    const h = isPaper ? Math.min(40, gap - 44) : Math.min(40, gap - 44);
+    const headH = isPaper ? Math.round(h * 0.42) : Math.round(h * 0.28);
+    const minW = Math.min(a.w, b.w);
+    const headW = isPaper
+      ? Math.min(104, Math.round(minW * 0.105))
+      : Math.min(30, Math.max(20, Math.round(minW * 0.032)));
+    const shaftW = isPaper ? Math.round(headW * 0.36) : Math.max(8, Math.round(headW * 0.4));
+    const cx = Math.round((a.x + a.w / 2 + b.x + b.w / 2) / 2);
+    const y = a.y + a.h + Math.round((gap - h) / 2);
+    out.push({ id: `la${out.length + 1}`, from: a.id, to: b.id, x: cx, y, h, shaftW, headW, headH, dir });
+  }
+  return out.length ? out : null;
+}
+
+export async function layoutIR(rawIR, { engine = null, search = true } = {}) {
   const ir = normalizeIR(rawIR);
+  const engineOpt = engine || rawIR.engine || "auto";
   const candidates = [];
   const errors = [];
 
-  if (ir.layoutMode === "unet" || engine === "unet") {
+  if (ir.layoutMode === "serpentine" || engineOpt === "serpentine") {
+    const explicitWc = ir.wrapCols ? Number(ir.wrapCols) : null;
+    const stGuess = (Array.isArray(ir.spine) && ir.spine.length) ? ir.spine.length : Math.max(1, ir.nodes.length);
+    const maxCols = Math.max(2, Math.min(8, Math.min(6, stGuess)));
+    let wcs = explicitWc ? [explicitWc] : [3, 4, 5, 2, 6];
+    wcs = [...new Set(wcs.map((x) => Math.max(2, Math.min(maxCols, Number(x)))))].slice(0, 5);
+    for (const wc of wcs) {
+      try { candidates.push(layoutSpineSerpentine(ir, { wrapCols: wc })); }
+      catch (e) { errors.push({ engine: "serpentine-wrap", error: String(e.message || e) }); }
+    }
+  } else if (ir.layoutMode === "unet" || engineOpt === "unet") {
     candidates.push(layoutUNet(ir));
-  } else if (ir.layoutMode === "dual-column" || ir.layoutMode === "seq2seq" || engine === "dual-column") {
+  } else if (ir.layoutMode === "dual-column" || ir.layoutMode === "seq2seq" || engineOpt === "dual-column") {
     candidates.push(layoutDualColumn(ir));
-  } else if (ir.layoutMode === "contrast" || ir.layoutMode === "lanes" || engine === "contrast") {
+  } else if (ir.layoutMode === "contrast" || ir.layoutMode === "lanes" || engineOpt === "contrast") {
     candidates.push(layoutContrast(ir));
-  } else if (ir.layoutMode === "grid" || engine === "grid") {
+  } else if (ir.layoutMode === "grid" || engineOpt === "grid") {
     candidates.push(layoutPaperGrid(ir));
-  } else if (ir.layoutMode === "spine" || engine === "spine") {
+  } else if (["bipanel", "teaser", "stacked"].includes(ir.layoutMode)) {
+    // 版式范式：嵌套区块布局（左右对比双栏 / 横版阶段管线 / 纵向编号信息图）
+    const lb = layoutBlocks(ir, ir.layoutMode);
+    lb._skipEdgeCheck = true;
+    candidates.push(lb);
+  } else if (ir.layoutMode === "lanes-h" || engineOpt === "lanes-h") {
+    const l = layoutHorizontalLanes(ir);
+    l._skipEdgeCheck = true;
+    candidates.push(l);
+  } else if (ir.layoutMode === "spine" || engineOpt === "spine") {
     const sp = layoutSpine(ir);
     sp._skipEdgeCheck = true;
     candidates.push(sp);
   } else if (ir.kind === "sequence") {
     candidates.push(layoutSequence(ir));
-  } else if ((ir.kind === "architecture" && ir.containers.length >= 1 && engine === "auto") || engine === "tala-grid") {
+  } else if ((ir.kind === "architecture" && ir.containers.length >= 1 && engineOpt === "auto") || engineOpt === "tala-grid") {
     // 层带架构：网格锁定 TALA 优先（保证自上而下分层、同层水平展开），ELK 寻优作备选/无 D2 回退
     if (findD2Bin()) {
       try {
@@ -49,15 +108,15 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
     }
     try { candidates.push(await layoutWithElk(ir, { search })); } catch (e) { errors.push({ engine: "elk", error: String(e.message || e) }); }
   } else {
-    if (engine === "auto" || engine === "elk") {
+    if (engineOpt === "auto" || engineOpt === "elk") {
       try { candidates.push(await layoutWithElk(ir, { search })); }
       catch (e) { errors.push({ engine: "elk", error: String(e.message || e) }); }
     }
-    if (engine === "auto" || engine === "tala") {
+    if (engineOpt === "auto" || engineOpt === "tala") {
       if (findD2Bin()) {
         try { candidates.push(layoutWithTala(ir)); }
         catch (e) { errors.push({ engine: "tala", error: String(e.message || e) }); }
-      } else if (engine === "tala") {
+      } else if (engineOpt === "tala") {
         errors.push({ engine: "tala", error: "未安装 d2 可执行文件" });
       }
     }
@@ -82,6 +141,13 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
   for (const c of candidates) {
     c.metrics = computeMetrics(c.nodes, c.edges, c.containers);
     c.score = scoreMetrics(c.metrics);
+  }
+  // serpentine 未显式给 targetRatio 时优先推荐宽高比落在 1.4~2.3 的候选
+  for (const c of candidates) {
+    if (c.engine === "serpentine-wrap" && c.metrics && c.metrics.width && c.metrics.height) {
+      const ar = c.metrics.width / Math.max(1, c.metrics.height);
+      c._preferred = (ir.targetRatio ? Math.abs(ar - ir.targetRatio) < 0.45 : (ar >= 1.35 && ar <= 2.35));
+    }
   }
   candidates.sort((a, b) => ((b._preferred ? 1 : 0) - (a._preferred ? 1 : 0)) || (a.score - b.score));
   const best = candidates[0];
@@ -145,7 +211,12 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
 
   const out = {
     style: ir.style,
+    typographyPreset: rawIR.typographyPreset || null,
     paperTheme: ir.paperTheme,
+    targetRatio: ir.targetRatio || null,
+    themeColor: ir.themeColor || null,
+    customPalette: ir.customPalette || null,
+    fontFamily: ir.fontFamily || null,
     legend: ir.legend,
     kind: ir.kind,
     title: ir.title,
@@ -161,9 +232,11 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
     edges: shiftEdges,
   };
   if (best.busBars) out.busBars = shiftBusBars;
+  const layerArrows = computeLayerArrows(ir, out.containers);
+  if (layerArrows) out.layerArrows = layerArrows;
   if (best.freeTexts) out.freeTexts = best.freeTexts.map((ft) => ({ ...ft, x: Math.round(ft.x + dx), y: Math.round(ft.y + dy) }));
   if (best.spineMeta) out.spineMeta = { ...best.spineMeta, ...(best.spineMeta.spineX != null ? { spineX: best.spineMeta.spineX + dx } : {}), ...(best.spineMeta.spineY != null ? { spineY: best.spineMeta.spineY + dy } : {}) };
-  const skipPortRefine = new Set(["spine-bus", "spine-bus-h", "unet-sym", "seq2seq-cols", "contrast-lanes", "paper-grid"]);
+  const skipPortRefine = new Set(["spine-bus", "spine-bus-h", "lanes-h", "serpentine-wrap", "unet-sym", "seq2seq-cols", "contrast-lanes", "paper-grid"]);
   if (ir.kind !== "sequence" && !skipPortRefine.has(best.engine)) {
     // 端口正交修正 + 最终折线上重放标签（保证标签永远对应最终线）
     refineEdgeEndpoints(out.edges, out.nodes);
@@ -219,7 +292,7 @@ export async function layoutIR(rawIR, { engine = "auto", search = true } = {}) {
 if (process.argv[1] && (import.meta.url === `file://${process.argv[1].replace(/\\/g, "/")}` || process.argv[1].endsWith("layout-diagram.mjs"))) {
   const args = process.argv.slice(2);
   const get = (flag, def) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : def; };
-  const input = args.find((a) => !a.startsWith("--") && a.endsWith(".json"));
+  const input = firstJsonPositional(args);
   if (!input || args.includes("--help")) {
     console.log("Usage: node layout-diagram.mjs <ir.json> [--engine auto|elk|tala] [--out layout.json] [--no-search]");
     process.exit(input ? 0 : 2);

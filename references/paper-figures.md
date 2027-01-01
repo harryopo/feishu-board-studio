@@ -11,21 +11,45 @@
 
 ---
 
-## 0. 一张论文图的完整交付与四条产线
+## 0. 一张论文图的完整交付与四条产线（默认先本地直接出图）
 
-执行 `node scripts/build-diagram.mjs ir.json --out-dir out`（`style: "paper"` 自动启用）后，一次构建产出：
+执行 `node scripts/build-diagram.mjs ir.json --out-dir out`（`style: "paper"` 自动启用）后，**全程本地独立生成**以下文件，**不强制写入飞书**；用户要求「飞书可编辑」时再转换进飞书原生画板：
 
-| 文件 | 内容 | 什么时候用 |
-|---|---|---|
-| `diagram.svg` / `diagram.png` | **飞书画板原生可编辑** SVG 与高清 PNG（LaTeX 公式已渲染为矢量轮廓） | 画进飞书画板讨论、组会汇报、直接预览结构 |
-| `figure.tex` | **干净可 `\input{}` 的 TikZ 片段**（`\begin{tikzpicture}...\end{tikzpicture}`，原生 `$...$` 公式） | 放进 LaTeX 论文，与正文同字体、公式可搜索可改 |
-| `figure.pdf` | **真实 LaTeX 引擎编译出的单页无白边矢量 PDF**（本机有 `pdflatex`/`xelatex` 时自动生成） | 直接 `\includegraphics{figure.pdf}` 进 Overleaf / LaTeX（精确会场 pt 宽度，字号 6~9pt，零超框） |
-| `figure-preview.png` | `figure.pdf` 经 Ghostscript 渲染的预览（构建加 `--preview-png`） | 检查真实 LaTeX 排版效果（而非只看 SVG） |
-| `diagram.pptx` | **原生可编辑 PowerPoint**（原生形状 + 原生文字 + 原生连接线箭头） | 组会答辩、开题 PPT、手改微调（**默认不覆盖已存在文件**，保护手改） |
-| `paper-critique.json` | Paper Critic 两级评分、印刷尺寸预测、改进建议、8 条目检清单 | Agent 自迭代改图 + 作者核对 |
-| `layout.json` / `qa-report.json` | 布局坐标与四重门禁报告、忠实性台账 | 换会场一键重导出、排查问题 |
+| 文件 | 内容（是什么） | 字体说明 | 什么时候用 |
+|---|---|---|---|
+| `figure.pdf` | **LaTeX 引擎（`xelatex`）真编译的单页无白边矢量 PDF**，公式为原生 LaTeX 数学排版 | **默认 `academic` 学术衬线字体**：西文 **XITS**（Times 风格）+ 公式 **XITS Math** + 中文 **宋体（SimSun）**，锐利 `Stealth` 箭头；TeX `\wd` 实测宽度迭代保证文字 0 超框 | **论文投稿 / Overleaf 首选**：`\includegraphics{figure.pdf}` 直接插入，缩放无损 |
+| `figure.tex` | **可 `\input{}` 的干净 TikZ 片段**（`\begin{tikzpicture}...\end{tikzpicture}`，原生 `$...$` 公式，**不是整篇论文 .tex**） | **不在片段里硬编码字体**，`\input` 后自动跟随用户论文模板的正文/公式字体 | 希望插图字体与论文正文 100% 一致、想在 `.tex` 里直接改 TikZ 源码时 |
+| `figure-300dpi.png` | 由 `figure.pdf` 经 Ghostscript 渲染的 **300 DPI 高清位图** | 字体与 `figure.pdf` 完全一致（宋体 + XITS/Times 衬线） | 插入 **Word 毕业论文**、文档或汇报材料，放大不糊 |
+| `diagram.pptx` | **PowerPoint 原生可编辑 PPT（1 页，画布尺寸按图比例自定义）**：每个框、圆、梯形、分区、线条、文本框都是 PPT 原生对象 | 正文文字可自由改字体；公式为 **Cambria Math + 原生 `subscript`/`superscript` 上下标富文本**（双击即可编辑公式文字） | **组会 / 开题 / 答辩 PPT 改图**、在 PowerPoint 里手动微调配色与文案（**默认不覆盖已存在文件**，另存 `.generated.pptx`） |
+| `diagram.svg` / `diagram.png` | 画板兼容的矢量 SVG 与高清 PNG（公式已渲染为 MathJax 矢量轮廓） | 浏览器无衬线字体 + Computer Modern 公式轮廓 | 网页预览、Markdown 插图、转飞书 SVG 快照兜底 |
+| `figure-preview.png` | `figure.pdf` 的 180 DPI 快速预览图 | 与 `figure.pdf` 一致 | Agent 目检 LaTeX 真实渲染效果（而非只看 SVG） |
+| `paper-critique.json` / `layout.json` / `qa-report.json` | Critic 评分建议、布局坐标与四重门禁报告 | — | 自迭代精修、换会场重导出、排查问题 |
 
-> **一句话工作流**：先用 IR 把方法结构与数据流讲准 → 构建出画板图四重门禁全绿 → **必须亲自 `ViewImage` 目检 `diagram.png` 与（若生成）`figure-preview.png`** → 用 `paper-critique.json` 的 `suggestions` 做一轮精修 → 进 LaTeX 用 `figure.pdf` 或 `\input{figure.tex}`，答辩手改用 `diagram.pptx`。
+### 字体预设怎么选（`fontFamily`）
+
+在 IR 顶层加 `"fontFamily": "<预设>"` 或 CLI 传 `--font-family <预设>`（作用于独立编译的 `figure.pdf` / `figure-300dpi.png`）：
+
+| `fontFamily` | 西文/数字字体 | 中文字体 | 数学公式 | 编译引擎与回退策略 |
+|---|---|---|---|---|
+| `"academic"`（**默认**） | **XITS**（开源 Times 风格衬线，与数学字体同族设计） | **宋体 SimSun** | **XITS Math**（`unicode-math` 引擎，基线与西文完美对齐） | `xelatex`；用 `\IfFontExistsTF` 自动检测：无 XITS 回退 Times New Roman / TeX Gyre Termes，无 SimSun 回退系统 CJK 衬线 |
+| `"times"` | **Times New Roman** | **宋体 SimSun** | LaTeX 标准数学字体（Computer Modern） | `xelatex`；无 Times New Roman 回退 TeX Gyre Termes（国内高校「英文 TNR + 中文宋体」规范场景） |
+| `"sans"` | **Helvetica (`helvet`)** | 系统默认无衬线 | LaTeX 标准数学字体 | `pdflatex`（无中文）或 `xelatex`；符合 NeurIPS 官方指南偏好的无衬线标签风 |
+
+> **为什么 `figure.tex` 片段不强行写入上述 `\setmainfont`？** 因为 LaTeX 论文正文通常由 `ctexart` 或期刊模板统一设置字体；如果把 `\setmainfont` 写进片段内部，`\input` 后会被锁死或与模板冲突。把字体设置在**独立 PDF 编译 wrapper 的 preamble** 里，既让直接插入的 `figure.pdf` 拥有漂亮的学术衬线成品，又让 `\input{figure.tex}` 的用户获得与论文正文完全一致的字体（含 `\wd` 测宽也在同一 preamble 字体环境下测量，规避 PlantUML「按无衬线算框、按衬线画字撑爆框」的经典缺陷）。
+
+> **产线边界说明（先本地出图、飞书仅作可选转换编辑端）**：写入飞书画板时编译器会把 `layout.json` 转换为飞书原生节点以便拖动改字：飞书字体硬编码 Noto Sans SC（OpenAPI 不支持 `font-family` 和文本 run 混排，选不了宋体/Times New Roman），因此**普通文字标签在飞书里是黑体**；独立 `math` 公式因走扁平化 MathJax 矢量 `<path>`，不受飞书字体限制。**投稿与排版成品以本地 `figure.pdf`/`figure.tex` 为准**，飞书画板用于组内协同改稿。
+
+### 配色方案与自由字体（详细实践手册见 [`color-and-font-guide.md`](./color-and-font-guide.md)）
+
+- **`paperTheme` 共 12 套学术色板**（支持中文/英文别名）：
+  - 经典顶会：`neurips`（默认低饱和蓝灰 pastel）、`office`（办公 pastel）、`state`（冻结灰/训练蓝状态色）、`verdict`（灰 prior vs 蓝 ours 对比）；
+  - 纯黑白灰：`grayscale`（别名 `bw` / `黑白灰`，纯正零彩色、深墨黑粗框焦点、黑白打印无损）；
+  - 顶刊科研色：`nature`（NPG / Nature 色：天青/翡翠/藏蓝 + 朱红焦点）、`science`（AAAS / Science 色：靛蓝/青绿 + 正红焦点）、`jama`（JAMA 色：经色盲模型检测三种色盲均安全）；
+  - 色盲安全色：`okabe-ito`（别名 `colorblind` / `色盲友好`，Wong *Nature Methods* 推荐色板）；
+  - 主题色明度纯度梯度：`mono-blue`、`mono-teal`、`mono-violet`，或**任意主色**通过 `"themeColor": "#RRGGBB"`（或直接 `"paperTheme": "#RRGGBB"`）自动生成同色系明度梯度色板，不同层/模块自动呈现深浅层次。
+- **字体完全由用户决定**：不强制衬线或无衬线。既可用 `fontFamily` 预设（`sans` / `campus` / `academic` / `times`），也可传对象 `{"latin": "任意西文字体", "cjk": "任意中文字体", "math": "default|xits"}` 或 CLI 传 `--font-latin` / `--font-cjk`；指定字体本机不存在时通过 `\IfFontExistsTF` 自动回退不中断编译，并在返回字段 `pdf.resolvedMainFont` 报告实际生效的西文字体。
+
+> **LaTeX 编译失败怎么办（结构化诊断 `diagnostics`）**：`compileTikzToPdf` / 构建结果中的 `pdf.diagnostics` 会把 `.log` 解析为 `[{ line, message, sourceLine, hint }]` 列表——直接指出 wrapper 第几行出错、什么错误（如 `Undefined control sequence`、`Missing $ inserted`）及修复提示；`overfullDetails` 给出每个 `Overfull \hbox` 的行号与超宽 pt 数。按提示修正文案/公式转义（如文本里的 `_` 写成 `\_`）或切换 `fontFamily` 后重跑即可。
 
 ---
 
@@ -362,3 +386,89 @@ node scripts/export-publication.mjs <输出目录>/layout.json --out-dir <新目
 - `paper-resnet.ir.json`：2.5D 特征图尺寸演进 + `⊕` 与 `⊗` 圆算子 + 上方 identity/shortcut 旁路虚线 + 梯度损失；
 - `paper-mosaic.ir.json`：贡献马赛克 / 能力覆盖网格；
 - 兼容保留：`paper-model.ir.json`（v2.5 横向多模态融合）、`paper-roadmap.ir.json`（纵向开题技术路线图，灰度+学术蓝）。
+
+
+---
+
+## 9. v2.10 去 AI 味、图形化表达与公式动词可视化（PaperDraw 深度吸收与工程超越）
+
+本节方法借鉴并超越了开源项目 **PaperDraw**（`https://github.com/xzx34/PaperDraw`，Apache-2.0 / 字体 SIL OFL 1.1）。
+
+### 9.1 PaperDraw 好在哪、我们超越在哪
+
+| 维度 | PaperDraw 的做法 | 本 Skill（v2.10）的做法与超越点 |
+|---|---|---|
+| **出图引擎与成本** | 每次外调多个大模型并行写 4 份 HTML/matplotlib 初稿，单轮约消耗百万级输入 token、4~20 分钟，且产物是位图/HTML | **本地确定性 IR + AST 解析 + 自动布局 + 四重硬门禁**，零额外模型调用 token，单张完整出齐矢量 PDF/300DPI PNG/原生 PPTX/飞书原生节点仅需数十秒 |
+| **配色与去 AI 味** | 强调一个主色或一对色+黑白灰、避紫青橙与默认蓝，给出双色起始对 | 落地为 **6 套语义双色板 + 语义角色着色引擎 + 含义自动图例**，并去掉旧版按序号轮换的 `multiHue` 彩虹色；Critic `aiStyleAudit` 自动拦截中点 `·` 分隔、超大泛用图标、面板字母后长句标题、大面积渐变/多色堆砌 |
+| **图优于文** | 用矩阵热力格、算子框、注意力弧线图/链图/树图等几何小图解释抽象概念，要求「丰富=图形多留白适度，不是字多」 | 提供 **`glyph` 10 种纯几何矢量小图元**，一键嵌进模块卡片左侧，本地 SVG、LaTeX PDF、原生 PPTX 形状、飞书原生 SVG 节点四端一致渲染，文字始终在图形右侧保持可编辑 |
+| **公式表达** | 倾向把公式中的 `MatMul`、`Softmax` 等直接画成模块块，箭头标明数据如何流过算子 | 落地 **`formula` AST 公式动词自动展开**：写出 LaTeX 风格公式即自动生成对应算子节点与上下游连接，并且**所有产线公式零 LaTeX 源码**（飞书原生也能真矢量下标/分式） |
+| **插画与文字边界** | 插画纯白底、少色、图内绝不带字，文字保持 live text | 完全遵循「图内无文字数字、文字由外层绘制」：提供 `image-slot` 占位相框与 **`illustration-suggestions.md` 生图 Prompt 顾问**，Skill 不生位图，但给可直接复制的中英 Prompt 和精确摆放位置 |
+
+### 9.2 用 `formula` 把公式里的动词画出来（写作范式）
+
+当你读论文方法段落或手写方法公式时，**不要把一整串公式塞进 `math` 字段让人硬读**，改成：
+
+- 在对应模块节点上写 `"formula": "公式字符串"`（如 `"Out = Add(Linear(Out), Residual)"`、`"Attn = Softmax(MatMul(Q, K))"`、`"Score = Norm(Concat(CE, MCE))"`）。
+- 展开器自动处理的动词与结构：
+  - 函数调用：`Concat/Cat`、`Linear/FC/Dense/Proj`、`Conv/Conv2d`、`Softmax`、`Sigmoid`、`ReLU/GELU/SiLU`、`Pool/MaxPool/AvgPool`、`Norm/LayerNorm/BatchNorm/LN`、`MatMul`、`Attention`、`Loss/CE` 等 → 生成对应的**圆角算子模块节点**（Loss 自动用损失语义色）；
+  - 二元与分式/根号：`Add(a, b)` / `a + b` → `(+)` 圆算子；`Mul(a, b)` / `\times` / `\otimes` → `(×)` / `(⊗)` 圆算子；`\frac{A}{B}` → `(÷)` 圆算子；`\sqrt{x}` → `Sqrt` 模块；范数 `||x||` → `Norm` 模块；
+  - **变量与专业缩写保护**：`CE`、`MCE`、`Q`、`K`、`V`、`x_1` 作为整体参数保留（多字母缩写绝不拆成单字母相乘）；若原节点已有外部主链输入，变量参数直接写进算子 `note` 小注（如 `Concat` 下方小注 `CE, MCE`），不另画一排孤立药丸导致三岔挤线；若节点没有外部入边（如注意力 `Q/K/V` 演示链），则画成输入药丸汇入算子。
+  - **与原节点和主链的关系**：若原节点 `label` 就是根动词本身（如 `label:"Softmax"` 配 `Softmax(x)`），直接复用原节点不重复建框；若原节点有自己的业务结果名（如 `label:"故障风险评分"`），所有动词（含根动词 `Norm`）依次画成算子连向结果卡（`Concat → Norm → 故障风险评分`），并自动编入 `spine` 顺序。
+  - 只想在卡片里安静显示一条公式、不想拆成算子节点时，照旧用 `math` 字段或行内 `$...$`（例如 `math: "\\frac{QK^T}{\\sqrt{d_k}}"`），它在所有产线同样渲染成精美矢量公式。
+
+### 9.3 公式「零源码」验收红线（Agent 必须遵守）
+
+1. IR 里写 LaTeX 一律用 `$...$` 包裹行内数学、`math` 写独立公式，或 `formula` 做动词展开；**不要**把裸的 `frac{a}{b}`、`d_min`、`QK^T`、`sqrt(dk)` 直接写在普通文本字符串里不加 `$`（裸 `d_min`/`QK^T` 会被 `hasLatexSourceLeak` 识别为源码残留）。
+2. 飞书原生画板的普通文字字体固定为黑体，但**公式部分不受字体限制**：因为公式已拆成 MathJax 矢量轮廓节点叠放在精确坐标，旁边的中文/英文标签依然是可编辑的原生文本框。在飞书原生上测试或目检时，注意看画板里分式/根号/下标是否清晰（若发现任何 `_`、`frac`、`$` 字符出现在画板文字里，属于必须修复的 P0 缺陷）。
+3. 去 AI 味自检：提交论文前看 `paper-critique.json` 的 `aiStyleAudit` 字段，有中点 `·` 分隔（改用空格或竖线 `|`）、图标泛滥、长句标题等提示时优先修掉。
+
+### 9.4 「能用图表述的就用图」与建议生图工作流
+
+按表达内容选最省读者脑力的形式：
+
+1. **抽象机制、算子运算、数据变换** → 用 `formula` 动词展开 + `kind: "op"` 圆算子 + `tensor` 特征块，全部矢量可编辑。
+2. **结构模式、相关性、信号形态、趋势对比** → 优先给节点加 `glyph`（如 `matrix-heat` 表注意力相关矩阵、`network-tree` 表层级树、`trend-up` 表性能提升），不用生图、秒出矢量。
+3. **具体实物外观、真实场景现象、实验样本示例**（如「超疏水材料水滴接触角实拍现象」「卫星遥感地块样本」「机器人抓取姿态场景」）→ 几何图形画不像，应该配**示意插画或真实样本插图**：
+   - 在 IR 对应节点写 `"illustrate": true`（或更精准的 `"illustrationPrompt": "水滴在微米级超疏水表面呈球状滚落，接触角大于150度"`，或写 `"glyph": "image-slot"` 预留相框位置）；
+   - 构建后打开产物目录里的 **`illustration-suggestions.md`**，里面已经按当前色板生成了**中英双语生图 Prompt**（自动带上本图色板色值、纯白背景、简洁轮廓、图内不含任何文字数字、推荐尺寸比例）；
+   - 把 Prompt 交给宿主/用户的生图工具生成 PNG（也可把生图建议先给用户看，用户确认后再生图，避免浪费额度），随后在本地 `diagram.pptx` 或飞书画板的 `image-slot` 占位框位置「插入图片」放置插画；图上的中文/英文标注依然写在外层 `label`/`note`/`math` 里，保证清晰可改、字体统一。
+
+
+---
+
+## 10. Word / 报告单栏版面与「竖排、横排、混合排」选型完全指南（v2.11）
+
+### 10.1 先算清你的 Word 版心宽度（图能不能放下看的是它，不是屏幕）
+
+A4 纸物理宽 **21.0cm**。插图不被压扁、不超页边距的前提是插图物理宽度 ≤ 正文版心宽度：
+
+| Word 页边距设置 | 左右边距合计 | 正文版心宽度 | 对应 `venue` | pt 宽度 |
+|---|---|---|---|---|
+| Word 默认「普通」（左右 3.18cm） | 6.36cm | **14.64cm** | `"word"` 或 `"word-a4"` | 415pt |
+| 高校毕业论文常见（左右 2.5cm） | 5.0cm | **16.0cm** | `"word-a4-25"` | 454pt |
+| 部分学位论文模板（左右 3.0cm） | 6.0cm | **15.0cm** | `"word-a4"`（留 0.36cm 安全余量） | 415pt |
+| Word「窄」页边距（左右 1.27cm） | 2.54cm | **18.46cm** | `"word-a4-narrow"` | 523pt |
+
+**选最保守原则**：不确定对方模板边距时，一律按 `word-a4`（14.64cm）出图——它在上述所有常见模板里都不会超版心；放进更宽的版心时 Word 默认按原尺寸放置，两边各多一点白边非常自然。
+
+### 10.2 横排、竖排、蛇形折行、混合排怎么选（同内容 Word 实测对比）
+
+用同一份 Linux RAS 8 节点容错架构在 `word-a4`（14.64cm 版心）下实测：
+
+| 排布方式 | IR 怎么写 | 实测插入 Word 物理尺寸 | 实测图内字号 | 适合什么 | 不适合什么 |
+|---|---|---|---|---|---|
+| **纯横排** | `layout:"spine", direction:"RIGHT"` | 15.66×7.37cm（**超版心宽**） | **6.0pt**（触底，缩放后约 5.6pt） | 版心极宽（PPT 16:9）或节点 ≤3~4 个短链 | **6+ 节点长链插 Word 正文（字太小、还超宽）** |
+| **蛇形折行（S 形）** | `layout:"serpentine"`（可配 `wrapCols: 3`） | **14.64×9.22cm** | **主标 9.5pt / 最小 8.5pt** | **纯顺序线性长链**（5~12 站顺序推进、无多路同级扇出与跨行回流） | 带「一对多分级处置扇出 + 反馈」的结构（兄弟被拆到不同折行，易来回拐） |
+| **横向等大阶段并排（左→右三栏）** | `layout:"lanes-h"` + `direction:"RIGHT"` + `spine` 填容器 id | **14.64×8.16cm**（宽高比 1.85） | **主标 8.75pt / 最小 7.75pt**（v2.13 实测） | 用户要求横着放、左→右流向，或强调各阶段容器方框等大对齐时首选 | 卡片带很长左图标且要求保留图标时（默认 `cleanTextCards` 为纯文字卡） |
+| **外竖内横混合排（v2.12 起为分层/扇出型首选）** | `layout:"spine", direction:"DOWN"` + `spine: ["c1","c2","c3"]`（**容器 id 作站**） | **14.64×10.49cm**（宽高比 1.40） | **9.25pt / 最小 8.25pt**（v2.12 实测） | **带分级扇出、汇流、反馈回路的架构**，阶段清晰、0 交叉、弯折少 | 纯直线 6+ 站链且希望极扁（宽高比 >1.8）时才考虑蛇形 |
+| **纯竖排** | `engine:"elk", direction:"DOWN"` | 14.64×18.40cm（约占 3/4 页） | **9.5pt / 最小 8.5pt** | 3~4 步短流程自上而下（高度 10~13cm） | 6 级以上的长链纯竖排（占大半页，读者要翻页） |
+
+### 10.3 几条能省下大量返工的机制级经验
+
+1. **ELK 的分层铁律：同一个 `container` 里写了 `A → B → C` 的有向链边，ELK 会把它们强制分到上、中、下三层竖着叠**，即使你想让它们横排！想让一个阶段框内的模块横向并列，就把 `layout:"spine", direction:"DOWN"` 的 `spine` 设为**容器 id 数组**（由 `spine` 引擎控制站内横向并列与站间纵向推进），或者使用 `layout:"serpentine"` 蛇形主干。
+2. **扇出分支短标签用 `badge` 角标**：从「风险评分」同时分出「低危/中危/高危」三条分支时，三条平行短线之间放不下三个文本框（触发 `unplacedLabels` 门禁拦截）。给目标卡写 `badge:"低危"` 后角标在卡片右上角，连线干净不挤标签，四重门禁直接过。
+3. **v2.12 最少弯直接正交布线内核（`direct-ortho-router.mjs`）**：所有 1 对 1 边、跨站边、反馈边优先从显式 0~3 弯模板池（直连、L、Z/U、外侧 C 环与顶拱）里**统一打分选最优**（绝不「先到先得」拿到 6 弯绕圈路径），每条候选都过 `pathIsClean` + `hasBadIntersections`（补查十字交叉与意外 T 字接触）；仅当模板全失败才回退高转弯代价 A*（修复了外部 `bendPenalty` 被 ladder 覆盖的问题）。此外 `paper-builder` 候选择优用 `lineCleanScore`（Critic 分扣除交叉与 >2 弯惩罚），不会再把 11 弯蛇皮线当高分候选选中。
+4. **Word 插入实操避坑**（来自高校排版规范与实操经验）：
+   - **行距陷阱**：如果正文样式设了「固定值 20 磅 / 22 磅」行距，直接把图片粘进去会只显示一小条！选中图片所在段落，把行距改为「单倍行距」再居中。
+   - **清晰度与压缩**：Word 默认会把插入的图片压缩到 220 DPI。打印前在「文件 → 选项 → 高级 → 图像大小和质量」勾选「不压缩文件中的图像」；优先插入 `figure-300dpi.png`（300 DPI）或用 Office 365 插入 `diagram.svg` 矢量图。
+   - **不要超边距**：图片宽度设成版心宽度（如 14.64cm）并「锁定纵横比」，切忌手动拉宽超出页边距侵入装订区。Word 稿若走 LaTeX 排版，直接用本 Skill 导出的 `figure.pdf`（已是精确会场/版心宽度、0 超框）。

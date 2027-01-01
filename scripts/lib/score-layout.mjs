@@ -88,3 +88,12 @@ export function scoreMetrics(m) {
     + m.upEdges * 15
     + m.totalLength * 0.02;
 }
+
+// 线条简洁度综合分：Critic 主观分扣除「交叉 + 高弯折(>2 弯/线) + 累计弯折」惩罚。
+// 防止静态卡片对称但连线来回拐的候选（如 11 弯蛇皮线）靠 Critic 高分压过少弯直连版。
+export function lineCleanScore(cand) {
+  const m = (cand && cand.layout && cand.layout.metrics) || {};
+  const cross = Number(m.crossings || 0), maxB = Number(m.maxBends || 0), totB = Number(m.totalBends || 0);
+  const base = (cand && cand.critic) ? cand.critic.tier2.total : 0;
+  return base - (cross * 30 + Math.max(0, maxB - 2) * 12 + totB * 1.5);
+}

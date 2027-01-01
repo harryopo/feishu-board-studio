@@ -11,6 +11,9 @@ import { estWidth, escapeXml, arrowHead, segHitsRect } from "../geometry.mjs";
 import { resolveIcon, iconTag } from "../icons.mjs";
 import { renderRich, renderMath, measureMath, richWidth } from "../math-tex.mjs";
 import { paperCornerSpace, TENSOR_DEPTH } from "./specs.mjs";
+import { DUOTONE_PALETTES, buildJournalSemantics, resolveSemanticRole, normalizeColorRole } from "../semantic-color.mjs";
+import { layerArrowSvg } from "../layer-arrows.mjs";
+import { renderGlyphSvg } from "../glyphs.mjs";
 
 // 每套色板严格 ≤5 种模块底色 + 1 种焦点底色（确保 rect 语义填充色总数 ≤7 门禁裕量）
 const PALETTES = {
@@ -66,20 +69,185 @@ const PALETTES = {
     zoneStrokes: ["#9CA3AF", "#4472C4", "#7FA8F5", "#5BB892"],
     zoneTexts: ["#4B5563", "#1D4ED8", "#2F5EA8", "#2B7A57"],
   },
+  // grayscale 升级为纯正黑白灰（严格 R=G=B 零偏色）：多档中性灰阶 tint + 深墨黑粗框焦点，灰度/黑白打印 100% 安全
   grayscale: {
     tints: {
-      blue: { fill: "#F4F5F7", stroke: "#64748B" },
-      cream: { fill: "#F4F5F7", stroke: "#64748B" },
-      mint: { fill: "#F4F5F7", stroke: "#64748B" },
-      lavender: { fill: "#F4F5F7", stroke: "#64748B" },
-      neutral: { fill: "#F4F5F7", stroke: "#64748B" },
+      blue: { fill: "#FFFFFF", stroke: "#525252" },
+      cream: { fill: "#F7F7F7", stroke: "#525252" },
+      mint: { fill: "#ECECEC", stroke: "#525252" },
+      lavender: { fill: "#F2F2F2", stroke: "#525252" },
+      neutral: { fill: "#E6E6E6", stroke: "#3F3F3F" },
     },
-    focus: { fill: "#E8F0FE", stroke: "#2563EB" },
-    labelColor: "#1E293B", noteColor: "#475569", focusLabel: "#1E3A8A", focusNote: "#1E40AF",
-    zoneStrokes: ["#94A3B8", "#94A3B8", "#94A3B8", "#94A3B8"],
-    zoneTexts: ["#475569", "#475569", "#475569", "#475569"],
+    focus: { fill: "#E4E4E4", stroke: "#181818" },
+    labelColor: "#181818", noteColor: "#3F3F3F", focusLabel: "#090909", focusNote: "#262626",
+    zoneStrokes: ["#A1A1A1", "#A1A1A1", "#A1A1A1", "#A1A1A1"],
+    zoneTexts: ["#3F3F3F", "#3F3F3F", "#3F3F3F", "#3F3F3F"],
+  },
+  // nature：NPG（Nature Publishing Group）科研配色，色值灵感源自 Nature Reviews Cancer（开源项目 ggsci 的 npg 色板），淡化做底、加深描边
+  nature: {
+    multiHue: true,
+    tints: {
+      blue: { fill: "#E1F3F8", stroke: "#2C8AA3" },       // 源 #4DBBD5 天青
+      mint: { fill: "#D6F0EC", stroke: "#00876F" },        // 源 #00A087 翡翠绿
+      lavender: { fill: "#E8EAF1", stroke: "#3C5488" },    // 源 #3C5488 藏蓝
+      cream: { fill: "#FDEBE5", stroke: "#D97955" },       // 源 #F39B7F 杏粉
+      neutral: { fill: "#F1EDE9", stroke: "#7E6148" },     // 源 #B09C85 沙棕
+    },
+    focus: { fill: "#FDEBE8", stroke: "#E64B35" },         // NPG 标志性朱红 #E64B35 作焦点
+    labelColor: "#1E293B", noteColor: "#475569", focusLabel: "#7F1D1D", focusNote: "#991B1B",
+    zoneStrokes: ["#4DBBD5", "#00A087", "#3C5488", "#B09C85"],
+    zoneTexts: ["#1F6E82", "#00735E", "#3C5488", "#7E6148"],
+  },
+  // nature-schematic：Nature 风科研示意图（schematic-figure 路线，对照 lgwrightlab/schematic-figure 262 星）
+  // 细描边（0.9pt 等效）、淡彩分区带（低饱和浅底 + 无重边）、去阴影去渐变；配 fontFamily:"sans"（Arial/Helvetica + 微软雅黑）
+  "nature-schematic": {
+    thinStroke: 0.9,
+    edgeWidth: 1.0,
+    zoneStrokeWidth: 0.9,
+    tints: {
+      blue: { fill: "#EEF4FA", stroke: "#7C9DB8" },
+      mint: { fill: "#EDF5F1", stroke: "#7FAE97" },
+      lavender: { fill: "#F0F1F7", stroke: "#8B93B8" },
+      cream: { fill: "#F7F1E8", stroke: "#B8A684" },
+      neutral: { fill: "#F2F3F5", stroke: "#9AA3AD" },
+    },
+    focus: { fill: "#FBEDE9", stroke: "#C0563B" },
+    labelColor: "#1F2937", noteColor: "#5B6573", focusLabel: "#7F1D1D", focusNote: "#991B1B",
+    zoneStrokes: ["#9DB8CC", "#A9C7B8", "#B9B3D6", "#C9BC9F"],
+    zoneTexts: ["#3F5A70", "#3F6B5C", "#4A4F7A", "#7A6A45"],
+  },
+  // science：AAAS（Science）科技配色，色值灵感源自 ggsci aaas 色板的安全子集（避开 ΔE 接近的蓝紫对），焦点用 Science 正红
+  science: {
+    multiHue: true,
+    tints: {
+      blue: { fill: "#E9EBF3", stroke: "#3B4992" },        // 源 #3B4992 靛蓝
+      mint: { fill: "#DBEFE5", stroke: "#008B45" },        // 源 #008B45 绿
+      cream: { fill: "#DBEEED", stroke: "#008280" },       // 源 #008280 青
+      lavender: { fill: "#EEE6F0", stroke: "#631879" },    // 源 #631879 紫
+      neutral: { fill: "#EBEBEB", stroke: "#6B6B6B" },     // 源 #808180 灰
+    },
+    focus: { fill: "#FBEAEA", stroke: "#E00000" },         // 源 #EE0000 正红焦点
+    labelColor: "#1E293B", noteColor: "#475569", focusLabel: "#7F0000", focusNote: "#991B1B",
+    zoneStrokes: ["#3B4992", "#008B45", "#008280", "#808180"],
+    zoneTexts: ["#3B4992", "#006B36", "#006B6A", "#4B5563"],
+  },
+  // jama：JAMA（美国医学会杂志）色板，经 Machado 色盲模型模拟在绿盲/红盲/蓝黄盲下均无冲突，色值源自 ggsci jama
+  jama: {
+    multiHue: true,
+    tints: {
+      blue: { fill: "#D6F0F8", stroke: "#008AB5" },        // 源 #00A1D5 天蓝
+      mint: { fill: "#E4EFEA", stroke: "#4E8C70" },        // 源 #79AF97 豆绿
+      cream: { fill: "#F9EBDD", stroke: "#C47025" },       // 源 #DF8F44 暖橙
+      lavender: { fill: "#EAE9F1", stroke: "#6A6599" },    // 源 #6A6599 紫灰
+      neutral: { fill: "#E1E4E6", stroke: "#374E55" },     // 源 #374E55 深青灰
+    },
+    focus: { fill: "#F8E7E7", stroke: "#B24745" },         // 源 #B24745 砖红焦点（与蓝明度差大，色盲可辨）
+    labelColor: "#1E293B", noteColor: "#475569", focusLabel: "#6B2321", focusNote: "#7F1D1D",
+    zoneStrokes: ["#00A1D5", "#79AF97", "#DF8F44", "#374E55"],
+    zoneTexts: ["#0082AD", "#3F735C", "#A85B18", "#374E55"],
+  },
+  // okabe-ito：Okabe & Ito 色盲通用设计色板（Wong 2011 Nature Methods 推荐），红绿色盲模拟最小色差最高
+  "okabe-ito": {
+    multiHue: true,
+    tints: {
+      blue: { fill: "#DDF0FB", stroke: "#2A86BD" },        // 源 #56B4E9 天蓝
+      mint: { fill: "#D9F0EA", stroke: "#007F5C" },        // 源 #009E73 蓝绿
+      cream: { fill: "#FBEED1", stroke: "#B57B00" },       // 源 #E69F00 橙（深金棕描边防浅）
+      lavender: { fill: "#F6E7EF", stroke: "#A64D82" },    // 源 #CC79A7 紫红
+      neutral: { fill: "#DEEDF5", stroke: "#0072B2" },     // 源 #0072B2 深蓝
+    },
+    focus: { fill: "#FCE9E3", stroke: "#D55E00" },         // 源 #D55E00 朱橙焦点（蓝橙互补，色盲安全）
+    labelColor: "#1E293B", noteColor: "#475569", focusLabel: "#7C2D12", focusNote: "#9A3412",
+    zoneStrokes: ["#56B4E9", "#009E73", "#E69F00", "#0072B2"],
+    zoneTexts: ["#1D6A96", "#006B4C", "#8A5E00", "#005D94"],
   },
 };
+// 三套内置单色明度纯度梯度色板（Monochromatic：同一色相不同明度/纯度，灰度打印仍有自然层次）
+PALETTES["mono-blue"] = generateMonochromePalette("#1D4ED8");
+PALETTES["mono-teal"] = generateMonochromePalette("#0F766E");
+PALETTES["mono-violet"] = generateMonochromePalette("#6D28D9");
+
+function hexToHsl(hex) {
+  const h = String(hex || "#2563EB").replace(/^#/, "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h.padEnd(6, "0");
+  const r = parseInt(full.slice(0, 2), 16) / 255, g = parseInt(full.slice(2, 4), 16) / 255, b = parseInt(full.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let hh = 0, s = 0; const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) hh = ((g - b) / d + (g < b ? 6 : 0)); else if (max === g) hh = (b - r) / d + 2; else hh = (r - g) / d + 4;
+    hh *= 60;
+  }
+  return [hh, s, l];
+}
+
+function hslToHex(h, s, l) {
+  h = ((h % 360) + 360) % 360; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l));
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0]; else if (h < 120) [r, g, b] = [x, c, 0]; else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c]; else if (h < 300) [r, g, b] = [x, 0, c]; else [r, g, b] = [c, 0, x];
+  return "#" + [r + m, g + m, b + m].map((v) => Math.round(v * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+function relLuminanceHex(hex) {
+  const s = hex.replace("#", "");
+  const ch = [0, 2, 4].map((i) => {
+    const c = parseInt(s.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+function wcagContrastRatio(hex1, hex2) {
+  const l1 = relLuminanceHex(hex1), l2 = relLuminanceHex(hex2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+// 深色焦点块自适应压暗：保持色相 H 与饱和度不变，逐步降低 HSL 明度直到白字对比度 ≥6.2（覆盖亮青/亮黄/亮绿等高亮度主色）
+function ensureDarkFocusFill(h, sat, initL, targetRatio = 6.2) {
+  let l = initL;
+  let hex = hslToHex(h, sat, l);
+  for (let i = 0; i < 60 && wcagContrastRatio(hex, "#FFFFFF") < targetRatio; i += 1) {
+    l = Math.max(0.08, l - 0.012);
+    hex = hslToHex(h, sat, l);
+    if (l <= 0.081) break;
+  }
+  return hex;
+}
+
+// 任意主色生成同色系「明度纯度梯度」色板（Monochromatic Tints & Tones）：
+// Tint = 加白（高明度做卡片底色，保证深字可读）；Shade = 加深（低明度做边框与焦点粗线）；Tone = 加灰（中性过渡槽）。
+export function generateMonochromePalette(hex) {
+  let raw = String(hex || "#2563EB").trim();
+  if (!raw.startsWith("#")) raw = "#" + raw;
+  if (!/^#[0-9a-fA-F]{6}$/.test(raw)) raw = "#2563EB";
+  const [h, s0] = hexToHsl(raw);
+  // 若主色本身极灰（饱和度 <0.12），退化为纯正灰阶梯度而非硬加饱和彩色
+  const isGray = s0 < 0.12;
+  const sB = isGray ? 0 : Math.min(0.95, Math.max(0.32, s0));
+  const tint = (sFactor, lVal, strokeL, strokeSF = 0.78) => ({ fill: hslToHex(h, sB * sFactor, lVal), stroke: hslToHex(h, isGray ? 0 : sB * strokeSF, strokeL) });
+  return {
+    monochrome: true, sourceHex: raw.toUpperCase(),
+    tints: {
+      blue: tint(0.52, 0.945, 0.44),       // 极浅底（L=94.5%，主浅底）
+      lavender: tint(0.68, 0.875, 0.40),   // 中浅底（L=87.5%）
+      mint: tint(0.86, 0.785, 0.36),       // 饱满中调底（L=78.5%，明显深一档且深字高对比）
+      cream: tint(0.34, 0.95, 0.46, 0.45), // 柔灰 tone 过渡槽（低饱和浅底）
+      neutral: tint(0.72, 0.845, 0.40),    // 中浅偏饱满过渡槽（L=84.5%）
+    },
+    focus: { fill: ensureDarkFocusFill(h, isGray ? 0 : Math.min(0.95, sB * 0.95), 0.31), stroke: hslToHex(h, isGray ? 0 : Math.min(1, sB), isGray ? 0.14 : 0.24) },
+    labelColor: "#1E293B", noteColor: "#273549",
+    focusLabel: "#FFFFFF", focusNote: "#E2E8F0",
+    zoneStrokes: [hslToHex(h, sB * 0.50, 0.62), hslToHex(h, sB * 0.55, 0.52), hslToHex(h, sB * 0.45, 0.66), hslToHex(h, sB * 0.55, 0.48)],
+    zoneTexts: [hslToHex(h, isGray ? 0 : sB * 0.55, 0.30), hslToHex(h, isGray ? 0 : sB * 0.55, 0.26), hslToHex(h, isGray ? 0 : sB * 0.55, 0.32), hslToHex(h, isGray ? 0 : sB * 0.55, 0.24)],
+  };
+}
+
+function resolvePalette(layout) {
+  return (layout && layout.customPalette) || PALETTES[layout && layout.paperTheme] || PALETTES.neurips;
+}
 
 const ROLE_ALIAS = { orange: "neutral", peach: "neutral", purple: "lavender", green: "mint", yellow: "cream", gray: "neutral", grey: "neutral", prior: "neutral", ours: "blue" };
 
@@ -95,6 +263,18 @@ function cardStyle(n, layout, pal) {
   const theme = layout.paperTheme || "neurips";
   let t;
   const isPill = n.kind === "start" || n.kind === "end" || n.kind === "pill";
+  const crIsSlot = Boolean(n.colorRole && (P.tints[n.colorRole] || ROLE_ALIAS[n.colorRole]) && !normalizeColorRole(n.colorRole));
+  if (!n.focus && !n._effectiveFocus && P.semantics && !crIsSlot && !(isPill && !n.colorRole)) {
+    const role = resolveSemanticRole(n);
+    const sem = P.semantics[role] || P.semantics.process;
+    return {
+      fill: sem.fill, stroke: sem.stroke,
+      sw: role === "focus" ? 2 : 1.4,
+      iconColor: sem.stroke,
+      labelColor: sem.labelColor || P.labelColor,
+      noteColor: sem.noteColor || P.noteColor,
+    };
+  }
   if (n.focus || n._effectiveFocus) t = P.focus;
   else if (theme === "state" && n.state === "frozen") t = P.tints.neutral;
   else if (theme === "state" && n.state === "trainable") t = P.tints.blue;
@@ -102,6 +282,13 @@ function cardStyle(n, layout, pal) {
   else if (n.colorRole) {
     const key = P.tints[n.colorRole] ? n.colorRole : (ROLE_ALIAS[n.colorRole] || "blue");
     t = P.tints[key] || P.tints.blue;
+  } else if (P.monochrome) {
+    // 单色明度纯度梯度：沿主阅读方向（横向按 x、纵向按 y）分档由浅入深递进，灰度打印仍有清晰层次
+    const isHorizontal = (layout.direction || "RIGHT") !== "DOWN";
+    const posRatio = isHorizontal ? ((n.x + n.w / 2) / Math.max(1, layout.width || 1200)) : ((n.y + n.h / 2) / Math.max(1, layout.height || 800));
+    const bucket = posRatio < 0.40 ? 0 : (posRatio < 0.68 ? 1 : 2);
+    const keys = ["blue", "lavender", "mint"];
+    t = P.tints[keys[bucket]];
   } else if (n.container) {
     const c = layout.containers.find((z) => z.id === n.container);
     const ci = c ? c.colorIndex % 5 : 0;
@@ -109,10 +296,11 @@ function cardStyle(n, layout, pal) {
   } else {
     t = theme === "state" ? P.tints.blue : P.tints.blue; // 默认同类模块统一浅蓝（色彩分组逻辑而非随机装饰）
   }
+  const baseSw = P.thinStroke || 1.4;
   return {
     fill: t.fill,
     stroke: t.stroke,
-    sw: (n.focus || n._effectiveFocus) ? 2 : 1.4,
+    sw: (n.focus || n._effectiveFocus) ? baseSw + 0.5 : baseSw,
     iconColor: (n.focus || n._effectiveFocus) ? P.focus.stroke : "#3D526B",
     labelColor: (n.focus || n._effectiveFocus) ? P.focusLabel : P.labelColor,
     noteColor: (n.focus || n._effectiveFocus) ? P.focusNote : P.noteColor,
@@ -120,10 +308,15 @@ function cardStyle(n, layout, pal) {
 }
 
 function edgeVis(e, theme) {
-  if (e.style === "aux") return { stroke: "#64748B", width: 1.5, dash: "5 4", labelColor: "#475569", arrowLen: 10, halfW: 4.6 };
-  if (e.style === "grad") return { stroke: "#B45309", width: 1.5, dash: "2.5 3", labelColor: "#92400E", arrowLen: 10, halfW: 4.6 };
-  if (e.style === "link") return { stroke: "#2563EB", width: 1.9, dash: "", labelColor: "#1D4ED8", arrowLen: 11, halfW: 5 };
-  return { stroke: theme === "grayscale" ? "#1F2937" : "#334155", width: 1.7, dash: "", labelColor: "#334155", arrowLen: 11, halfW: 5 };
+  // nature-schematic 范式：细线 1.0pt 等效、箭头略收窄（对照 Nature 示意图细描边惯例）
+  const thin = theme === "nature-schematic";
+  const w = thin ? 1.0 : 1.7;
+  const arrowLen = thin ? 9 : 11;
+  const halfW = thin ? 4.2 : 5;
+  if (e.style === "aux") return { stroke: "#64748B", width: thin ? 1.0 : 1.5, dash: "5 4", labelColor: "#475569", arrowLen, halfW };
+  if (e.style === "grad") return theme === "grayscale" ? { stroke: "#3F3F46", width: thin ? 1.0 : 1.6, dash: "2 2.5", labelColor: "#3F3F46", arrowLen, halfW } : { stroke: "#B45309", width: thin ? 1.0 : 1.5, dash: "2.5 3", labelColor: "#92400E", arrowLen, halfW };
+  if (e.style === "link") return { stroke: "#2563EB", width: thin ? 1.1 : 1.9, dash: "", labelColor: "#1D4ED8", arrowLen, halfW };
+  return { stroke: theme === "grayscale" ? "#1F2937" : "#334155", width: w, dash: "", labelColor: "#334155", arrowLen, halfW };
 }
 
 function cleanPoly(pts) {
@@ -163,8 +356,8 @@ export function trapezoidVerts(n) {
 }
 
 export function paperLegendGeom(layout) {
-  const theme = PALETTES[layout.paperTheme] ? layout.paperTheme : "neurips";
-  const pal = PALETTES[theme];
+  const theme = layout.paperTheme || "neurips";
+  const pal = resolvePalette(layout);
   if (!layout.legend || !layout.legend.length) return [];
   const ys = [
     ...layout.nodes.map((n) => n.y - (n.kind === "tensor" ? TENSOR_DEPTH.dy : 0)),
@@ -181,8 +374,12 @@ export function paperLegendGeom(layout) {
     let rolePatch = {};
     if (rawItem.role === "focus") rolePatch = { color: pal.focus.fill, stroke: pal.focus.stroke };
     else if (rawItem.role === "aux") rolePatch = { color: "#64748B", dashed: true };
-    else if (rawItem.role === "grad") rolePatch = { color: "#B45309", dashed: true, dash: "2.5 3" };
+    else if (rawItem.role === "grad") rolePatch = layout.paperTheme === "grayscale" ? { color: "#3F3F46", stroke: "#3F3F46", dashed: true, dash: "2 2.5" } : { color: "#B45309", dashed: true, dash: "2.5 3" };
     else if (rawItem.role === "main") rolePatch = { color: "#334155", dashed: false, lineStyle: "solid" };
+    if (rawItem.semanticRole && pal.semantics && pal.semantics[rawItem.semanticRole]) {
+      const sc = pal.semantics[rawItem.semanticRole];
+      rolePatch = { color: sc.fill, stroke: sc.stroke, dashed: undefined, lineStyle: "", line: false, swatch: "rect", type: "rect" };
+    }
     const item = { ...rawItem, ...rolePatch };
     const label = String(item.label || "");
     const tw = richWidth(label, 14);
@@ -203,9 +400,27 @@ export function paperLegendGeom(layout) {
   return out;
 }
 
-export function getPaperPalette(name) { return PALETTES[name] || PALETTES.neurips; }
+// 注册 6 套去 AI 味语义双色色板，并为顶刊色板挂载「语义色角色」映射（颜色对应含义而非按位置换色）
+Object.assign(PALETTES, DUOTONE_PALETTES);
+for (const nm of ["nature", "science", "jama", "okabe-ito"]) {
+  if (PALETTES[nm]) {
+    PALETTES[nm].semantics = buildJournalSemantics(PALETTES[nm], nm);
+    PALETTES[nm].semanticRoles = true;
+  }
+}
+
+// 已注册 paperTheme 名注册表（供 IR 规范化与测试校验；未知名由 resolvePaperTheme 返回 null，不静默回退成错误值）
+export const PAPER_THEME_NAMES = Object.freeze(Object.keys(PALETTES));
+export function resolvePaperTheme(name) { return PALETTES[name] || null; }
+
+export function getPaperPalette(name, customPalette) {
+  if (customPalette) return customPalette;
+  if (PALETTES[name]) return PALETTES[name];
+  if (typeof name === "string" && /^#?[0-9a-fA-F]{6}$/.test(name.trim())) return generateMonochromePalette(name.trim());
+  return PALETTES.neurips;
+}
 export function getPaperCardStyle(n, layout) {
-  const pal = PALETTES[layout.paperTheme] || PALETTES.neurips;
+  const pal = resolvePalette(layout);
   return cardStyle(n, layout, pal);
 }
 export function getPaperEdgeVis(e, theme) { return edgeVis(e, theme); }
@@ -216,9 +431,10 @@ export function renderPaperIR(rawLayout) {
   const layout = { ...rawLayout, nodes: rawLayout.nodes.map((n) => ({ ...n, focus: focusIds.has(n.id) })) };
 
   const W = layout.width, H = layout.height;
-  const theme = PALETTES[layout.paperTheme] ? layout.paperTheme : "neurips";
-  const pal = PALETTES[theme];
+  const theme = layout.paperTheme || "neurips";
+  const pal = resolvePalette(layout);
   const zoneLayer = [];  // 逻辑阶段/面板容器
+  const layerArrowLayer = []; // 层级间大/粗/宽流向箭头（混合连线模式）
   const decor = [];      // 节点下层装饰（tensor 顶/侧面、堆叠线，画在连线与箭头之下）
   const busLayer = [];   // 公共母线
   const edgeLayer = [];  // 连线与箭头
@@ -256,7 +472,8 @@ export function renderPaperIR(rawLayout) {
     const labelCol = pal.zoneTexts[ci];
     const isPanel = Boolean(c.panel || c.square);
     const rx = isPanel ? 4 : 10;
-    zoneLayer.push(`  <rect data-zone="${escapeXml(c.id)}" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="${rx}" fill="${c.fill || "#FFFFFF"}" stroke="${accentStroke}" stroke-width="1.2"${isPanel ? ' stroke-dasharray=""' : ' stroke-dasharray="6 4"'}/>`);
+    const zoneSw = pal.zoneStrokeWidth || 1.2;
+    zoneLayer.push(`  <rect data-zone="${escapeXml(c.id)}" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="${rx}" fill="${c.fill || "#FFFFFF"}" stroke="${accentStroke}" stroke-width="${zoneSw}"${isPanel ? ' stroke-dasharray=""' : ' stroke-dasharray="6 4"'}/>`);
     const title = c.tag ? `${c.tag} ${c.label}` : c.label;
     if (title.trim()) {
       const plainW = estWidth(title.replace(/\$[^$]+\$/g, "m"), 15);
@@ -322,6 +539,13 @@ export function renderPaperIR(rawLayout) {
     }
   }
 
+  // 3.5 层级间大/粗/宽箭头：中性主色浅填充 + 主描边，放在分区之间空隙中央
+  for (const a of (layout.layerArrows || [])) {
+    const tb = (pal.tints && pal.tints.blue) || { fill: "#F3F4F6", stroke: "#475569" };
+    const arrowFill = mixHex(tb.fill, tb.stroke, 0.12);
+    layerArrowLayer.push("  " + layerArrowSvg(a, { fill: arrowFill, stroke: tb.stroke, sw: 1.0 }));
+  }
+
   // 4. 连线与手绘箭头（画在节点主体之下，端点贴边不压卡）
   for (const e of layout.edges) {
     const vis = edgeVis(e, theme);
@@ -365,7 +589,7 @@ export function renderPaperIR(rawLayout) {
         const sizePx = 20;
         const m = measureMath(tex, sizePx);
         const baseline = n.y + n.h / 2 + (m.asc - m.desc) / 2;
-        const r = renderMath(tex, { x: n.x + n.w / 2, baselineY: baseline, sizePx, align: "center", color: cs.labelColor, dataAttrs: `data-math-for="${n.id}"` });
+        const r = renderMath(tex, { x: n.x + n.w / 2, baselineY: baseline, sizePx, align: "center", color: cs.labelColor, dataAttrs: `data-math-for="${n.id}" data-math-kind="block"` });
         texts.push("  " + r.svg);
       }
       continue;
@@ -419,7 +643,7 @@ export function renderPaperIR(rawLayout) {
         if (n.math) {
           const m = measureMath(n.math, 14);
           const b2 = n.y + 66 + (m.asc - m.desc) / 2 - 5;
-          texts.push("  " + renderMath(n.math, { x: tx, baselineY: Math.round(b2), sizePx: 14, color: cs.noteColor, dataAttrs: `data-math-for="${n.id}"` }).svg);
+          texts.push("  " + renderMath(n.math, { x: tx, baselineY: Math.round(b2), sizePx: 14, color: cs.noteColor, dataAttrs: `data-math-for="${n.id}" data-math-kind="block"` }).svg);
         } else {
           texts.push("  " + renderRich(second, { x: tx, baselineY: n.y + 62, sizePx: 14, color: cs.noteColor, textAttrs: `data-for="${n.id}"`, mathAttrs: `data-math-for="${n.id}"` }).svg);
         }
@@ -430,11 +654,17 @@ export function renderPaperIR(rawLayout) {
       continue;
     }
 
-    // 常规学术模块卡 / pill
+    // 常规学术模块卡 / pill（支持 glyph 矢量小示意图替代泛泛图标）
     const isPill = n.kind === "start" || n.kind === "end" || n.kind === "pill";
     const rx = isPill ? Math.round(n.h / 2) : 8;
-    const iconAttr = hasIcon(n) ? "" : ' data-no-icon="1"';
+    const showLeftVisual = Boolean(n.glyph) || hasIcon(n);
+    const iconAttr = showLeftVisual ? "" : ' data-no-icon="1"';
     bodies.push(`  <rect data-node="${escapeXml(n.id)}" data-box="${escapeXml(n.id)}"${iconAttr} x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${cs.fill}" stroke="${cs.stroke}" stroke-width="${cs.sw}"/>`);
+    if (n.glyph) {
+      const gs = Math.min(44, Math.round(n.h * 0.64));
+      const gx = n.x + 12, gy = Math.round(n.y + (n.h - gs) / 2);
+      texts.push("  " + renderGlyphSvg(n.glyph, gx, gy, gs, gs, cs.stroke, { nodeId: n.id, glyphData: n.glyphData }));
+    }
 
     const csSpace = paperCornerSpace(n);
     if (isPill) {
@@ -448,14 +678,14 @@ export function renderPaperIR(rawLayout) {
         texts.push("  " + renderRich(n.label, { x: leftX, baselineY: n.y + Math.round(n.h / 2 + 5), sizePx: 16, weight: 600, color: cs.labelColor, textAttrs: `data-for="${n.id}"`, mathAttrs: `data-math-for="${n.id}"` }).svg);
       }
     } else {
-      const tx = hasIcon(n) ? n.x + 44 : n.x + 16;
-      if (hasIcon(n)) texts.push("  " + iconTag(getIcon(n.icon, cs.iconColor), n.x + 14, n.y + Math.round((n.h - 22) / 2), 22, `data-icon-for="${n.id}"`));
+      const tx = n.glyph ? n.x + 66 : (hasIcon(n) ? n.x + 44 : n.x + 16);
+      if (hasIcon(n) && !n.glyph) texts.push("  " + iconTag(getIcon(n.icon, cs.iconColor), n.x + 14, n.y + Math.round((n.h - 22) / 2), 22, `data-icon-for="${n.id}"`));
       if (n.math) {
         texts.push("  " + renderRich(n.label, { x: tx, baselineY: n.y + 28, sizePx: 16, weight: 600, color: cs.labelColor, textAttrs: `data-for="${n.id}"`, mathAttrs: `data-math-for="${n.id}"` }).svg);
         const m = measureMath(n.math, 14);
         const slotCenter = n.y + n.h - 20;
         const b2 = slotCenter + (m.asc - m.desc) / 2;
-        texts.push("  " + renderMath(n.math, { x: tx, baselineY: Math.round(b2), sizePx: 14, color: cs.noteColor, dataAttrs: `data-math-for="${n.id}"` }).svg);
+        texts.push("  " + renderMath(n.math, { x: tx, baselineY: Math.round(b2), sizePx: 14, color: cs.noteColor, dataAttrs: `data-math-for="${n.id}" data-math-kind="block"` }).svg);
       } else if (n.note) {
         texts.push("  " + renderRich(n.label, { x: tx, baselineY: n.y + 28, sizePx: 16, weight: 600, color: cs.labelColor, textAttrs: `data-for="${n.id}"`, mathAttrs: `data-math-for="${n.id}"` }).svg);
         texts.push("  " + renderRich(n.note, { x: tx, baselineY: n.y + 54, sizePx: 14, color: cs.noteColor, textAttrs: `data-for="${n.id}"`, mathAttrs: `data-math-for="${n.id}"` }).svg);
@@ -487,7 +717,7 @@ export function renderPaperIR(rawLayout) {
     texts.push("  " + r.svg);
   }
 
-  const assembled = [...head, ...zoneLayer, ...decor, ...busLayer, ...edgeLayer, ...bodies, ...texts, ...legendLines, `</svg>`];
+  const assembled = [...head, ...zoneLayer, ...layerArrowLayer, ...decor, ...busLayer, ...edgeLayer, ...bodies, ...texts, ...legendLines, `</svg>`];
   return assembled.join("\n") + "\n";
 }
 

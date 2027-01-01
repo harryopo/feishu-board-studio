@@ -24,12 +24,48 @@ export function paperCornerSpace(n) {
   return 0;
 }
 
+// 紧凑纯文字卡尺寸（compact 开关专用）：去掉 glyph/左侧图标占位。
+// 各卡 n.w 与自身内容宽成同一比例（n.w_i = K·reqW_ref_i），reqW_ref 口径与导出器
+// nodeContentMetrics 一致（textW + 8 + cr）；K 取满足 1.13 真实字宽余量 + 两侧留白 + 角标的
+// 统一系数，minW 兜底时同步抬 K，保证全图同比例、不虚胖也不溢出。
+export function compactCardSizes(nodes, refLabelPx = 16, refNotePx = 14) {
+  const ref = nodes.map((n) => {
+    const labelW = n.label ? richWidth(n.label, refLabelPx, true) : 0;
+    const subW = n.math ? measureMath(n.math, refNotePx).w * 1.08 : (n.note ? richWidth(n.note, refNotePx) : 0);
+    const textW = Math.max(labelW, subW);
+    let cr = 0;
+    if (n.stackLabel) cr = Math.max(12, Math.round(estWidth(n.stackLabel, refNotePx)) + 4);
+    else if (n.badge) cr = Math.max(12, Math.round(estWidth(n.badge, refNotePx)) + 4);
+    else if (n.verdict || n.state) cr = 10;
+    const isP = n.kind === "start" || n.kind === "end" || n.kind === "pill";
+    const padX = isP ? 28 : 32;
+    const reqWref = textW + 8 + cr;
+    // 渲染所需宽：1.13 真实 Noto 字宽余量 + 两侧 padX + 角标
+    const needed = 1.13 * textW + padX * 2 + cr;
+    return { n, isP, reqWref, needed };
+  });
+  let K = Math.max(...ref.map((r) => (r.reqWref > 0 ? r.needed / r.reqWref : 1)));
+  for (const r of ref) {
+    const floor = r.isP ? 120 : 112;
+    if (K * r.reqWref < floor) K = floor / r.reqWref;
+  }
+  return ref.map((r) => ({
+    w: snap4(Math.round(K * r.reqWref)),
+    h: (r.n.math || r.n.note) ? 72 : 56,
+  }));
+}
+
+// 单卡尺寸（向后兼容入口，内部按等比例批算）
+export function compactCardSize(n, refLabelPx = 15, refNotePx = 14) {
+  return compactCardSizes([n], refLabelPx, refNotePx)[0];
+}
+
 export function styleNodeSize(n, style, kind) {
   if (kind === "sequence") return { w: snap4(208), h: 68 };
   if (n.kind === "op") return { w: 56, h: 56 };
   if (n.kind === "decision") return { w: 248, h: 148 };
   if (style === "paper") {
-    const icon = Boolean(n.hasExplicitIcon ?? (n.icon && n.icon !== "box"));
+    const icon = Boolean(n.glyph || (n.hasExplicitIcon ?? (n.icon && n.icon !== "box")));
     const cs = paperCornerSpace(n);
     // 飞书 whiteboard-cli 用真实 Noto Sans 测宽，宽字母/M/W/括号组合比公式估算宽约 10~14%，预算统一加 13% 真实字宽余量
     const wf = (s, px, b = false) => richWidth(s, px, b) * 1.13;

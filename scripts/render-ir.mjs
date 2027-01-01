@@ -12,6 +12,8 @@ import { estWidth, escapeXml, arrowHead, segHitsRect } from "./lib/geometry.mjs"
 import { resolveIcon, iconTag } from "./lib/icons.mjs";
 import { FORBIDDEN_TEXT } from "./lib/ir.mjs";
 import { renderThemedIR } from "./lib/styles/render-themed.mjs";
+import { firstJsonPositional } from "./lib/cli-util.mjs";
+import { layerArrowSvg } from "./lib/layer-arrows.mjs";
 
 function fmtPts(pts) {
   return pts.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(" ");
@@ -72,6 +74,11 @@ export function renderIR(layout) {
       out.push(`  <polygon data-loop-tab="${l.label}" points="${l.x1},${l.y1 + 32} ${l.x1 + l.tabW},${l.y1 + 32} ${l.x1 + l.tabW},${l.y1} ${l.x1},${l.y1}" fill="#3B7BE0"/>`);
       out.push(`  <text x="${l.x1 + 14}" y="${l.y1 + 21}" font-size="14" font-weight="700" fill="#FFFFFF">${escapeXml(l.label)}</text>`);
     }
+  }
+
+  // 2.5) 层级间大/粗/宽流向箭头（混合连线模式）
+  for (const a of (layout.layerArrows || [])) {
+    out.push("  " + layerArrowSvg(a, { fill: "#EEF4FE", stroke: P.mainStroke, sw: 1.2 }));
   }
 
   // 2.9) 公共母线（Bus Bar：无箭头、不带 data-connector，线段互不重叠）
@@ -258,7 +265,7 @@ function cleanPoly(pts) {
 // CLI
 if (process.argv[1] && process.argv[1].endsWith("render-ir.mjs")) {
   const args = process.argv.slice(2);
-  const input = args.find((a) => !a.startsWith("--") && a.endsWith(".json"));
+  const input = firstJsonPositional(args);
   const oi = args.indexOf("--out");
   const outPath = oi >= 0 ? args[oi + 1] : path.join(path.dirname(path.resolve(input || ".")), "diagram.svg");
   if (!input) { console.log("Usage: node render-ir.mjs <layout.json> [--out diagram.svg]"); process.exit(2); }

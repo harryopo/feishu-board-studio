@@ -1,7 +1,7 @@
 {
   "name": "feishu-board-studio",
-  "version": "2.8.0",
-  "description": "Feishu whiteboard + publication-ready paper figures (IR auto-layout, 7 paradigms, 4 hard gates, LaTeX/TikZ PDF, editable PPTX)",
+  "version": "2.17.5",
+  "description": "Feishu whiteboard + publication-ready paper figures (IR auto-layout, 7 paradigms, semantic duotone palettes, formula operator expansion, vector glyph schematics, LaTeX/TikZ PDF, editable PPTX, native Feishu nodes)",
   "private": true,
   "type": "commonjs",
   "bin": {
@@ -10,22 +10,38 @@
     "fbs-render": "scripts/render-ir.mjs",
     "fbs-verify": "scripts/verify-geometry.mjs",
     "fbs-export-pub": "scripts/export-publication.mjs",
-    "fbs-feishu-publish": "scripts/feishu-publish.mjs"
+    "fbs-feishu-publish": "scripts/feishu-publish.mjs",
+    "fbs-feishu-setup": "scripts/feishu-setup.mjs",
+    "fbs-export-html": "scripts/export-html.mjs",
+    "fbs-export-drawio": "scripts/export-drawio.mjs",
+    "fbs-export-vsdx": "scripts/export-vsdx.mjs",
+    "fbs-recommend-layout": "scripts/recommend-layout.mjs"
   },
   "scripts": {
     "test": "node tests/test-quality-gates.mjs",
-    "test:fast": "node tests/test-quality-gates.mjs --skip-whiteboard-cli",
+    "test:fast": "node tests/test-quality-gates.mjs --skip-whiteboard-cli && node tests/test-v210-features.mjs && node tests/test-v211-word-layout.mjs && node tests/test-v212-clear-routing.mjs && node tests/test-v213-lanes-h.mjs && node tests/test-v214-spine-compact.mjs && node tests/test-v214-layout-advice.mjs && node tests/test-v214-feishu-badge.mjs && node tests/test-v215-recommender.mjs && node tests/test-v215-feishu-lanes-h.mjs && node tests/test-v215-drawio.mjs && node tests/test-v215-vsdx.mjs && node tests/test-v215-html-export.mjs && node tests/test-v215-nature-preset.mjs && node tests/test-v216-layer-arrows.mjs && node tests/test-v217-layout-paradigms.mjs",
     "test:styles": "node tests/test-styles.mjs",
     "test:spine": "node tests/test-spine.mjs",
     "test:methodology": "node tests/test-methodology.mjs",
     "test:paper": "node tests/test-paper.mjs",
     "test:v27": "node tests/test-v27.mjs",
     "test:feishu-native": "node tests/test-feishu-native.mjs",
-    "test:all": "npm test && npm run test:styles && npm run test:spine && npm run test:methodology && npm run test:paper && npm run test:v27 && npm run test:feishu-native"
+    "test:portability": "node tests/test-portability.mjs",
+    "test:all": "npm test && npm run test:styles && npm run test:spine && npm run test:methodology && npm run test:paper && npm run test:v27 && npm run test:feishu-native && npm run test:portability && npm run test:v210 && npm run test:v211 && npm run test:v212 && npm run test:v213 && npm run test:v214 && npm run test:v215 && npm run test:v216 && npm run test:v217",
+    "test:v210": "node tests/test-v210-features.mjs",
+    "test:v211": "node tests/test-v211-word-layout.mjs",
+    "test:v212": "node tests/test-v212-clear-routing.mjs",
+    "test:v213": "node tests/test-v213-lanes-h.mjs",
+    "test:v214": "node tests/test-v214-spine-compact.mjs && node tests/test-v214-layout-advice.mjs && node tests/test-v214-feishu-badge.mjs",
+    "test:v215": "node tests/test-v215-recommender.mjs && node tests/test-v215-feishu-lanes-h.mjs && node tests/test-v215-drawio.mjs && node tests/test-v215-vsdx.mjs && node tests/test-v215-html-export.mjs && node tests/test-v215-nature-preset.mjs",
+    "test:v216": "node tests/test-v216-layer-arrows.mjs",
+    "test:v217": "node tests/test-v217-layout-paradigms.mjs"
   },
   "dependencies": {
+    "@icon-park/svg": "^1.4.2",
     "elkjs": "^0.10.2",
     "mathjax-full": "^3.2.2",
+    "playwright-core": "^1.62.1",
     "pptxgenjs": "^4.0.1"
   }
 }

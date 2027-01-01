@@ -66,6 +66,24 @@ export function pathLength(pts) {
   return L;
 }
 
+// 计算线段 (a -> b) 落在矩形 r 内部的精确长度（Liang-Barsky 参数裁剪，解析解无采样盲区）
+function segRectOverlapLen(a, b, r) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy);
+  if (len === 0) return 0;
+  let t0 = 0, t1 = 1;
+  const clip = (p, q) => {
+    if (p === 0) return q >= 0;
+    const t = q / p;
+    if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+    else { if (t < t0) return false; if (t < t1) t1 = t; }
+    return true;
+  };
+  if (!clip(-dx, a[0] - r.x) || !clip(dx, r.x + r.w - a[0]) ||
+      !clip(-dy, a[1] - r.y) || !clip(dy, r.y + r.h - a[1])) return 0;
+  return Math.max(0, t1 - t0) * len;
+}
+
 // 折线是否穿过任意节点内部（内缩 inset），excludeIds 为允许接触的端点 id（对源/目标只放行极短的首末段）
 export function pathHitsNodes(pts, nodes, fromId, toId) {
   for (const n of nodes) {
@@ -88,18 +106,30 @@ export function pathHitsNodes(pts, nodes, fromId, toId) {
           return true;
         }
       }
-      // 首段/末段本身也不得横穿自身核心（首段除起点外其余部分须快速离开核心：采样线段 25%/50% 处不得深陷核心 20px 内）
-      for (const seg of [ [pts[0], pts[1]], [pts[pts.length - 2], pts[pts.length - 1]] ]) {
-        for (const f of [0.3, 0.55, 0.8]) {
-          const px = seg[0][0] + (seg[1][0] - seg[0][0]) * f;
-          const py = seg[0][1] + (seg[1][1] - seg[0][1]) * f;
-          if (n.kind === "decision") {
-            const cx = n.x + n.w / 2, cy = n.y + n.h / 2, hw = n.w / 2 - 6, hh = n.h / 2 - 6;
-            if (Math.abs(px - cx) / hw + Math.abs(py - cy) / hh < 0.88) return true;
-          } else if (px > n.x + 20 && px < n.x + n.w - 20 && py > n.y + 18 && py < n.y + n.h - 18) {
-            return true;
+      // 首段/末段本身不得横穿自身核心：用 Liang-Barsky 精确计算首段/末段与核心区的重叠长度（替代固定比例采样，
+      // 杜绝长单段直连如 [源顶, 目标底] 的 0.3/0.55/0.8 采样点恰好全落在两卡走廊空隙而漏检纵穿两卡的情况）。
+      // 正常沿法线向外引线的首段与内缩核心重叠恒为 0；凡朝内或穿身走线的重叠长度均为数十像素，6px 容差零误伤。
+      if (n.id === fromId) {
+        const a = pts[0], b = pts[1];
+        if (n.kind === "decision") {
+          for (const d of [8, 18, 28]) {
+            const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+            const px = a[0] + (dx / L) * Math.min(d, L), py = a[1] + (dy / L) * Math.min(d, L);
+            const cx = n.x + n.w / 2, cy = n.y + n.h / 2, hw = n.w / 2 - 4, hh = n.h / 2 - 4;
+            if (Math.abs(px - cx) / hw + Math.abs(py - cy) / hh < 0.94) return true;
           }
-        }
+        } else if (segRectOverlapLen(a, b, inner) > 6) return true;
+      }
+      if (n.id === toId) {
+        const a = pts[pts.length - 2], b = pts[pts.length - 1];
+        if (n.kind === "decision") {
+          for (const d of [8, 18, 28]) {
+            const dx = a[0] - b[0], dy = a[1] - b[1], L = Math.hypot(dx, dy) || 1;
+            const px = b[0] + (dx / L) * Math.min(d, L), py = b[1] + (dy / L) * Math.min(d, L);
+            const cx = n.x + n.w / 2, cy = n.y + n.h / 2, hw = n.w / 2 - 4, hh = n.h / 2 - 4;
+            if (Math.abs(px - cx) / hw + Math.abs(py - cy) / hh < 0.94) return true;
+          }
+        } else if (segRectOverlapLen(a, b, inner) > 6) return true;
       }
     } else {
       for (let i = 0; i < pts.length - 1; i += 1) {

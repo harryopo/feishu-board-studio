@@ -68,15 +68,36 @@ SOFTWARE.
   `arrow_style` enums, `Text` native typography fields, `--overwrite --dry-run` confirmation workflow, and raw readback
   requirements. No source code from the CLI or skill is copied into this repository.
 
-## 5. Runtime npm dependencies
+## 5. Academic color palettes & color-vision accessibility references (palette hex facts & published guidelines only, no source code copied)
+
+- **`ggsci`** (Nan Xiao et al., R package, GPL-3.0 code license): https://github.com/nanxstats/ggsci and https://nanx.me/ggsci/ — used as a factual reference for published scientific journal hex color values (NPG / *Nature Reviews Cancer* palette for our `nature` theme, AAAS / *Science* subset for `science`, JAMA palette for `jama`). Hex color values are factual data; all tint blending (`mixHex`), monochrome HSL ramp generation (`generateMonochromePalette`) and mapping code in `render-paper.mjs` are our own original implementation and no GPL R code is included or linked.
+- **Okabe & Ito (2008) Color Universal Design (CUD)** and **Wong, B. (2011)** *Points of view: Color blindness*, **Nature Methods** 8, 441 (`https://www.nature.com/articles/nmeth.1618`, values from `https://jfly.uni-koeln.de/color/`): source of the color-vision-deficiency-safe hex values behind our `okabe-ito` theme.
+- **Machado, Oliveira & Fernandes (2009)** CVD simulation model & journal palette accessibility checks summarized by SciFig (`https://scifig.org/zh/figure-color-palettes/journal-styles`): informed safer-subset selection in `science` and the colorblind-safety rationale documented for `jama`.
+- **Crameri, Shephard & Heron (2020)** *The misuse of colour in science communication*, Nature Communications 11, 5444 (`https://www.nature.com/articles/s41467-020-19160-7`) and **Crameri (2024)** *Choosing Suitable Color Palettes for Accessible and Accurate Science Figures*, Current Protocols 4, e1126: methodology principles for perceptual order, avoiding rainbow/red-green hues, grayscale readability and redundant non-color encoding documented in `references/color-and-font-guide.md`.
+
+## 6. PaperDraw (code/methodology Apache License 2.0; bundled fonts SIL Open Font License 1.1)
+
+- Project: https://github.com/xzx34/PaperDraw (studied locally from a depth-1 clone).
+- Used for (design principles & style specifications):
+  - Duotone/limited-hue color discipline ("one primary or a pair of colors plus black/white/gray neutrals; deep saturated accent on small focal areas only"), avoidance of AI-default purple+cyan+orange and default blue, and semantic rule "one hue per meaning, the same in every figure of a paper" (`kinds/first-figure/colours.md`, `scripts/figkit.py`). Color hex values in our 6 duotone palettes are original implementations inspired by its starting pair descriptions (ink/warm grey/carmine, midnight blue/copper, forest green/ochre, etc.).
+  - Anti-AI-taste checklist principles (no middle-dot `·` text separators, no generic oversized cartoon icons, no gradient-heavy fills, concise panel titles) (`STANDARDS.md`, `ORGANIZER.md`, `roles/proofreader.md`).
+  - Graphic-over-text philosophy ("Rich means graphic content and little blank space; it never means dense text"), schematic mini-diagrams alongside operator flows, and illustration prompt guardrails (pure white background, minimal palette, **no text or numbers inside illustrations**, words kept as editable live text) (`roles/artist.md`, `kinds/explanatory/guide.md`, `scripts/illustrate.py`).
+  - Bundled font files (verbatim binaries, unmodified): `assets/fonts/paperdraw/Lexend-Regular.ttf`, `Lexend-SemiBold.ttf`, `Lexend-Bold.ttf`, and `RobotoSerif-Regular.ttf`, `RobotoSerif-Italic.ttf`, `RobotoSerif-SemiBold.ttf`, `RobotoSerif-Bold.ttf`, `RobotoSerif-BoldItalic.ttf`, with their full license texts `Lexend-OFL.txt` and `RobotoSerif-OFL.txt` in the same directory.
+- Code license for PaperDraw repository and scripts: **Apache License 2.0** (Copyright PaperDraw contributors; full Apache-2.0 text at https://www.apache.org/licenses/LICENSE-2.0). No Python runtime scripts are included in this skill; all layout, formula AST expansion, glyph, and color logic in `scripts/` is our own JavaScript/Node.js implementation.
+- Font licenses: Lexend — Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend); Roboto Serif — Copyright 2021 The Roboto Serif Project Authors. Both distributed under **SIL Open Font License 1.1** (https://openfontlicense.org/), which permits bundling and redistribution with the license file (included as `*-OFL.txt`).
+- Not included: PaperDraw's reference pool figure `kinds/first-figure/pool/trustgen-f1.png` (CC BY 4.0, TrustGen project, arXiv:2502.14296) was viewed for study only and is **not** redistributed in this repository. PaperDraw's PyMuPDF (AGPL) dependency is **not** used.
+
+## 7. Runtime npm dependencies
 
 - `elkjs` (`^0.10.2`, EPL-2.0 / Apache-2.0 dual licensed — ELK layout engine)
 - `mathjax-full` (`^3.2.2`, Apache-2.0 — offline TeX-to-SVG math typesetting)
 - `pptxgenjs` (`^4.0.1`, MIT — native PowerPoint generation)
-- `@icon-park/svg` (Apache-2.0 — icons)
+- `@icon-park/svg` (`^1.4.2`, Apache-2.0 — icons; required local dependency with 35 built-in fallback icons in `assets/icons/`)
+- `playwright-core` (`^1.62.1`, Apache-2.0 — drives locally installed Chromium / Chrome for DOM `getBBox()` and pixel-occlusion checks; `playwright-core` does not auto-download browsers on install, existing local Chromium/Edge/Chrome or Playwright cache is discovered automatically)
 
-## 6. Local tools auto-discovered (not bundled)
+## 8. External CLIs auto-discovered (not bundled)
 
-- D2 + TALA layout engine (portable binary discovery via `D2_BIN`)
-- Feishu `@larksuite/whiteboard-cli` (npm cache lookup for `--check` and PNG rendering)
-- LaTeX engines (`pdflatex` / `xelatex`, e.g. TinyTeX / TeX Live) and Ghostscript (`rungs` / `gs`) when present on the machine.
+- Feishu official `lark-cli` (`@larksuite/cli`, global npm CLI; installed on demand via `scripts/feishu-setup.mjs --install-lark-cli` — prerequisite for cloud whiteboard OAuth and read/write)
+- D2 + TALA layout engine (optional binary discovered via `D2_BIN`, PATH, or platform user tools directory)
+- Feishu `@larksuite/whiteboard-cli` (`^0.2.13`, official compatibility check `--check` and PNG preview rendering)
+- LaTeX engines (`pdflatex` / `xelatex`, e.g. TinyTeX / TeX Live, discovered via `TEXLIVE_BIN` / `PATH` / standard user locations) and Ghostscript (`rungs` / `gs`) when present on the machine.

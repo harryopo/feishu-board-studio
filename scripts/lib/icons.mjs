@@ -2,6 +2,7 @@
 // 修复历史坑：database 误命中 database-alert、question 误命中 file-question、lock 误命中 alarm-clock 等。
 import { createRequire } from "node:module";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,16 +13,26 @@ const require = createRequire(import.meta.url);
 const NODE_MODULES_CANDIDATES = [
   path.join(SKILL_DIR, "node_modules"),
   process.env.NODE_PATH || "",
-  "C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules",
+  // 兼容部分 Agent 宿主的全局 node_modules（不写死系统用户名）
+  path.join(os.homedir(), ".workbuddy", "binaries", "node", "workspace", "node_modules"),
 ].filter(Boolean);
 
+let iconParkState; // undefined = 未加载；null = 不可用；{ meta, park } = 可用
+
 function loadIconPark() {
+  if (iconParkState !== undefined) return iconParkState;
   const requirePaths = NODE_MODULES_CANDIDATES.flatMap((m) => [m, path.dirname(m)]);
-  const pkgJsonPath = require.resolve("@icon-park/svg/package.json", { paths: requirePaths });
-  const pkgDir = pkgJsonPath.replace(/[\\/]package\.json$/, "");
-  const meta = JSON.parse(fs.readFileSync(path.join(pkgDir, "icons.json"), "utf8"));
-  const park = require(path.join(pkgDir, "lib", "index.js"));
-  return { meta, park };
+  try {
+    const pkgJsonPath = require.resolve("@icon-park/svg/package.json", { paths: requirePaths });
+    const pkgDir = pkgJsonPath.replace(/[\\/]package\.json$/, "");
+    const meta = JSON.parse(fs.readFileSync(path.join(pkgDir, "icons.json"), "utf8"));
+    const park = require(path.join(pkgDir, "lib", "index.js"));
+    iconParkState = { meta, park };
+  } catch (e) {
+    iconParkState = null;
+    process.stderr.write(`[icons] @icon-park/svg 不可用（${e.code || e.message}），自动降级为内置手绘图标库。\n`);
+  }
+  return iconParkState;
 }
 
 // 显式语义纠偏词典：精确名在 IconPark 里歧义大或不存在时的指定映射
@@ -74,12 +85,37 @@ function loadBuiltinIcons() {
   builtinCache = map;
   return map;
 }
+// 内置手绘 35 图标关键词映射（IconPark 缺失或关键词未命中时的降级底库，覆盖 ICON_ALIASES 全部目标值与常见词）
 const BUILTIN_KEY_MAP = {
-  user: "i-user", users: "i-users", robot: "i-robot", database: "i-database", disk: "i-database",
-  shield: "i-shield", tool: "i-gear", setting: "i-gear", eye: "i-eye", search: "i-search",
-  message: "i-chat", document: "i-doc", check: "i-check-circle", target: "i-target", rocket: "i-rocket",
-  layers: "i-layers", terminal: "i-terminal", box: "i-grid", code: "i-terminal", warning: "i-warning",
+  chat: "i-chat", message: "i-chat", dialog: "i-chat",
+  terminal: "i-terminal", code: "i-code", script: "i-terminal", exec: "i-terminal", computer: "i-terminal",
+  robot: "i-robot", ai: "i-robot", agent: "i-robot", llm: "i-robot", model: "i-robot", brain: "i-robot",
+  user: "i-user", people: "i-user", users: "i-users", team: "i-users", group: "i-users",
+  shield: "i-shield", security: "i-shield", protect: "i-shield", guard: "i-shield",
+  "shield-check": "i-shield-check", audit: "i-shield-check", policy: "i-shield-check",
+  lock: "i-lock", auth: "i-lock", permission: "i-lock", key: "i-key", token: "i-key",
+  gear: "i-gear", setting: "i-gear", settings: "i-gear", config: "i-gear", tool: "i-gear", toolkit: "i-gear", engine: "i-gear",
+  database: "i-database", db: "i-database", disk: "i-database", storage: "i-database", memory: "i-database", cache: "i-database",
+  layers: "i-layers", layer: "i-layers", stack: "i-layers",
+  grid: "i-grid", box: "i-grid", container: "i-grid", registry: "i-grid", iphone: "i-grid",
+  api: "i-plug", gateway: "i-plug", plug: "i-plug", plugin: "i-plug", bridge: "i-plug", webhook: "i-plug", link: "i-link", external: "i-link",
+  exchange: "i-flow", flow: "i-flow", process: "i-flow", workflow: "i-flow",
+  lightning: "i-refresh", refresh: "i-refresh", loop: "i-refresh", cycle: "i-refresh", retry: "i-refresh",
+  list: "i-list", task: "i-list",
+  check: "i-check-circle", "check-circle": "i-check-circle", done: "i-check-circle", success: "i-check-circle",
+  warning: "i-warning", alarm: "i-warning", alert: "i-warning", risk: "i-warning", error: "i-warning", attention: "i-warning", "close-one": "i-warning",
+  rocket: "i-rocket", deploy: "i-rocket", launch: "i-rocket", start: "i-rocket", play: "i-rocket", target: "i-target", goal: "i-target",
+  help: "i-bulb", bulb: "i-bulb", idea: "i-bulb", plan: "i-bulb", think: "i-bulb",
+  eye: "i-eye", eyes: "i-eye", view: "i-eye", watch: "i-eye", monitor: "i-eye", search: "i-search", retrieval: "i-search",
+  doc: "i-doc", document: "i-doc", "file-text": "i-doc", file: "i-doc", folder: "i-doc", book: "i-book", knowledge: "i-book", wiki: "i-book",
+  cloud: "i-cloud", "cloud-storage": "i-cloud",
+  cpu: "i-server", server: "i-server", host: "i-server", backend: "i-server", compute: "i-server", service: "i-server", microservice: "i-server",
+  network: "i-network", "network-tree": "i-network", topology: "i-network",
+  chart: "i-chart", metric: "i-chart", metrics: "i-chart", analytics: "i-chart",
+  funnel: "i-funnel", filter: "i-funnel", sliders: "i-sliders", mode: "i-sliders",
+  clock: "i-clock", timer: "i-clock", queue: "i-clock", wait: "i-clock", schedule: "i-clock", hourglass: "i-clock", time: "i-clock",
 };
+const BUILTIN_IDS = new Set(Object.values(BUILTIN_KEY_MAP));
 
 const pascal = (s) => s.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase());
 
@@ -99,7 +135,9 @@ function cleanSvgInner(svg, color) {
 }
 
 function createContext({ color = "#3B7BE0", theme = "outline", stroke = 3 } = {}) {
-  const { meta, park } = loadIconPark();
+  const loaded = loadIconPark();
+  const meta = loaded ? loaded.meta : [];
+  const park = loaded ? loaded.park : {};
   const names = new Set(meta.map((m) => m.name));
   const byName = new Map(meta.map((m) => [m.name, m]));
   const memCache = new Map();
@@ -150,7 +188,7 @@ export function resolveIcon(keyword, opts = {}) {
   if (ctx.memCache.has(cacheKey)) return ctx.memCache.get(cacheKey);
 
   let result = null;
-  const parkName = findIconParkName(ctx, key);
+  const parkName = ctx.meta.length ? findIconParkName(ctx, key) : null;
   if (parkName && ctx.park[pascal(parkName)]) {
     const size = 48;
     const rawSvg = ctx.park[pascal(parkName)]({
@@ -163,16 +201,17 @@ export function resolveIcon(keyword, opts = {}) {
     });
     result = { inner: cleanSvgInner(rawSvg, color), baseSize: size, source: "iconpark", matchedName: parkName };
   } else {
-    // 手绘兜底
-    const bk = ICON_ALIASES[key] || key;
-    const id = BUILTIN_KEY_MAP[bk] || BUILTIN_KEY_MAP[key];
+    // 手绘兜底（IconPark 包不可用或关键词未命中 IconPark 时启用，保证出图不崩溃）
     const map = loadBuiltinIcons();
-    if (id && map.has(id)) {
-      const inner = map.get(id).replace(/#3D3229|#B8863B|#5B7A4A/gi, color).replace(/\s*\n\s*/g, "");
-      result = { inner, baseSize: 28, source: "builtin", matchedName: id };
+    const bk = ICON_ALIASES[key] || key;
+    const id = BUILTIN_KEY_MAP[bk] || BUILTIN_KEY_MAP[key] || (BUILTIN_IDS.has(key) ? key : (BUILTIN_IDS.has(bk) ? bk : null));
+    const resolvedId = id && map.has(id) ? id : (map.has("i-grid") ? "i-grid" : null);
+    if (resolvedId) {
+      const inner = map.get(resolvedId).replace(/#3D3229|#B8863B|#5B7A4A/gi, color).replace(/\s*\n\s*/g, "");
+      result = { inner, baseSize: 28, source: "builtin", matchedName: resolvedId, genericFallback: !id };
     }
   }
-  if (!result) throw new Error(`图标解析失败（IconPark 与内置兜底均无匹配）："${keyword}"`);
+  if (!result) throw new Error(`图标解析失败（IconPark 与内置兜底均无可用图标）："${keyword}"`);
   ctx.memCache.set(cacheKey, result);
   return result;
 }
@@ -182,9 +221,9 @@ export function resolveMany(keywords, opts = {}) {
   return keywords.map((k) => resolveIcon(k, opts));
 }
 
-// 产出定位好的 <g> 片段
+// 产出定位好的 <g> 片段（data-icon-base 记录局部坐标系边长 48/28，供原生节点精确换算 viewBox）
 export function iconTag(icon, x, y, boxSize, extra = "") {
   const s = boxSize / icon.baseSize;
   const tx = Number(x.toFixed(2)), ty = Number(y.toFixed(2));
-  return `<g transform="translate(${tx},${ty}) scale(${s.toFixed(4)})" fill="none" ${extra}>${icon.inner}</g>`;
+  return `<g data-icon-base="${icon.baseSize}" transform="translate(${tx},${ty}) scale(${s.toFixed(4)})" fill="none" ${extra}>${icon.inner}</g>`;
 }

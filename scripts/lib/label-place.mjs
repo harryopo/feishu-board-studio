@@ -115,6 +115,36 @@ function isHardValid(r, selfEdge, nodes, edges, zones, placed) {
   return true;
 }
 
+// 供布线器预检单条候选路径能否真实放下标签（与 placeLabelsForEdges 同一套 H1~H5 硬约束，命中即返回）
+export function canPlaceLabelOnPts(pts, labelW, allNodes, existingEdges = [], busBars = [], zones = []) {
+  if (!pts || pts.length < 2 || !(labelW > 0)) return true;
+  const w = Math.ceil(labelW) + 20, h = 26;
+  const orig = midAnchor(pts, w, h);
+  const selfEdge = { id: "__self_label_check", points: pts };
+  const collisionEdges = [selfEdge];
+  for (const e of existingEdges) if (e && e.points && e.points.length >= 2) collisionEdges.push(e);
+  for (const b of busBars || []) if (b && b.points && b.points.length >= 2) collisionEdges.push({ id: "__bus", points: b.points });
+
+  const tryBox = (x, y) => isHardValid({ x: Math.round(x), y: Math.round(y), w, h }, selfEdge, allNodes, collisionEdges, zones, []);
+  if (tryBox(orig.x, orig.y)) return true;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const a = pts[i], b = pts[i + 1];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 20) continue;
+    const isVert = Math.abs(b[0] - a[0]) < 1, isHoriz = Math.abs(b[1] - a[1]) < 1;
+    const steps = Math.min(28, Math.max(8, Math.ceil(len / 10)));
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps, px = a[0] + (b[0] - a[0]) * t, py = a[1] + (b[1] - a[1]) * t;
+      if (isHoriz) {
+        for (const dy of [-34, -50, 10, 26, -64, 42]) if (tryBox(px - w / 2, py + dy)) return true;
+      } else if (isVert) {
+        for (const dx of [12, 28, -w - 12, -w - 28, 44, -w - 44]) if (tryBox(px + dx, py - h / 2)) return true;
+      }
+    }
+  }
+  return false;
+}
+
 function softScore(c, orig, ownPts) {
   const dc = Math.hypot(c.x - orig.x, c.y - orig.y);
   const dOwn = distRectMin(c, ownPts);

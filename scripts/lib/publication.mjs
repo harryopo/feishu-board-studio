@@ -6,29 +6,33 @@
 //  - diagram.pptx：原生可编辑 PowerPoint 形状
 import fs from "node:fs";
 import path from "node:path";
-import { exportTikZ, compileTikzToPdf } from "../export-tikz.mjs";
+import { exportTikZ, compileTikzToPdf, renderPdfPreviewPng } from "../export-tikz.mjs";
 import { exportPptx } from "../export-pptx.mjs";
 
 export async function runPublicationExports(layout, stagingDir, opts = {}) {
   fs.mkdirSync(stagingDir, { recursive: true });
-  const venue = (opts.venue || layout.venue || "neurips").toLowerCase();
+  const rawVenue = (opts.venue || layout.venue || "neurips").toLowerCase();
+  const venue = rawVenue === "word" ? "word-a4" : rawVenue;
   const column = opts.column || "double";
   const widthPt = opts.widthPt ? Number(opts.widthPt) : undefined;
   const doPptx = opts.pptx !== false;
   const compilePdf = opts.compilePdf !== false;
   const result = { tex: null, pdf: null, pptx: null };
 
-  // 1) TikZ + TeX 实测宽度定点迭代
+  // 1) TikZ + TeX 实测宽度定点迭代（独立 PDF 默认使用 academic 学术衬线字体：XITS + XITS Math + 宋体）
+  const fontFamily = opts.fontFamily || layout.fontFamily || "academic";
+  const fontLatin = opts.fontLatin || layout.fontLatin || undefined;
+  const fontCjk = opts.fontCjk || layout.fontCjk || undefined;
   const minNodeWidthPt = {};
   let fixedFontPt = undefined;
   let lastTex = null, lastComp = null;
   const maxPasses = compilePdf ? 3 : 1;
 
   for (let pass = 0; pass < maxPasses; pass += 1) {
-    const r = exportTikZ(layout, { venue, column, widthPt, fontSizePt: opts.fontSizePt || 7.5, fixedFontPt, minNodeWidthPt });
+    const r = exportTikZ(layout, { venue, column, widthPt, fontSizePt: opts.fontSizePt || (venue.startsWith("word") ? 9.5 : 7.5), fixedFontPt, minNodeWidthPt });
     lastTex = r;
     if (compilePdf) {
-      const comp = compileTikzToPdf(r.tex, path.join(stagingDir, "figure.pdf"), { fitChecks: r.fitChecks, previewPng: opts.previewPng === true });
+      const comp = compileTikzToPdf(r.tex, path.join(stagingDir, "figure.pdf"), { fitChecks: r.fitChecks, previewPng: opts.previewPng === true, fontFamily, fontLatin, fontCjk });
       lastComp = comp;
       if (!comp.ok || !comp.fitViolations || comp.fitViolations.length === 0) break;
       if (!fixedFontPt) fixedFontPt = r.labelPt;
@@ -43,6 +47,15 @@ export async function runPublicationExports(layout, stagingDir, opts = {}) {
         minNodeWidthPt[nid] = Math.max(Number.isFinite(minNodeWidthPt[nid]) ? minNodeWidthPt[nid] : 0, need);
       }
     }
+  }
+  // 若首轮 fitViolations 已全部收敛，输出最终字号/框宽迭代后的出版件（确保 figure.pdf 对应收敛后的框宽）
+  if (lastComp && lastComp.ok && lastComp.fitViolations && lastComp.fitViolations.length > 0) {
+    lastTex = exportTikZ(layout, { venue, column, widthPt, fontSizePt: opts.fontSizePt || 7.5, fixedFontPt, minNodeWidthPt });
+    lastComp = compileTikzToPdf(lastTex.tex, path.join(stagingDir, "figure.pdf"), { fitChecks: lastTex.fitChecks, previewPng: opts.previewPng === true, fontFamily, fontLatin, fontCjk });
+  }
+  if (lastComp && lastComp.ok && lastComp.pdfPath) {
+    const png300 = renderPdfPreviewPng(lastComp.pdfPath, path.join(stagingDir, "figure-300dpi.png"), 300);
+    if (png300) lastComp.png300Path = png300;
   }
 
   const texPath = path.join(stagingDir, "figure.tex");

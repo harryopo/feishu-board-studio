@@ -9,6 +9,11 @@
 import { polyCrossCount, estWidth } from "./geometry.mjs";
 import { richWidth } from "./math-tex.mjs";
 
+// mm -> pt 换算：1mm = 72/25.4 pt（Nature 期刊版心：单栏 89mm / 双栏 183mm / 常用 136mm）
+export function mmToPt(mm) { return Number((Number(mm) * 72 / 25.4).toFixed(1)); }
+
+export const NATURE_VENUE_MM = Object.freeze({ "nature-single": 89, "nature-double": 183, "nature-136": 136 });
+
 export const VENUE_WIDTHS = {
   neurips: { textWidth: 396, columnWidth: null, template: "single-column" },
   iclr: { textWidth: 396, columnWidth: null, template: "single-column" },
@@ -16,7 +21,19 @@ export const VENUE_WIDTHS = {
   cvpr: { textWidth: 495, columnWidth: 237, template: "two-column" },
   acl: { textWidth: 454, columnWidth: 219, template: "two-column" },
   aaai: { textWidth: 504, columnWidth: 239, template: "two-column" },
+  // Word A4 正文版心宽度（页边距不同）：普通默认左右 3.18cm 版心 14.64cm≈415pt；2.5cm 边距版心 16cm≈454pt；窄页边距 1.27cm 版心 18.46cm≈523pt
+  "word-a4": { textWidth: 415, columnWidth: null, template: "word" },
+  "word-a4-25": { textWidth: 454, columnWidth: null, template: "word" },
+  "word-a4-narrow": { textWidth: 523, columnWidth: null, template: "word" },
+  // Nature 期刊 mm 版心（schematic-figure 路线：89/183/136mm，7pt 级小字目标，细描边淡彩分区带）
+  "nature-single": { textWidth: mmToPt(89), columnWidth: null, template: "nature" },
+  "nature-double": { textWidth: mmToPt(183), columnWidth: null, template: "nature" },
+  "nature-136": { textWidth: mmToPt(136), columnWidth: null, template: "nature" },
 };
+
+// 各版心印刷标注字号达标线：顶会/Word 沿用 8.2pt；Nature mm 版心按期刊惯例放宽到 7.0pt（7pt 小字是该范式的设计目标而非缺陷）
+const MIN_LABEL_PT = { "nature-single": 7.0, "nature-double": 7.0, "nature-136": 7.0 };
+export function minLabelPtForVenue(venue) { return MIN_LABEL_PT[String(venue || "").toLowerCase()] || 8.2; }
 
 // FigGenie style-thresholds.json `lint.node_budget`（q3 = p75 文本框预算，p90 = p95）
 const NODE_BUDGET = {
@@ -31,8 +48,11 @@ const NODE_BUDGET = {
 };
 
 // 典型宽高比期望带（带内满分，超出按偏离程度扣分；纵向技术路线图等用户未指定时豁免宽幅惩罚）
-function aspectBand(layout, paperKind, targetRatio) {
+function aspectBand(layout, paperKind, targetRatio, venue = "") {
   if (targetRatio && targetRatio > 0.2) return { ideal: targetRatio, lo: targetRatio * 0.78, hi: targetRatio * 1.22, explicit: true };
+  // Word 单栏正文插图：参照高校论文规范常用 13.5x9cm（1.5:1）等尺寸，黄金宽高比 1.35~2.2
+  if (String(venue).startsWith("word")) return { ideal: 1.75, lo: 1.35, hi: 2.2 };
+  if (layout.engine === "serpentine-wrap") return { ideal: 1.85, lo: 1.3, hi: 2.8 };
   if (paperKind === "stage-pipeline") return { ideal: 2.3, lo: 1.55, hi: 3.2 };
   if (paperKind === "model-anatomy") {
     if (layout.engine === "seq2seq-cols") return { ideal: 1.5, lo: 0.95, hi: 2.8 };
@@ -236,7 +256,8 @@ export function perceptualAudit(layout, options = {}) {
 export function critiquePaperLayout(layout, options = {}) {
   const ir = options.ir || {};
   const paperKind = ir.paperKind || options.paperKind || null;
-  const venue = (options.venue || ir.venue || "neurips").toLowerCase();
+  const rawVenue = (options.venue || ir.venue || "neurips").toLowerCase();
+  const venue = rawVenue === "word" ? "word-a4" : rawVenue;
   const vInfo = VENUE_WIDTHS[venue] || VENUE_WIDTHS.neurips;
   const column = options.column || ir.column || "double";
   const targetWidthPt = Number(options.widthPt || ir.widthPt) || (column === "single" ? (vInfo.columnWidth || 237) : vInfo.textWidth);
@@ -403,7 +424,7 @@ export function critiquePaperLayout(layout, options = {}) {
   aesRoute = Math.max(0, aesRoute);
 
   let aesAspect = 16;
-  const band = aspectBand(layout, paperKind, options.targetRatio || ir.targetRatio);
+  const band = aspectBand(layout, paperKind, options.targetRatio || ir.targetRatio, venue);
   const ideal = band.ideal;
   if (aspect < band.lo) {
     const dev = (band.lo - aspect) / Math.max(0.3, ideal);
@@ -416,7 +437,17 @@ export function critiquePaperLayout(layout, options = {}) {
   } else {
     strengths.push(`宽高比 ${metrics.aspectRatio} 落在该类顶会图常见区间`);
   }
-  if (printH < 105) {
+  if (venue.startsWith("word")) {
+    if (printH < 120) {
+      aesAspect -= 4;
+      suggestions.push(`按 Word 版心宽 ${targetWidthPt}pt（约 ${(targetWidthPt * 0.03528).toFixed(2)}cm）折算图高仅约 ${metrics.printHeightPt}pt（约 ${(metrics.printHeightPt * 0.03528).toFixed(1)}cm），插入 Word 后文字会偏小：建议用 layout:"serpentine" 蛇形折行减少每行节点数`);
+    } else if (printH > 360) {
+      aesAspect -= Math.min(6, (printH - 340) / 40);
+      suggestions.push(`按 Word 版心宽折算图高约 ${(metrics.printHeightPt * 0.03528).toFixed(1)}cm（超过单页正文高度的 45%）：建议减少行数或改用横向紧凑排布，避免一张图占大半页`);
+    } else {
+      strengths.push(`按 Word 版心宽 ${(targetWidthPt * 0.03528).toFixed(1)}cm 折算印刷尺寸约 ${(targetWidthPt * 0.03528).toFixed(1)}x${(metrics.printHeightPt * 0.03528).toFixed(1)}cm，插入 Word 后比例与高度适中`);
+    }
+  } else if (printH < 105) {
     aesAspect -= 4;
     suggestions.push(`按 ${targetWidthPt}pt 版心宽度折算印刷高度仅约 ${metrics.printHeightPt}pt（顶会常见 126~317pt）：当前画布过扁会迫使印刷字号过小，建议压缩横向空白或分为两行/双阶段带`);
   } else if (printH > 345 && column !== "single") {
@@ -424,6 +455,19 @@ export function critiquePaperLayout(layout, options = {}) {
     suggestions.push(`按 ${targetWidthPt}pt 版心宽度折算印刷高度约 ${metrics.printHeightPt}pt（超过好图 p95≈317pt）：可适度压缩层间距让整图更紧凑`);
   } else if (printH >= 110 && printH <= 330) {
     strengths.push(`按 ${venue.toUpperCase()} ${targetWidthPt}pt 版心折算印刷高度约 ${metrics.printHeightPt}pt，符合好图 110~330pt 区间`);
+  }
+  // v2.11 实测印刷字号门禁（由构建器调用 exportTikZ 纯几何测算后传入）：直接惩罚「像素比例好看但印出来字只有 6~7pt」的候选
+  // Nature mm 版心达标线 7.0pt（期刊惯例），其余版心 8.2pt
+  const estLabelPt = Number(options.estimatedLabelPt || ir.estimatedLabelPt) || null;
+  const minLabelPt = minLabelPtForVenue(venue);
+  if (estLabelPt != null) {
+    if (estLabelPt < minLabelPt) {
+      const pen = Math.min(14, (minLabelPt - estLabelPt) * 6.0);
+      aesAspect = Math.max(0, aesAspect - pen);
+      suggestions.unshift(`按目标版心实测折算图内标注字号仅约 ${estLabelPt}pt（<${minLabelPt}pt 印刷阅读偏小）：建议减少单行卡片数（用 layout:"serpentine" 蛇形折成 3 列多行或 2 列）以放大物理字号`);
+    } else {
+      strengths.push(`按目标版心折算图内标注字号约 ${estLabelPt}pt（>=${minLabelPt}pt 印刷清晰可读）`);
+    }
   }
   aesAspect = Math.max(0, aesAspect);
 
@@ -466,6 +510,34 @@ export function critiquePaperLayout(layout, options = {}) {
   }
   if (codeExplained && (hasDashedArrow || stateNodes.length || focusCount)) strengths.push("线型/状态编码有图例或直接标签支撑，读者无需猜含义");
   if (hasMathFormula && paperKind === "model-anatomy") strengths.push("含 LaTeX 数学表达（anatomy 类好图 78% 带公式，变量衬线斜体）");
+
+  // 去 AI 味审查（参考 PaperDraw STANDARDS / kinds guide 的「Prohibited: conspicuous AI habits」，给温和建议不硬扣分）
+  const allNodeText = nodes.map((n) => `${n.label || ""} ${n.note || ""}`);
+  void allNodeText;
+  const middleDotExact = nodes.filter((n) => (`${n.label || ""} ${n.note || ""}`).includes(" · "));
+  const iconNodesCount = nodes.filter((n) => n.kind !== "op" && n.kind !== "tokens" && Boolean(n.hasExplicitIcon || (n.icon && n.icon !== "box"))).length;
+  const nonOpTotal = Math.max(1, nodes.filter((n) => n.kind !== "op").length);
+  const iconRatio = Number((iconNodesCount / nonOpTotal).toFixed(3));
+  const genericIconHeavy = nodes.filter((n) => /robot|robotic|齿轮|setting|magnify|search|放大镜/.test(String(n.icon || "")) && n.hasExplicitIcon).length;
+  const aiStyleNotes = [];
+  if (middleDotExact.length) {
+    aiStyleNotes.push(`检测到 ${middleDotExact.length} 处「 · 」中点分隔排版（PaperDraw 列明为典型 AI 习惯）：建议改成空格、换行或更凝练的短语`);
+  }
+  if (iconRatio > 0.45) {
+    aiStyleNotes.push(`图标覆盖率偏高（${Math.round(iconRatio * 100)}% 模块带图标；PaperDraw 建议克制图标、FigGenie 统计 66% 模型图无图标）：保留核心 1~2 个图标，其余用 glyph 小示意图或纯模块表达`);
+  }
+  if (genericIconHeavy >= 2) {
+    aiStyleNotes.push(`检测到 ${genericIconHeavy} 个泛用图标（机器人/齿轮/放大镜等 AI 高频套路图标）：尽量换成能说明本方法机制的专用结构小图`);
+  }
+  const verbInFormulaNodes = nodes.filter((n) => n.math && /(Concat|Linear|Conv|Softmax|softmax|Pool|LayerNorm|Attention|Norm)\s*\(/i.test(n.math) && !n.glyph).length;
+  if (verbInFormulaNodes) {
+    aiStyleNotes.push(`有 ${verbInFormulaNodes} 个模块把多个操作动词（如 Concat/Softmax/Linear）只写在 math 公式字符串里：建议用节点 \`formula\` 字段（或 \`expandFormula: true\`）把操作动词展开画成真实算子/模块图形节点`);
+  }
+  if (aiStyleNotes.length) {
+    for (const noteTxt of aiStyleNotes.slice(0, 2)) {
+      if (suggestions.length < 12) suggestions.push(`去 AI 味建议：${noteTxt}`);
+    }
+  }
   aesSem = Math.max(0, aesSem);
 
   const aesthetics = Number(Math.max(0, aesRoute + aesAspect + aesAlign + aesSem).toFixed(1));
@@ -512,7 +584,8 @@ export function critiquePaperLayout(layout, options = {}) {
     perceptualAudit: perceptual,
     strengths,
     concisenessRedFlags: severeSentenceNodes.map((o) => ({ nodeId: o.id, words: o.words })),
-    suggestions: suggestions.slice(0, 9),
+    aiStyleAudit: { middleDotCount: middleDotExact.length, iconRatio, genericIconCount: genericIconHeavy, notes: aiStyleNotes },
+    suggestions: suggestions.slice(0, 12),
     visualReviewChecklist,
   };
 }

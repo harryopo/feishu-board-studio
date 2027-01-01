@@ -7,11 +7,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { runPublicationExports } from "./lib/publication.mjs";
+import { firstJsonPositional } from "./lib/cli-util.mjs";
 
 const args = process.argv.slice(2);
-const input = args.find((a) => !a.startsWith("--") && a.endsWith(".json"));
+const input = firstJsonPositional(args);
 if (!input || args.includes("--help")) {
-  console.log("Usage: node export-publication.mjs <layout.json> [--out-dir dir] [--venue neurips] [--column double|single] [--width-pt N] [--no-pdf] [--no-pptx] [--force-pptx] [--preview-png]");
+  console.log("Usage: node export-publication.mjs <layout.json> [--out-dir dir] [--venue neurips] [--column double|single] [--width-pt N] [--font-family academic|times|sans] [--no-pdf] [--no-pptx] [--force-pptx] [--preview-png]");
   process.exit(input ? 0 : 2);
 }
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -27,6 +28,9 @@ try {
     column: opt("--column", "double"),
     widthPt: opt("--width-pt", null) ? Number(opt("--width-pt", null)) : undefined,
     fontSizePt: Number(opt("--font-pt", 7.5)),
+    fontFamily: opt("--font-family", undefined),
+    fontLatin: opt("--font-latin", undefined),
+    fontCjk: opt("--font-cjk", undefined),
     compilePdf: !args.includes("--no-pdf"),
     pptx: !args.includes("--no-pptx"),
     previewPng: args.includes("--preview-png"),
@@ -46,6 +50,11 @@ try {
         const pDst = path.join(outDir, "figure-preview.png");
         fs.copyFileSync(pub.pdf.previewPngPath, pDst);
         summary.pdf.previewPng = pDst;
+      }
+      if (pub.pdf.png300Path && fs.existsSync(pub.pdf.png300Path)) {
+        const p300 = path.join(outDir, "figure-300dpi.png");
+        fs.copyFileSync(pub.pdf.png300Path, p300);
+        summary.pdf.png300 = p300;
       }
     } else summary.pdf = { ok: false, reason: pub.pdf.reason };
   }

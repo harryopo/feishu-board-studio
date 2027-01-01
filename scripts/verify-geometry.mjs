@@ -6,13 +6,15 @@
 //  2. 真实渲染 DOM 层（本机 Chromium getBBox 实测）：文字溢出节点/菱形斜边、字与字碰撞、线穿任何文字
 //  3. 退出码：有 error 退 1；--strict 时 warning 也退 1
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { segHitsRect, segCross } from "./lib/geometry.mjs";
 import { pathHitsNodes, distToRectBorder } from "./lib/port-fix.mjs";
 import { estWidth } from "./lib/geometry.mjs";
 import { FORBIDDEN_TEXT } from "./lib/ir.mjs";
+import { positionalArgs } from "./lib/cli-util.mjs";
 
 function attrs(src) {
   const out = {};
@@ -505,31 +507,51 @@ function distRectToPolyline(r, pts) {
 }
 
 function findChromiumExecutable() {
-  const roots = ["C:/Users/Administrator/AppData/Local/ms-playwright"];
+  const home = os.homedir();
+  const envRoots = String(process.env.PLAYWRIGHT_BROWSERS_PATH || "").split(/[;:,]/).map((s) => s.trim()).filter((s) => s && !/^0|false$/i.test(s));
+  const roots = [
+    ...envRoots,
+    path.join(home, "AppData", "Local", "ms-playwright"),
+    path.join(home, "Library", "Caches", "ms-playwright"),
+    path.join(home, ".cache", "ms-playwright"),
+  ];
+  const subPaths = [
+    "chrome-win/chrome.exe", "chrome-win64/chrome.exe",
+    "chrome-headless-shell-win64/chrome-headless-shell.exe", "chrome-win/headless_shell.exe",
+    "chrome-linux/chrome", "chrome-linux64/chrome", "chrome-headless-shell-linux64/chrome-headless-shell",
+    "chrome-mac/Chromium.app/Contents/MacOS/Chromium", "chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium",
+  ];
   const hits = [];
   for (const root of roots) {
-    if (!fs.existsSync(root)) continue;
+    if (!root || !fs.existsSync(root)) continue;
     for (const d of fs.readdirSync(root)) {
-      if (!/^chromium-\d+$/.test(d)) continue;
+      if (!/^chromium(?:_headless_shell)?-\d+$/.test(d)) continue;
       const base = path.join(root, d);
-      for (const sub of ["chrome-win/chrome.exe", "chrome-win64/chrome.exe"]) {
+      for (const sub of subPaths) {
         const p = path.join(base, sub);
-        if (fs.existsSync(p)) hits.push({ num: Number(d.split("-")[1]), p });
+        if (fs.existsSync(p)) { hits.push({ num: Number(d.split("-")[1]), p }); break; }
       }
     }
   }
   hits.sort((a, b) => b.num - a.num);
-  return hits.length ? hits[0].p : null;
+  if (hits.length) return hits[0].p;
+  // 系统浏览器兜底（Windows Edge/Chrome、macOS Chrome、Linux Chrome/Chromium）
+  const sysCandidates = [
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+  ];
+  return sysCandidates.find((p) => fs.existsSync(p)) || null;
 }
 
 function loadPlaywright() {
   const require = createRequire(import.meta.url);
-  const paths = [
-    "C:/Users/Administrator/.workbuddy/binaries/node/workspace/node_modules",
-    path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../node_modules"),
-  ];
   try { return require("playwright-core"); } catch { /* try explicit */ }
-  return require(path.join(paths[0], "playwright-core"));
+  const skillRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  return require(path.join(skillRoot, "node_modules", "playwright-core"));
 }
 
 function intersectSegRect(p1, p2, r) {
@@ -808,7 +830,11 @@ export async function runDomChecks(svgPath) {
             if (!top) continue;
             if (top === t || (top.tagName && top.tagName.toLowerCase() === "tspan" && top.parentElement === t)) continue; // 文字自身最上，正常
             const tag = top.tagName ? top.tagName.toLowerCase() : "";
-            if (tag === "polyline" || tag === "line") { topKind = "line"; break; } // 连线笔画直接压在文字上方
+            if (tag === "polyline" || tag === "line") {
+              // data-zone-bg 是嵌套区块的底色填充层（不是连线/边框），在文字下层时放行；真正的边框与连线仍照常拦截
+              if (top.getAttribute && top.getAttribute("data-zone-bg")) continue;
+              topKind = "line"; break;
+            } // 连线笔画直接压在文字上方
             if (tag === "text") { if (t.compareDocumentPosition(top) & Node.DOCUMENT_POSITION_FOLLOWING) { topKind = "text"; break; } continue; }
             if (tag === "path") {
               // 只有箭头/连接线 path 才算线，图标在 <g transform="..."> 内
@@ -926,7 +952,7 @@ export async function verifySvg(svgPath, { strict = false, noDom = false, layout
 
 if (process.argv[1] && process.argv[1].endsWith("verify-geometry.mjs")) {
   const args = process.argv.slice(2);
-  const input = args.find((a) => !a.startsWith("--"));
+  const input = positionalArgs(args)[0];
   if (!input || args.includes("--help")) {
     console.log("Usage: node verify-geometry.mjs <diagram.svg> [--layout layout.json] [--json report.json] [--no-dom] [--strict]");
     process.exit(input ? 0 : 2);

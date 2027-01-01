@@ -8,10 +8,9 @@
 IconPark 是字节开源图标库（2000+ 图标），**与画板内置 IconPark 面板同源**，四主题（outline 线性/filled 填充/two-tone 双色/multi-color 四色）。
 
 ```bash
-# 依赖一次安装：npm install @icon-park/svg --prefix "C:\Users\Administrator\.workbuddy\binaries\node\workspace"
+# 依赖已在 skill 包内声明（package.json 的 @icon-park/svg）；在 skill 根目录 npm install 即可
 # 取图标（输出 48x48 局部坐标 <g> 片段到 stdout）
-NODE_PATH="C:\Users\Administrator\.workbuddy\binaries\node\workspace\node_modules" \
-  node <skill>/scripts/iconpark-fetch.mjs computer --theme outline --size 48 --stroke 3 --color "#4E78D6"
+node <skill>/scripts/iconpark-fetch.mjs computer --theme outline --size 48 --stroke 3 --color "#4E78D6"
 # --list 列全部图标名/分类/标签；多关键词取第一个命中
 ```
 

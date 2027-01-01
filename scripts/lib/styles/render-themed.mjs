@@ -4,6 +4,8 @@ import { estWidth, escapeXml, arrowHead, segHitsRect } from "../geometry.mjs";
 import { resolveIcon, iconTag } from "../icons.mjs";
 import { edgeVisual, resolveStyleName } from "./specs.mjs";
 import { renderPaperIR } from "./render-paper.mjs";
+import { renderGlyphSvg } from "../glyphs.mjs";
+import { layerArrowSvg } from "../layer-arrows.mjs";
 
 const SPECS = {
   editorial: {
@@ -69,6 +71,14 @@ const SPECS = {
   },
 };
 
+export const LAYER_ARROW_COLORS = {
+  editorial: { fill: "#E9EDF3", stroke: "#6E7B90", sw: 1.0 },
+  claude: { fill: "#ECEAE7", stroke: "#6B6560", sw: 1.2 },
+  blueprint: { fill: "#123253", stroke: "#4CC3F0", sw: 1.2 },
+  sketch: { fill: "#F3EFE6", stroke: "#5B5448", sw: 1.1 },
+  notion: { fill: "#F3F4F6", stroke: "#9CA3AF", sw: 1.1 },
+};
+
 // 确定性 PRNG（mulberry32）保证手绘抖线可复现、测试可重放
 function mulberry32(a) {
   return function () {
@@ -125,7 +135,13 @@ function nodeColors(n, spec, layout) {
   }
   if (spec.name === "editorial") {
     const focal = n._effectiveFocus != null ? n._effectiveFocus : (n.focus || n.kind === "decision");
-    return { fill: focal ? spec.focusFill : spec.cardFill, stroke: focal ? spec.focusStroke : spec.cardStroke, sw: focal ? spec.focusSw : spec.cardSw, iconColor: focal ? spec.iconFocus : spec.iconDefault };
+    const isDec = n.kind === "decision";
+    return {
+      fill: focal ? spec.focusFill : spec.cardFill,
+      stroke: focal ? spec.focusStroke : (isDec ? (spec.subtitleColor || "#4F5D75") : spec.cardStroke),
+      sw: focal ? spec.focusSw : (isDec ? Math.max(1.5, spec.cardSw) : spec.cardSw),
+      iconColor: focal ? spec.iconFocus : spec.iconDefault,
+    };
   }
   return { fill: n.kind === "decision" ? spec.decisionFill : spec.cardFill, stroke: n.focus ? spec.focusStroke : spec.cardStroke, sw: n.focus ? spec.focusSw : spec.cardSw, iconColor: n.focus ? spec.iconFocus : spec.iconDefault };
 }
@@ -146,6 +162,19 @@ function hashCode(s) {
   let h = 0;
   for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0;
   return h;
+}
+
+// 供飞书原生节点编译器复用的单一数据源取色接口（与 SVG 渲染保持完全一致的 token 与焦点预算）
+export function getThemedSpec(styleName) {
+  return SPECS[styleName] || SPECS.editorial;
+}
+
+export function getThemedNodeColors(n, layout) {
+  const spec = getThemedSpec(resolveStyleName(layout.style));
+  const nodes = spec.name === "editorial" ? applyFocusBudget(layout.nodes || []) : (layout.nodes || []);
+  const effLayout = { ...layout, nodes };
+  const effN = nodes.find((x) => x.id === n.id) || n;
+  return nodeColors(effN, spec, effLayout);
 }
 
 function arrowPtsStr(p1, p2, p3) {
@@ -190,9 +219,14 @@ function safeLeftX(n, desiredX, text, fontSize) {
 function renderZoneLabels(layout, spec, out) {
   for (const c of layout.containers) {
     const fontSize = 15;
-    const label = c.label;
+    const numberText = c.number != null ? String(c.number) : null;
+    const rawLabel = c.label || "";
+    if (!rawLabel && !c.aside && c.badge === false) continue;
+    const label = numberText ? `${numberText} ${rawLabel}` : rawLabel;
     const tw = estWidth(label, fontSize);
-    const hasBadge = spec.name !== "sketch";
+    // 容器标题如自带手写序号（如 "1 桌面端" / "01 Agent" / "一、…"），自动隐藏圆形数字徽章，避免圆圈 1 与文字 1 重复
+    const hasManualNumber = /^\s*(?:\d{1,2}|[一二三四五六七八九十])\s*(?:[、.．)）:：-]\s*|\s+)/.test(rawLabel);
+    const hasBadge = spec.name !== "sketch" && c.badge !== false && !numberText && Boolean(label) && !hasManualNumber;
     const badgeW = hasBadge ? 24 : 0;
     const groupW = tw + badgeW + 12;
 
@@ -239,6 +273,10 @@ function renderZoneLabels(layout, spec, out) {
         out.push(`  <text x="${cx + 14}" y="${cy + 23}" font-size="${fontSize}" font-weight="700" fill="${spec.zoneText}">${escapeXml(label)}</text>`);
       }
     }
+    if (c.aside) {
+      const ax = c.x + c.w - 16;
+      out.push(`  <text data-zone-aside="${escapeXml(c.id)}" x="${ax}" y="${c.y + 32}" text-anchor="end" font-size="14" fill="${spec.noteText}">${escapeXml(String(c.aside))}</text>`);
+    }
   }
 }
 
@@ -268,15 +306,41 @@ export function renderThemedIR(rawLayout) {
     ]) out.push(`  <polyline data-corner-mark="1" points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#4CC3F0" stroke-width="1.6"/>`);
   }
 
-  // 1. 分区容器底框
+  // 1. 分区容器底框（支持嵌套/显式 fill·stroke·dashed·radius 覆盖）
+  // 嵌套版式（blocks-* 引擎）用 closed polyline 画框：飞书 whiteboard-cli 不把 polyline 当重叠节点，
+  // 避免多层嵌套圆角矩形被误报 node-overlap；普通单层分区仍用 rect 以保留 verify-geometry 的容器内边距硬门禁。
   for (const c of layout.containers) {
-    out.push(`  <rect data-zone="${escapeXml(c.id)}" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="${styleName === "blueprint" ? 4 : 8}" fill="${spec.zoneFill}" stroke="${spec.zoneStroke}" stroke-width="1.4"${spec.zoneDash ? ` stroke-dasharray="${spec.zoneDash}"` : ""}/>`);
+    const zoneFill = c.fill || spec.zoneFill;
+    const zoneStroke = c.stroke || spec.zoneStroke;
+    const zoneDash = c.dashed === false ? "" : (c.dashed === true ? "6 4" : (spec.zoneDash || ""));
+    const zoneRx = c.radius != null ? c.radius : (styleName === "blueprint" ? 4 : 8);
+    const isNestedBlocks = c.depth != null;
+    if (isNestedBlocks) {
+      // 嵌套区块全部用 polyline：whiteboard-cli 不把 polyline 当节点（嵌套不误报 node-overlap）；
+      // 背景填充与描边分开两条：data-zone-bg 只铺色、data-zone-frame 只描边，
+      // verify-geometry 的 DOM 遮挡检查按 data-zone-bg 放行底色层，避免误判成连线压字。
+      const pts = `${c.x},${c.y} ${c.x + c.w},${c.y} ${c.x + c.w},${c.y + c.h} ${c.x},${c.y + c.h} ${c.x},${c.y}`;
+      if (zoneFill && zoneFill !== "none") {
+        out.push(`  <polyline data-zone-bg="${escapeXml(c.id)}" points="${pts}" fill="${zoneFill}" stroke="none"/>`);
+      }
+      if (zoneStroke && zoneStroke !== "none") {
+        out.push(`  <polyline data-zone-frame="${escapeXml(c.id)}" data-depth="${c.depth || 0}" points="${pts}" fill="none" stroke="${zoneStroke}" stroke-width="${c.depth ? 1.2 : 1.4}" stroke-linejoin="round"${zoneDash ? ` stroke-dasharray="${zoneDash}"` : ""}/>`);
+      }
+    } else {
+      out.push(`  <rect data-zone="${escapeXml(c.id)}" data-depth="${c.depth || 0}" x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" rx="${zoneRx}" fill="${zoneFill}" stroke="${zoneStroke}" stroke-width="${c.depth ? 1.2 : 1.4}"${zoneDash ? ` stroke-dasharray="${zoneDash}"` : ""}/>`);
+    }
   }
   if (styleName === "sketch") {
     for (const c of layout.containers) {
       const d = sketchRectPoints(c.x, c.y, c.w, c.h, seedFrom("zone:" + c.id), 1.5);
       out.push(`  <polyline data-sketch-frame="1" points="${d}" fill="none" stroke="#8C8478" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>`);
     }
+  }
+
+  // 1.5 层级间大/粗/宽流向箭头（混合连线模式）
+  for (const a of (layout.layerArrows || [])) {
+    const ac = LAYER_ARROW_COLORS[styleName] || LAYER_ARROW_COLORS.editorial;
+    out.push("  " + layerArrowSvg(a, ac));
   }
 
   // 2. 时序图底层：生命线、激活条、loop 帧
@@ -321,15 +385,21 @@ export function renderThemedIR(rawLayout) {
     const nc = nodeColors(n, spec, layout);
     const isSeq = layout.kind === "sequence";
     const isPill = n.kind === "start" || n.kind === "end" || n.kind === "pill";
+    const noIcon = n.icon === "none";
+    const nFill = n.fill || nc.fill;
+    const nStroke = n.stroke || nc.stroke;
+    const nNoIconAttr = noIcon ? ' data-no-icon="1"' : "";
     if (isSeq || n.kind === "card" || n.kind === "process") {
-      out.push(`  <rect data-node="${escapeXml(n.id)}" data-box="${escapeXml(n.id)}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${isSeq ? spec.cardRx : (spec.name === "claude" ? 12 : spec.cardRx)}" fill="${nc.fill}" stroke="${isSeq && styleName === "editorial" ? spec.cardStroke : nc.stroke}" stroke-width="${nc.sw}"/>`);
+      const rx = n.radius != null ? n.radius : (isSeq ? spec.cardRx : (spec.name === "claude" ? 12 : spec.cardRx));
+      out.push(`  <rect data-node="${escapeXml(n.id)}" data-box="${escapeXml(n.id)}"${nNoIconAttr} x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${nFill}" stroke="${isSeq && styleName === "editorial" ? spec.cardStroke : nStroke}" stroke-width="${nc.sw}"/>`);
       if (styleName === "sketch") {
         const s = seedFrom("node:" + n.id);
         out.push(`  <polyline data-sketch-frame="1" points="${sketchRectPoints(n.x, n.y, n.w, n.h, s, 1.9)}" fill="none" stroke="${nc.stroke === "#E8E2D6" ? "#3D3A33" : nc.stroke}" stroke-width="1.6" stroke-linejoin="round"/>`);
         out.push(`  <polyline data-sketch-frame="1" points="${sketchRectPoints(n.x, n.y, n.w, n.h, s + 77, 2.1)}" fill="none" stroke="#3D3A33" stroke-opacity="0.4" stroke-width="1" stroke-linejoin="round"/>`);
       }
     } else if (isPill) {
-      out.push(`  <rect data-node="${escapeXml(n.id)}" data-box="${escapeXml(n.id)}" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${Math.round(n.h / 2)}" fill="${nc.fill}" stroke="${nc.stroke}" stroke-width="${nc.sw || 2}"/>`);
+      const rx = n.radius != null ? n.radius : Math.round(n.h / 2);
+      out.push(`  <rect data-node="${escapeXml(n.id)}" data-box="${escapeXml(n.id)}"${nNoIconAttr} x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${rx}" fill="${nFill}" stroke="${nStroke}" stroke-width="${nc.sw || 2}"/>`);
     } else if (n.kind === "decision") {
       const cx = n.x + n.w / 2, cy = n.y + n.h / 2;
       out.push(`  <polygon data-node="${escapeXml(n.id)}" data-box="${escapeXml(n.id)}" points="${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}" fill="${nc.fill}" stroke="${styleName === "sketch" ? "none" : nc.stroke}" stroke-width="${nc.sw}" stroke-linejoin="round"/>`);
@@ -410,6 +480,12 @@ export function renderThemedIR(rawLayout) {
       continue;
     }
     if (n.kind === "start" || n.kind === "end" || n.kind === "pill") {
+      if (n.icon === "none") {
+        const twChip = estWidth(n.label, 16);
+        const txChip = safeLeftX(n, Math.round(n.x + (n.w - twChip) / 2), n.label, 16);
+        out.push(`  <text data-for="${escapeXml(n.id)}" x="${txChip}" y="${Math.round(n.y + n.h / 2 + 5)}" font-size="16" font-weight="700" fill="${n.textColor || spec.mainText}">${escapeXml(n.label)}</text>`);
+        continue;
+      }
       const icon = getIcon(n.icon || "user", nc.iconColor || spec.iconDefault);
       const tw = estWidth(n.label, 17);
       const x0 = Math.round(n.x + (n.w - (28 + 14 + tw)) / 2);
@@ -420,10 +496,14 @@ export function renderThemedIR(rawLayout) {
     }
 
     if (styleName === "editorial") {
-      // diagram-design 文字主导：大标题墨色居左 + 右上角 24px 单色图标 + 小注 muted 居左
-      const icon = getIcon(n.icon || "box", nc.iconColor);
-      out.push("  " + iconTag(icon, n.x + n.w - 40, n.y + 16, 24, `data-icon-for="${n.id}"`));
+      // diagram-design 文字主导：大标题墨色居左 + 右上角 24px 单色图标或矢量 glyph 示意 + 小注 muted 居左
       const tx = n.x + 16;
+      if (n.glyph) {
+        out.push("  " + renderGlyphSvg(n.glyph, n.x + n.w - 44, n.y + 12, 28, 28, nc.iconColor, { nodeId: n.id, glyphData: n.glyphData }));
+      } else if (n.icon !== "none") {
+        const icon = getIcon(n.icon || "box", nc.iconColor);
+        out.push("  " + iconTag(icon, n.x + n.w - 40, n.y + 16, 24, `data-icon-for="${n.id}"`));
+      }
       if (n.note) {
         out.push(`  <text data-for="${escapeXml(n.id)}" x="${tx}" y="${n.y + 34}" font-size="18" font-weight="700" fill="${spec.mainText}">${escapeXml(n.label)}</text>`);
         out.push(`  <text data-for="${escapeXml(n.id)}" x="${tx}" y="${n.y + 63}" font-size="14" fill="${spec.noteText}">${escapeXml(n.note)}</text>`);

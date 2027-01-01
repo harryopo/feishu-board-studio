@@ -17,7 +17,8 @@ const { buildDiagram } = await load("scripts/build-diagram.mjs");
 const { verifySvg } = await load("scripts/verify-geometry.mjs");
 const { critiquePaperLayout } = await load("scripts/lib/paper-critic.mjs");
 const { computeMetrics } = await load("scripts/lib/score-layout.mjs");
-const { findLatexTools } = await load("scripts/export-tikz.mjs");
+const { findLatexTools, parseLatexCompileLog, parseOverfullLog, buildLatexFontLines } = await load("scripts/export-tikz.mjs");
+const pptxMod = await load("scripts/export-pptx.mjs");
 const { sanitizeTexInput, measureMath, hasMathJax } = await load("scripts/lib/math-tex.mjs");
 
 const args = process.argv.slice(2);
@@ -246,6 +247,108 @@ try {
   record("跨会场与单栏重导出（NeurIPS 396pt vs CVPR 单栏 237pt，字号 ≥6pt）", true, `A=${rA.tex.widthPt}pt B=${rB.tex.widthPt}pt`);
 } catch (e) {
   record("跨会场与单栏重导出", false, String(e.message || e).slice(0, 300));
+}
+
+try {
+  const { exportTikZ } = await import(pathToFileURL(path.join(SK, "scripts", "export-tikz.mjs")).href);
+  const { layoutIR } = await import(pathToFileURL(path.join(SK, "scripts", "layout-diagram.mjs")).href);
+  // 构造容器顶边上方合并长走廊的几何：上层节点底 y=80，容器顶 c.y=140，容器内首卡顶 y=192（[80,192] 为同一非节点 run）。
+  // 旧逻辑仅按整个 run 保护 (P+14)，[140,192] 只分到约一半高度导致标题压进首卡；新逻辑按区间精确补足 header 带。
+  const layout = await layoutIR({
+    style: "paper", paperTheme: "neurips", layout: "spine", direction: "RIGHT",
+    title: "Header guard",
+    nodes: [
+      { id: "u1", label: "Encoder" },
+      { id: "u2", label: "Decoder" },
+      { id: "offl", label: "Page Offlining", note: "CE 超阈页离线", container: "s_rec" },
+      { id: "sigb", label: "SIGBUS Isolation", note: "UE 隔离用户坏页", container: "s_rec" },
+    ],
+    containers: [{ id: "s_rec", label: "Recovery Actions" }],
+    spine: ["u1", "u2", "s_rec"],
+    edges: [{ from: "u1", to: "u2" }, { from: "u2", to: "offl" }, { from: "u2", to: "sigb" }],
+  }, { engine: "spine" });
+  const details = [];
+  for (const venue of ["neurips", "icml", "cvpr"]) {
+    for (const fp of [7.5, 6.5, 6]) {
+      const r = exportTikZ(layout, { venue, column: "double", fontSizePt: fp });
+      for (const z of r.zoneHeaderClearances || []) {
+        assert(z.minClearancePt >= 2, `${venue} fontPt=${fp} 容器 ${z.containerId} 标题净距不足（重叠风险）：minClearancePt=${z.minClearancePt}`);
+      }
+      details.push(`${venue}@${fp}:${(r.zoneHeaderClearances || [])[0]?.minClearancePt}pt`);
+    }
+  }
+  record("容器标题专属带映射保护：长走廊合并下 PDF 标题不压首卡（9 组会场×字号净距全 ≥2pt）", true, details.slice(0, 3).join(", "));
+} catch (e) {
+  record("容器标题专属带映射保护", false, String(e.message || e).slice(0, 300));
+}
+
+try {
+  const ac = buildLatexFontLines("academic", true);
+  assert(ac.requiresXeTeX === true && ac.lines.some((l) => l.includes("XITSMath-Regular.otf")) && ac.lines.some((l) => l.includes("SimSun")) && !ac.lines.some((l) => l.includes("helvet")), "academic 预设应包含 XITS/XITSMath/SimSun 且不含 helvet");
+  const ts = buildLatexFontLines("times", true);
+  assert(ts.requiresXeTeX === true && ts.lines.some((l) => l.includes("Times New Roman")) && !ts.lines.some((l) => l.includes("unicode-math")), "times 预设应含 Times New Roman 且不加载 unicode-math");
+  const sn = buildLatexFontLines("sans", true);
+  assert(sn.requiresXeTeX === true && sn.lines.some((l) => l.includes("setsansfont")) && sn.lines.some((l) => l.includes("CJKsansfont")), "sans 预设在 XeTeX 下应使用 setsansfont 与 CJKsansfont 黑体");
+
+  const log = "./main.tex:42: Undefined control sequence.\n<argument> \\badcmd\n\n./main.tex:58: Missing $ inserted.\nOverfull \\hbox (12.5pt) too wide in paragraph at lines 61--63\n";
+  const ds = parseLatexCompileLog(log, Array.from({ length: 70 }, (_, i) => "row " + (i + 1)));
+  assert(ds.length === 2 && ds[0].line === 42 && ds[0].message.includes("Undefined control sequence") && ds[0].hint.length > 5, "parseLatexCompileLog 解析失败：" + JSON.stringify(ds));
+  const ov = parseOverfullLog(log);
+  assert(ov.length === 1 && ov[0].widthPt === 12.5 && ov[0].startLine === 61 && ov[0].endLine === 63, "parseOverfullLog 解析失败：" + JSON.stringify(ov));
+
+  const r1 = pptxMod.latexToPptxMathRuns("d_{\\min} = 3", { fontSize: 14 });
+  assert(r1.some((r) => r.text === "min" && r.options.subscript === true && r.options.italic === false), "d_{\\min} 未生成 subscript 下标：" + JSON.stringify(r1));
+  const r2 = pptxMod.latexToPptxMathRuns("\\lambda_{\\mathrm{CE}} > \\theta", { fontSize: 14 });
+  const flat = r2.map((r) => r.text).join("");
+  assert(!flat.includes("_") && !flat.includes("\\") && flat.includes("λ") && flat.includes("θ"), "希腊字母下标转义失败：" + flat);
+  assert(r2.some((r) => r.text === "CE" && r.options.subscript === true), "CE 应为下标 run");
+  const r3 = pptxMod.latexToPptxMathRuns("\\hat{H}", { fontSize: 14 });
+  assert(r3.map((r) => r.text).join("").includes("̂"), "\\hat{H} 组合帽丢失");
+
+  // 新配色体系：色板白名单与别名、纯黑白灰零彩色、单色明度梯度与自定义主色
+  const { normalizeIR } = await load("scripts/lib/ir.mjs");
+  const { generateMonochromePalette, getPaperCardStyle, getPaperPalette } = await load("scripts/lib/styles/render-paper.mjs");
+  for (const [input, expect] of [["grayscale", "grayscale"], ["nature", "nature"], ["science", "science"], ["jama", "jama"], ["okabe-ito", "okabe-ito"], ["mono-blue", "mono-blue"], ["黑白灰", "grayscale"], ["npg", "nature"]]) {
+    const ir = normalizeIR({ style: "paper", paperTheme: input, nodes: [{ id: "a", label: "A" }], edges: [] });
+    assert(ir.paperTheme === expect, `paperTheme=${input} 应解析为 ${expect}，实际 ${ir.paperTheme}`);
+  }
+  const gPal = getPaperPalette("grayscale");
+  const nearNeutral = (hex) => { const s = hex.replace("#", ""); const [r, g, b] = [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)); return Math.max(r, g, b) - Math.min(r, g, b) <= 8; };
+  assert(nearNeutral(gPal.focus.stroke) && nearNeutral(gPal.focus.fill) && Object.values(gPal.tints).every((t) => nearNeutral(t.fill) && nearNeutral(t.stroke)), "grayscale 色板不得含彩色焦点或偏色描边");
+
+  const customIr = normalizeIR({ style: "paper", themeColor: "#9F1239", nodes: [{ id: "n1", label: "A" }, { id: "n2", label: "B" }], edges: [] });
+  assert(customIr.paperTheme === "custom-mono" && customIr.customPalette && customIr.customPalette.monochrome === true, "自定义 themeColor 应生成 monochrome customPalette");
+  const fillA = getPaperCardStyle({ ...customIr.nodes[0], x: 30, w: 120 }, { ...customIr, width: 600 }).fill;
+  const fillB = getPaperCardStyle({ ...customIr.nodes[1], x: 460, w: 120 }, { ...customIr, width: 600 }).fill;
+  assert(fillA !== fillB && generateMonochromePalette("not-a-color").sourceHex === "#2563EB", "单色梯度沿阅读方向由浅入深应有不同明度底色，非法 HEX 应回退 #2563EB");
+
+  const cfLines = buildLatexFontLines({ latin: "Arial", cjk: "KaiTi" }, true);
+  assert(cfLines.requiresXeTeX && cfLines.lines.some((l) => l.includes("Arial")) && cfLines.lines.some((l) => l.includes("KaiTi")), "自定义字体对象 {latin,cjk} 应生成对应 fontspec preamble");
+
+  const cp = buildLatexFontLines("campus", true);
+  assert(cp.requiresXeTeX && cp.lines.some((l) => l.includes("Times New Roman")) && cp.lines.some((l) => l.includes("Microsoft YaHei")), "campus 预设应为 Times New Roman + Microsoft YaHei");
+  const { applyAcademicPreset, ACADEMIC_PRESETS } = await load("scripts/build-diagram.mjs");
+  assert(Object.keys(ACADEMIC_PRESETS).length === 5 && ACADEMIC_PRESETS["nature-schematic"], "应有 5 套学术版式套餐（含 v2.15 nature-schematic）");
+  const merged1 = applyAcademicPreset({ academicPreset: "campus-tnr-hei", style: "paper" }, {});
+  assert(merged1.fontFamily === "campus" && merged1.paperTheme === "office", "academicPreset 未正确注入默认字体与色板");
+  const merged2 = applyAcademicPreset({ academicPreset: "campus-tnr-hei", fontFamily: "sans" }, {});
+  assert(merged2.fontFamily === "sans", "用户显式 fontFamily 应优先于套餐默认值");
+
+  // 真实 xelatex 编译验证字体确实生效（防止 preamble 写对但 xeCJK/fontspec 静默回退）
+  if (findLatexTools().xelatex) {
+    const { compileTikzToPdf } = await load("scripts/export-tikz.mjs");
+    const osMod = await import("node:os");
+    const tmpPdf = path.join(osMod.tmpdir(), `fbs-font-verify-${Date.now()}.pdf`);
+    const miniTex = "\\begin{tikzpicture}\\node at (0,0) {\\fontsize{12}{14}\\selectfont\\bfseries DRAM 测试};\\end{tikzpicture}";
+    const cSans = compileTikzToPdf(miniTex, tmpPdf, { fontFamily: "sans" });
+    const cCamp = compileTikzToPdf(miniTex, tmpPdf, { fontFamily: "campus" });
+    assert(cSans.ok && cSans.resolvedMainFont && /Arial|Helvetica|TGYF|TeXGyreHeros/i.test(cSans.resolvedMainFont), "sans 实际生效西文字体应是无衬线 Arial/Helvetica，实测：" + JSON.stringify(cSans.resolvedMainFont));
+    assert(cCamp.ok && cCamp.resolvedMainFont && /Times/i.test(cCamp.resolvedMainFont), "campus 实际生效西文字体应为 Times，实测：" + JSON.stringify(cCamp.resolvedMainFont));
+    try { fs.unlinkSync(tmpPdf); } catch {}
+  }
+  record("学术字体预设 / 编译日志结构化诊断 / PPT 原生上下标 runs", true, "academic+times+sans, 2 diags + overfull, 3 math run cases");
+} catch (e) {
+  record("学术字体预设 / 编译诊断 / PPT 上下标", false, String(e.message || e).slice(0, 300));
 }
 
 console.log(`\n======== Paper 范式测试汇总：${allOk ? "ALL PASS" : "HAS FAILURES"} (${results.filter((r) => r.ok).length}/${results.length}) ========`);

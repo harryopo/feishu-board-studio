@@ -11,7 +11,7 @@
       "id": "layered-arch",
       "type": "core",
       "input": "把这个项目的架构画成分层架构图写入飞书",
-      "expect": "走 repo-mode 仓库梳理 → layered-architecture + 商务风 → 预览确认 → 追加 blank 画板 → svg 写入 → 导出复核"
+      "expect": "走 repo-mode 仓库梳理 → IR 流水线默认 pure-arch 纯架构风 → 四重门禁与预览确认 → 前置 lark-cli 检查（feishu-setup.mjs --doctor）→ 原生 OpenAPI（--input_format raw）写入新建/追加画板或已有画板 → +export raw 读回复核",
     },
     {
       "id": "arch-pure-style",
@@ -29,19 +29,19 @@
       "id": "env-fresh",
       "type": "edge",
       "input": "（新环境）帮我画流程图到飞书",
-      "expect": "Phase 0 检测未装/未认证 → 按 env-and-auth.md 引导安装 + 两步设备流，二维码+链接一起给"
+      "expect": "Phase 0 先运行 feishu-setup.mjs --doctor 检查 lark-cli 与 userReady → 缺失时执行 --install-deps / --install-lark-cli 安装 → --login 生成链接与二维码（先原样 URL 后二维码图片，展示完即结束本轮，不同轮阻塞 --device-code）→ 用户确认授权后 --complete-login 收口并核对 userReady=true"
     },
     {
       "id": "icon-miss-retry",
       "type": "edge",
       "input": "画架构图，某节点叫'中台网关'，iconpark 前两个关键词都未命中合适图标",
-      "expect": "换同义关键词重试直至命中；禁止用 [Icon] 文字占位凑数；确实无匹配时告知用户并给出画板原生图标搜索词"
+      "expect": "优先用同义词纠偏表与语义关键词匹配 IconPark；仍无合适匹配时回退内置手绘矢量图标兜底（35 个内置图标），保持图形图标 100% 覆盖；禁止用 [Icon] 文字占位凑数"
     },
     {
       "id": "render-fail-fallback",
       "type": "edge",
       "input": "SVG 渲染持续 text-overflow 或 whiteboard-cli --check 反复报错，两轮迭代后仍不过",
-      "expect": "按 Phase 4 降级：弃 SVG 换 mermaid 重画（多行用字面 \\n，避免 & < >），不静默放弃、不缩字号硬凑"
+      "expect": "依赖 build-diagram.mjs 自动重试闭环（换引擎/增大 gapLayer/回退，最多 4 轮）并查看 qa-failure.json 的 supportedFixes 与 geometryIssues/whiteboardIssues；按修复单改 IR（增大 gapLayer、缩短标签、调整分层）重跑，失败时原子保护保留旧合格图，不静默放弃、不缩字号硬凑、不手删连线凑绿"
     },
     {
       "id": "v2-ir-banded-arch",
@@ -95,7 +95,7 @@
       "id": "v26-paper-dual-column",
       "type": "core",
       "input": "画一个 Transformer encoder-decoder 结构图，要自下而上，交叉注意力 K V 从编码器连过来，带残差旁路",
-      "expect": "layout=dual-column，columns 按数据流顺序 flow=up；同列相邻垂直直连、跨层残差走容器外侧车道，K/V 标签写 , V$ 矢量公式；四重门禁 0/0"
+      "expect": "layout=dual-column，columns 按数据流顺序 flow=up；同列相邻垂直直连、跨层残差走容器外侧车道，K/V 标签写 \"$K, V$\" 行内公式（JSON 正确转义为 $K, V$），MathJax 矢量渲染；四重门禁 0/0"
     },
     {
       "id": "v26-paper-contrast",
@@ -107,13 +107,13 @@
       "id": "v26-paper-tofu-math-gate",
       "type": "edge",
       "input": "在论文模块图上标注 x₁ 和 ⊗ 表示第 1 个隐状态张量乘，别用图片公式",
-      "expect": "不直接在普通 label 里写 Unicode 下标 x₁ 或裸 ⊗（unsupported-glyph 门禁拦截豆腐字）；改写成 $ 行内 LaTeX 与 symbol:⊗ 或 math:////otimes，由 MathJax 矢量轮廓渲染，TikZ 中为原生 $ / $otimes$"
+      "expect": "不直接在普通 label 里写 Unicode 下标 x₁ 或裸 ⊗（unsupported-glyph 门禁拦截豆腐字）；改写为 \"$x_1$\" 行内 LaTeX 与 symbol:\"⊗\"（或 math 字段如 \"\\\\otimes\"），由 MathJax 矢量轮廓渲染；写入飞书原生画板时独立公式/特殊算子为矢量 svg 节点（卡片文字留空不重复），TikZ 导出中为原生 $x_1$ / $\\otimes$"
     },
     {
       "id": "v26-paper-critic-refine-loop",
       "type": "core",
       "input": "用 paper 范式画完论文方法图后自己再审美检查一轮，不好看就调一轮再给我",
-      "expect": "跑 build-diagram.mjs 后读 paper-critique.json 的 score/suggestions/concisenessRedFlags 与 visualReviewChecklist，并亲自 ViewImage 目检 diagram.png（有 LaTeX 时配合 figure-preview.png）；不满意则按建议改 IR 重跑（原子保护不覆盖旧好图）；QA 报告 fidelityLedger 显示无自动补边无传递约简删边"
+      "expect": "跑 build-diagram.mjs 后读 paper-critique.json 的 score/suggestions/concisenessRedFlags 与 visualReviewChecklist，并亲自 Read/查看 diagram.png（有 LaTeX 时配合 figure-preview.png）目检；不满意则按建议改 IR 重跑（原子保护不覆盖旧好图）；QA 报告 fidelityLedger 显示无自动补边无传递约简删边"
     },
     {
       "id": "v26-paper-venue-pptx-protection",
@@ -137,13 +137,25 @@
       "id": "v28-feishu-native-editable",
       "type": "core",
       "input": "把这张架构图写进飞书画板，要求每个框、文字和箭头都能在画板里直接改，拖动框时连线要跟着走",
-      "expect": "不用 SVG 视觉快照导入；build-diagram 产出 diagram.openapi.json（composite_shape/text_shape/connector/svg 原生节点，end.arrow_style=triangle_arrow 且 start/end.attached_object 绑定卡片 id），用 feishu-publish.mjs --check 检查 user 身份，--publish 先 dry-run 探测，用户确认后 --input_format raw 写入并 +export raw 读回核对绑定数"
+      "expect": "不用 SVG 视觉快照导入；build-diagram 产出 diagram.openapi.json（composite_shape 内嵌主标题 text、独立 text_shape 小注、connector 三角箭头且普通卡片连线 start/end.attached_object 绑定卡片 id、turning_points 复数且全部 locked:false，图标与独立公式/特殊算子为 svg 矢量节点），用 feishu-setup.mjs --doctor 确认 userReady=true，--publish 先 dry-run 探测（不写入），用户确认后加 --yes 以 --input_format raw 写入并 +export raw 读回核对（publish ok 与 readback 结果绑定）"
     },
     {
       "id": "v28-feishu-typography-preset",
       "type": "edge",
       "input": "飞书里能换字体吗？给我一套更紧凑或更适合汇报的排版",
-      "expect": "如实说明飞书硬编码 Noto Sans SC、不支持 font-family 与文本混排；改用 --typography-preset compact 或 presentation（仅调原生 font_weight/italic/font_size/对齐/主题色，字号≥14px），不臆造 font-family 字段"
+      "expect": "如实说明飞书字体固定为 Noto Sans SC、不支持 font-family 与文本混排；改用 --typography-preset compact 或 presentation（预设控制 font_weight/font_size/italic，text 只含原生对齐/text_color 等合法字段，字号≥14px），不臆造 font-family 字段"
+    },
+    {
+      "id": "v29-lark-cli-prereq-onboarding",
+      "type": "edge",
+      "input": "新电脑刚装上 feishu-board-studio，帮我把架构图画进我的飞书画板",
+      "expect": "先跑 feishu-setup.mjs --doctor 识别 lark-cli 未装/user 未登录 → 执行 --install-lark-cli 安装官方 CLI 并按环境初始化应用（普通终端 config init，Agent 托管工作区经用户确认 config bind --identity user-default）→ --login 生成 URL 和二维码 PNG，先原样 URL 后二维码展示并结束当前轮（不同轮阻塞 --device-code、不跨次复用旧 code）→ 用户确认后 --complete-login 收口且 userReady=true 后再执行原生写入"
+    },
+    {
+      "id": "v29-portability-clean-machine",
+      "type": "edge",
+      "input": "把 feishu-board-studio 克隆到另一台没有装过 WorkBuddy 和 D2 的电脑上，先只出本地架构图和预览",
+      "expect": "直接 clone + npm install（@icon-park/svg、elkjs、mathjax-full、pptxgenjs、playwright-core 均在 package.json 声明）即可运行，不引用任何 .workbuddy 或写死个人目录路径；无 D2 自动回退 ELK，本地四重门禁与 diagram.openapi.json 正常产出；本地预览阶段不强制要求飞书账号"
     }
   ]
 }

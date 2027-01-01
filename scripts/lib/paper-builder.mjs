@@ -2,16 +2,20 @@
 // 流程（全部本地确定性，零外部模型 API）：
 //  1. 按用户显式 layout/engine 约束生成候选参数池（绝不擅自翻转主阅读方向、不自动做传递约简删边）
 //  2. 阶段一快筛：布局 + 渲染 + legacy validate + whiteboard-cli --check + Critic Tier 1/2 初评
-//  3. 阶段二精验：对 Critic 分数最高的前 3 名跑 Chromium DOM 几何门禁（strict：0 error 0 warning）与 PNG 渲染
-//     采纳「通过四重门禁且 Critic 分最高」者（分数 ≥88 提前收束节省时间）
+//  3. 阶段二精验：对线条简洁度综合分（Critic 分减弯折/交叉惩罚）最高的前 3 名跑 Chromium DOM 几何门禁（strict：0 error 0 warning）与 PNG 渲染
+//     采纳「通过四重门禁且综合分最高」者（综合分 ≥88 提前收束节省时间）
 //  4. 原子发布：diagram.svg / .png / layout.json / paper-critique.json / qa-report.json + 出版导出（figure.tex / figure.pdf / diagram.pptx）
 //     PPTX 保护手改：若正式 diagram.pptx 已存在且未显式 forcePptx，写入 diagram.generated.pptx 而不覆盖原文件。
 
 import fs from "node:fs";
 import path from "node:path";
 import { critiquePaperLayout } from "./paper-critic.mjs";
+import { lineCleanScore } from "./score-layout.mjs";
 import { runPublicationExports } from "./publication.mjs";
+import { exportTikZ } from "../export-tikz.mjs";
 import { baselineFromDir, loadRevisionSpec, checkRevision, appendEditLog, writeRevisionReport } from "./revision-ledger.mjs";
+import { expandFormulaVerbsInIR } from "./formula-expand.mjs";
+import { generateIllustrationSuggestions, formatIllustrationSuggestionsMarkdown } from "./illustration-advisor.mjs";
 
 function buildPaperPlan(rawIR, opts) {
   const explicitEngine = (opts.engine && opts.engine !== "auto") ? opts.engine
@@ -23,8 +27,19 @@ function buildPaperPlan(rawIR, opts) {
     if (!plan.some((p) => p._key === key)) plan.push({ engine, gapScale, ...extra, _key: key });
   };
 
-  if (explicitLayout === "spine" || explicitEngine === "spine" || (!explicitLayout && !explicitEngine && Array.isArray(rawIR.spine) && rawIR.spine.length)) {
+  if (explicitLayout === "serpentine" || explicitEngine === "serpentine") {
+    const wcExplicit = rawIR.wrapCols ? Number(rawIR.wrapCols) : null;
+    const nEst = Array.isArray(rawIR.spine) && rawIR.spine.length ? rawIR.spine.length : Math.max(1, (rawIR.nodes || []).length);
+    const cap = Math.max(2, Math.min(6, nEst));
+    const wcList = wcExplicit ? [wcExplicit] : [3, 4, 5, 2].map((x) => Math.max(2, Math.min(cap, x)));
+    for (const wc of [...new Set(wcList)]) {
+      push("serpentine", 1, { keepLayout: "serpentine", wrapCols: wc });
+      push("serpentine", 0.88, { keepLayout: "serpentine", wrapCols: wc });
+    }
+  } else if (explicitLayout === "spine" || explicitEngine === "spine" || (!explicitLayout && !explicitEngine && Array.isArray(rawIR.spine) && rawIR.spine.length)) {
     for (const g of [1, 0.86, 1.16, 1.34]) push("spine", g);
+  } else if (explicitLayout === "lanes-h" || explicitEngine === "lanes-h") {
+    for (const g of [1, 0.86, 1.16, 1.32]) push(explicitEngine || "lanes-h", g, { keepLayout: "lanes-h" });
   } else if (explicitLayout && ["unet", "dual-column", "seq2seq", "contrast", "lanes", "grid"].includes(explicitLayout)) {
     for (const g of [1, 0.86, 1.18, 1.36]) push(explicitEngine || explicitLayout, g, { keepLayout: explicitLayout });
   } else if (explicitEngine) {
@@ -38,11 +53,14 @@ function buildPaperPlan(rawIR, opts) {
     if (dir !== "DOWN") push("spine", 1.18);
     else push("elk", 0.9);
   }
-  const maxC = Math.max(1, Math.min(8, Number(opts.maxCandidates || opts.maxAttempts || 5)));
+  const isSerp = explicitLayout === "serpentine" || explicitEngine === "serpentine";
+  const defMax = isSerp ? 6 : 5;
+  const maxC = Math.max(1, Math.min(8, Number(opts.maxCandidates || opts.maxAttempts || defMax)));
   return plan.slice(0, maxC);
 }
 
-export async function buildPaperWithCritic(rawIR, ctx) {
+export async function buildPaperWithCritic(rawIRIn, ctx) {
+  const rawIR = expandFormulaVerbsInIR(rawIRIn);
   const { outDir, stagingDir, skipWb, opts, layoutIR, renderIR, verifySvg, runLegacyValidate, runWhiteboardCheck, runWhiteboardRender, generateFixPlan, atomicWrite } = ctx;
   const plan = buildPaperPlan(rawIR, opts);
   const attemptHistory = [];
@@ -61,6 +79,7 @@ export async function buildPaperWithCritic(rawIR, ctx) {
     const step = plan[i];
     const modIR = JSON.parse(JSON.stringify(rawIR));
     if (step.keepLayout) modIR.layout = step.keepLayout;
+    if (step.wrapCols) modIR.wrapCols = step.wrapCols;
     if (step.engine === "spine" && !modIR.layout) modIR.layout = "spine";
     if (step.gapScale !== 1) {
       modIR.gapLayer = Math.max(48, Math.round(((rawIR.gapLayer || 76) * step.gapScale) / 4) * 4);
@@ -82,10 +101,28 @@ export async function buildPaperWithCritic(rawIR, ctx) {
       atomicWrite(stgLayout, JSON.stringify(layout, null, 2));
       legacy = runLegacyValidate(stgSvg, stagingDir);
       wb = skipWb ? { ok: true, skipped: true } : runWhiteboardCheck(stgSvg);
+      // 实测预估目标版心下的物理标签字号（纯 JS 几何映射，不启动 LaTeX，毫秒级），让 Critic 按印刷可读字号择优
+      let estimatedLabelPt = null;
+      const venueForCritic = opts.venue || rawIR.venue || "neurips";
+      const venueLower = String(venueForCritic).toLowerCase();
+      // v2.15：Nature mm 版心同样按真实导出字号择优（Critic 对 nature-* 用 7.0pt 达标线）
+      if (venueLower.startsWith("word") || venueLower.startsWith("nature") || step.engine === "serpentine") {
+        try {
+          estimatedLabelPt = exportTikZ(layout, {
+            venue: venueForCritic, column: opts.column || rawIR.column || "double",
+            widthPt: opts.widthPt || rawIR.widthPt || undefined,
+            fontSizePt: opts.fontSizePt || rawIR.fontSizePt || undefined,
+            fontFamily: opts.fontFamily || rawIR.fontFamily, fontLatin: opts.fontLatin || rawIR.fontLatin, fontCjk: opts.fontCjk || rawIR.fontCjk,
+          }).labelPt;
+        } catch { estimatedLabelPt = null; }
+      }
       critic = critiquePaperLayout(layout, {
         ir: modIR,
-        venue: opts.venue || rawIR.venue || "neurips",
+        venue: venueForCritic,
         column: opts.column || rawIR.column || "double",
+        widthPt: opts.widthPt || rawIR.widthPt || null,
+        targetRatio: modIR.targetRatio || null,
+        estimatedLabelPt,
         evidencePolicy: opts.evidencePolicy || rawIR.evidencePolicy || null,
         colors: opts.perceptualColors || rawIR.perceptualColors || null,
         fontSizes: opts.perceptualFontSizes || rawIR.perceptualFontSizes || null,
@@ -119,8 +156,9 @@ export async function buildPaperWithCritic(rawIR, ctx) {
     }
   }
 
-  // 按 Critic 分数从高到低排列进入四重门禁精验
-  prePassed.sort((a, b) => (b.critic.tier2.total - a.critic.tier2.total) || (a.layout.metrics.totalBends - b.layout.metrics.totalBends));
+  // 线条简洁度综合分：Critic 分扣除「交叉 + 高弯折(>2 弯/线) + 累计弯折」惩罚，避免选出静态对称但来回拐的蛇皮连线
+  // 按线条简洁度综合分从高到低排列进入四重门禁精验（同分再比总弯折）
+  prePassed.sort((a, b) => (lineCleanScore(b) - lineCleanScore(a)) || (a.layout.metrics.totalBends - b.layout.metrics.totalBends));
   const topK = prePassed.slice(0, Math.min(3, prePassed.length));
   let best = null;
 
@@ -141,8 +179,8 @@ export async function buildPaperWithCritic(rawIR, ctx) {
     cand.historyItem.fullOk = Boolean(fullGateOk && rendered && renderOk && (!revision || revision.ok));
 
     if (cand.historyItem.fullOk) {
-      if (!best || cand.critic.tier2.total > best.critic.tier2.total) best = cand;
-      if (cand.critic.tier2.total >= 88) break; // 已达卓越分提前收束
+      if (!best || lineCleanScore(cand) > lineCleanScore(best)) best = cand;
+      if (lineCleanScore(cand) >= 88) break; // 综合分已达卓越线且排最前（prePassed 已按同分键排序），提前收束
     } else {
       cand.historyItem.supportedFixes = generateFixPlan(geometry.errors || [], (cand.legacy.details && cand.legacy.details.errors) || [], cand.wb.issues || [], null);
     }
@@ -182,7 +220,10 @@ export async function buildPaperWithCritic(rawIR, ctx) {
       venue: opts.venue || rawIR.venue || "neurips",
       column: opts.column || rawIR.column || "double",
       widthPt: opts.widthPt || rawIR.widthPt,
-      fontSizePt: opts.fontSizePt || rawIR.fontSizePt || 7.5,
+      fontSizePt: opts.fontSizePt || rawIR.fontSizePt || undefined,
+      fontFamily: opts.fontFamily || rawIR.fontFamily,
+      fontLatin: opts.fontLatin || rawIR.fontLatin,
+      fontCjk: opts.fontCjk || rawIR.fontCjk,
       compilePdf: opts.latexPdf !== false,
       previewPng: opts.previewPng === true,
       pptx: opts.pptx !== false,
@@ -203,6 +244,10 @@ export async function buildPaperWithCritic(rawIR, ctx) {
         if (pub.pdf.previewPngPath && fs.existsSync(pub.pdf.previewPngPath)) {
           atomicWrite(path.join(outDir, "figure-preview.png"), fs.readFileSync(pub.pdf.previewPngPath));
           entry.previewPng = "figure-preview.png";
+        }
+        if (pub.pdf.png300Path && fs.existsSync(pub.pdf.png300Path)) {
+          atomicWrite(path.join(outDir, "figure-300dpi.png"), fs.readFileSync(pub.pdf.png300Path));
+          entry.png300 = "figure-300dpi.png";
         }
         published.pdf = entry;
       } else published.pdf = { ok: false, skipped: Boolean(pub.pdf.skipped), reason: pub.pdf.reason || "未生成 PDF" };
@@ -263,6 +308,21 @@ export async function buildPaperWithCritic(rawIR, ctx) {
     editLog: editLogRecord,
   };
   if (pubError) critiqueOut.suggestions = [...(critiqueOut.suggestions || []), `出版衍生导出提示：${pubError}`];
+
+  // 能用图表述就用图 + 建议生图顾问：落盘 JSON 与可读 MD 清单，并把高优先级建议透出到构建摘要
+  const illustrationReport = generateIllustrationSuggestions({ ...rawIR, nodes: best.layout.nodes }, best.layout);
+  atomicWrite(path.join(outDir, "illustration-suggestions.json"), JSON.stringify(illustrationReport, null, 2));
+  atomicWrite(path.join(outDir, "illustration-suggestions.md"), formatIllustrationSuggestionsMarkdown(illustrationReport));
+  critiqueOut.illustrationSummary = {
+    total: illustrationReport.total,
+    imageGenCount: illustrationReport.imageGenCount,
+    localGlyphCount: illustrationReport.localGlyphCount,
+    file: "illustration-suggestions.md",
+  };
+  if (illustrationReport.imageGenCount > 0) {
+    critiqueOut.suggestions = [...(critiqueOut.suggestions || []), `视觉表达建议：有 ${illustrationReport.imageGenCount} 处场景/样本位置建议配示意插画（生图），Prompt 与配色约束已写入 illustration-suggestions.md，可向用户建议生成后填入`];
+  }
+
   atomicWrite(path.join(outDir, "paper-critique.json"), JSON.stringify(critiqueOut, null, 2));
 
   const chosenHistory = attemptHistory[best.index];
@@ -282,6 +342,7 @@ export async function buildPaperWithCritic(rawIR, ctx) {
       critiqueFile: "paper-critique.json", topSuggestions: best.critic.suggestions.slice(0, 3),
     },
     publication: published,
+    illustration: critiqueOut.illustrationSummary,
     publicationError: pubError,
     fidelityLedger,
     revision: revisionResult,

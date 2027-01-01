@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.8.0-3B82F6" alt="version 2.8.0" />
+    <img src="https://img.shields.io/badge/version-2.17.5-3B82F6" alt="version 2.17.5" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
     <img src="https://img.shields.io/badge/paradigms-7%20styles-8B5CF6" alt="7 style paradigms" />
@@ -38,8 +38,9 @@ When LLMs draw architecture diagrams, the most common failure is not content —
 
 - **The model writes structure (IR JSON); code computes every coordinate.** Declare nodes, containers, and edges — orthogonal routing, arrowheads, collision avoidance, and alignment are handled by real layout engines.
 - **7 genuine Style Paradigms (not just color themes).** Each paradigm has its own card anatomy, icon placement, connector grammar, color roles, and programmatic rules (for example, `editorial` caps accent focal nodes at 2; `paper` defaults to clean typographic academic blocks with vector LaTeX math).
-- **Native editable Feishu nodes (v2.8).** The builder compiles `diagram.openapi.json` directly from `layout.json`: `composite_shape` / `text_shape` / `connector` / `svg` native nodes, `end.arrow_style:"triangle_arrow"`, and `start/end.attached_object` endpoint binding so connectors follow cards when dragged, plus 4 native typography presets and a full `lark-cli` loop (auth check, `--overwrite --dry-run` probe, idempotent write, `+export raw` readback verification).
+- **Native editable Feishu nodes (v2.9).** The builder compiles `diagram.openapi.json` directly from `layout.json`: `composite_shape` cards with embedded primary titles, separate `text_shape` notes/labels, native `connector`s with `triangle_arrow`, relative `turning_points` geometry, `captions` and border-aware `attached_object` binding (connectors follow cards when dragged), and standalone `svg` icons plus vector MathJax `svg` for `math` fields and special operators (`\otimes`). The official **`lark-cli` is the prerequisite connection layer**, with `feishu-setup.mjs` for one-command doctor checks, installation and QR-code OAuth onboarding, and `feishu-publish.mjs` for auth checks, dry-run probes, idempotent writes and `+export raw` readback verification.
 - **Publication-grade academic figure pipeline (v2.7 upgrade).** The `paper` paradigm distills **PaperBanana** (two-tier evaluation & critic loop), **FigGenie** (measured rules from 3,528 top-venue Figure 1s), **Agent2Figure** (element-level evidence grounding), **PaperBanana-Interact / CRAFTER** (multi-turn drift & forgetting guards), **SciFig-Eval** (deterministic perceptual heuristics), and **TikZ** print physics — **Paper Critic multi-candidate selection + 5 archetype layouts + strict evidence audit + revision regression with history-best rollback + offline MathJax vector math (zero tofu glyphs on Feishu) + real LaTeX-compiled `figure.pdf` + `\input`-ready `figure.tex` + native editable `diagram.pptx`**, fully local with zero external LLM API calls.
+- **Editable delivery contract + interactive HTML + Nature venues (v2.15).** `--editable` emits `diagram.pptx` (native PowerPoint shapes + Cambria Math), `diagram.openapi.json` (native Feishu board nodes), `diagram.drawio` (draw.io source) and `diagram.vsdx` (native Visio shapes + preview PNG) in one build; `--html` emits an Archify-style single-file interactive HTML (cursor-centred zoom, drag pan, reset, export SVG / 2× PNG, print, light and dark chrome, zero external links, works offline); new `nature-single` / `nature-136` / `nature-double` mm venues and the `nature-schematic` thin-stroke tint theme; the layout recommender now refuses crowded candidates (`labelPt < 8.2pt` or corridors too tight). See [`references/skill-absorption-matrix.md`](./references/skill-absorption-matrix.md) for which surveyed skills were absorbed.
 - **Four hard quality gates + automatic retry loop.** Every output must pass geometry & pixel-occlusion gates, static semantic validation, the official `whiteboard-cli --check`, and PNG visual inspection. Failures trigger automatic engine/spacing retries (up to 4 rounds).
 - **~6-second rendering with 100% IconPark icon coverage.** Programmatically embedded [IconPark](https://iconpark.oceanengine.com/) icons (same library as Feishu whiteboard), semantic synonym correction, and 35 hand-crafted fallback icons. Zero `[Icon]` placeholders.
 - **Works as a standalone CLI and as an Agent Skill.** Generate PNG/SVG locally with **no Feishu account required**; with `lark-cli` it writes directly into a Feishu whiteboard as **native, editable shapes and connectors**.
@@ -189,10 +190,16 @@ node scripts/export-publication.mjs ./out/paper-unet/layout.json --out-dir ./out
 > Requires only **Node.js ≥ 20** (22+ recommended). **No Feishu account and no D2 installation needed for local rendering.** (Install [D2](https://github.com/d2lang/d2) v0.12+ optionally to unlock TALA; without it, the built-in ELK engine handles layout automatically.)
 
 ```bash
-# 1. Clone and install pure-JS dependencies (elkjs layout, mathjax-full math, pptxgenjs PPTX export)
+# 1. Clone and install declared dependencies (@icon-park/svg, elkjs, mathjax-full, pptxgenjs, playwright-core)
 git clone https://github.com/harryopo/feishu-board-studio.git
 cd feishu-board-studio
 npm install
+
+# One-command environment doctor check (deps, lark-cli, user auth, tools, nextActions)
+node scripts/feishu-setup.mjs --doctor
+
+# For writing to Feishu, install the official lark-cli prerequisite and authorize user identity:
+node scripts/feishu-setup.mjs --install-lark-cli   # skips if already installed; see "Write to Feishu Whiteboard"
 
 # 2. Render built-in samples (run line by line; works in Bash, Zsh, and PowerShell)
 node scripts/build-diagram.mjs evals/samples/agent-arch.ir.json --out-dir ./out/arch
@@ -256,19 +263,35 @@ Switch paradigms by changing `"style"` to `"pure-arch"`, `"claude"`, `"blueprint
 
 ## Write to Feishu Whiteboard
 
-Writing into a Feishu board requires the official [`lark-cli`](./references/env-and-auth.md) and user authorization (local image generation does not):
+The prerequisite connector for cloud whiteboards is Feishu's official [`lark-cli`](./references/env-and-auth.md) (`@larksuite/cli`), and all board operations must use the **`user` identity** (`bot` cannot write to personal whiteboards):
 
 ```bash
-lark-cli auth login --recommend
+# 1. Doctor check and install lark-cli (skips if already installed)
+node scripts/feishu-setup.mjs --doctor
+node scripts/feishu-setup.mjs --install-lark-cli
 
-# Write into an existing whiteboard (--as user is required)
-lark-cli whiteboard +update --as user --whiteboard-token <whiteboard_token> \
-  --input_format svg --source @./out/my/diagram.svg \
-  --idempotent-token "unique-key-20261230"
+# 2. Two-step OAuth device flow (never block the chat waiting for polling):
+# Step 1: generate verificationUrl + QR code PNG (valid for ~10 minutes)
+node scripts/feishu-setup.mjs --login
+#    -> open the verificationUrl or scan lark-login-qr.png with Feishu and confirm authorization
+# Step 2: after confirming authorization, complete the exchange and verify userReady=true
+node scripts/feishu-setup.mjs --complete-login
+
+# 3. Compile native nodes and publish (without --yes: local compile + dry-run only, zero cloud writes)
+# Option A: create a brand-new Feishu doc with an embedded whiteboard (--yes creates and writes)
+node scripts/feishu-publish.mjs --publish ./out/my/layout.json --out-dir ./out/my \
+  --create-doc-title "Order Platform Architecture" --typography-preset classic
+node scripts/feishu-publish.mjs --publish ./out/my/layout.json --out-dir ./out/my \
+  --create-doc-title "Order Platform Architecture" --typography-preset classic --yes --preview
+
+# Option B: write into an existing whiteboard (connectors follow dragged cards)
+node scripts/feishu-publish.mjs --publish ./out/my/layout.json --out-dir ./out/my \
+  --whiteboard-token wbcnXXX --overwrite --yes --preview
 ```
 
-- Once written, nodes and connectors become **native whiteboard objects** that teammates can drag and edit — not flat bitmaps.
-- Creating a document to host boards, appending boards, and overwrite safety: **[Write & Verify Guide](./references/write-and-verify.md)**.
+- Shapes, labels, and card-to-card connectors are **native whiteboard objects** (`composite_shape` / `text_shape` / `connector`) you can edit in place; icons and LaTeX math / special operators (`⊗`) are rendered as exact vector `svg` nodes.
+- Publish `ok` is bound to `readbackVerify` checks (and `--preview` export when requested), with results saved to `feishu-readback.json`.
+- Full setup, scopes, and overwrite safety: **[Write & Verify Guide](./references/write-and-verify.md)** and **[Env & Auth](./references/env-and-auth.md)**.
 - **Zero secrets in this repo.** All credentials live in your own local `lark-cli` profile.
 
 ---
@@ -285,12 +308,13 @@ We combine the upstream best practice of **making aesthetics a CI hard-fail** wi
 | 4. Render & visual check | Export `diagram.png`; in Agent mode the model must visually inspect it | Edit IR & rebuild |
 
 ```bash
-npm run test:all      # Run all seven test suites
+npm run test:all      # Run all eight test suites
 npm test              # Gate red-green suite: 4 E2E green cases + 7 mutation red cases
 npm run test:styles   # Style suite: cross-kind + paper regression + focus budget (13/13, 0 error / 0 warning)
 npm run test:paper    # Paper suite: 6 archetypes, real LaTeX 0-overflow check, Critic monotonicity, PPTX safety, venue re-export
 npm run test:v27      # v2.7 suite: strict evidence red/green, forgetting/drift rollback, perceptual monotonicity
-npm run test:feishu-native # v2.8 suite: OpenAPI native nodes, bound connectors, typography presets, CLI safety
+npm run test:feishu-native # v2.9 suite: native nodes, turning_points, vector math/icons, binding, readback & CLI safety
+npm run test:portability # Portability: no hardcoded paths, deps declared, retry flags, %dp0% and workbuddy-free sandbox
 npm run test:fast     # Fast mode (skips network-dependent whiteboard-cli)
 ```
 
@@ -305,7 +329,10 @@ This repository follows the standard Agent Skills layout (root `SKILL.md`) and w
 ```bash
 git clone https://github.com/harryopo/feishu-board-studio.git ~/.agents/skills/feishu-board-studio
 cd ~/.agents/skills/feishu-board-studio && npm install
+node scripts/feishu-setup.mjs --doctor
 ```
+
+If `--doctor` reports `larkCli.installed: false` or `feishuAuth.userReady: false` and you want to publish to Feishu, run `node scripts/feishu-setup.mjs --install-lark-cli` and follow the two-step `--login` / `--complete-login` device flow. Agents following `SKILL.md` run this prerequisite onboarding automatically in Phase 0.
 
 Ask your agent: *"Draw a microservices architecture diagram to my Feishu board"*, *"Make a hand-drawn sketch flowchart"*, or *"Keep the structure and switch to the editorial style"*.
 

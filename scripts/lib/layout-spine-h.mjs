@@ -8,8 +8,9 @@
 import { orthoSnap } from "./geometry.mjs";
 import { computeMetrics, scoreMetrics } from "./score-layout.mjs";
 import { richWidth } from "./math-tex.mjs";
-import { placePaperLabels, pickCleanPath } from "./paper-route-util.mjs";
-import { TENSOR_DEPTH } from "./styles/specs.mjs";
+import { placePaperLabels, pickCleanPath, pathIsClean } from "./paper-route-util.mjs";
+import { routeOrthoAStar } from "./ortho-astar.mjs";
+import { TENSOR_DEPTH, compactCardSizes } from "./styles/specs.mjs";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -64,10 +65,26 @@ export function layoutSpineHorizontal(ir) {
   stations.forEach((s, idx) => s.nodes.forEach((n) => stationOfNode.set(n.id, idx)));
   const isSide = (id) => !stationOfNode.has(id);
 
+  const compact = ir.compact === true;
+  // compact：纯文字卡去掉 glyph/左侧图标占位；卡片宽度按导出器同口径 reqW_ref 等比例批算（全局同一 K）
+  if (compact) {
+    const sizes = compactCardSizes(ir.nodes);
+    ir.nodes.forEach((n, i) => {
+      const size = sizes[i];
+      n.w = size.w;
+      n.h = size.h;
+      n.width = size.w;
+      n.height = size.h;
+      delete n.glyph;
+      delete n.hasExplicitIcon;
+      delete n.icon;
+    });
+  }
+
   const isPaper = ir.style === "paper";
   const scaleL = isPaper ? (ir.gapLayer || 76) / 76 : (ir.gapLayer || 72) / 72;
   const scaleN = (ir.gapNode || 48) / 48;
-  const ROW_GAP = Math.round((isPaper ? 56 : 52) * Math.min(scaleN, 1.3));
+  const ROW_GAP = Math.round((isPaper ? (compact ? 36 : 56) : 52) * Math.min(scaleN, 1.3));
   const LANE_STEP = 40; // 多车道安全间距（配合 laneY-32 标签包络：上净空 15px、下净空 10px）
   const hasLegend = Array.isArray(ir.legend) && ir.legend.length > 0;
   const laneBaseY = hasLegend ? 152 : 104;
@@ -75,16 +92,17 @@ export function layoutSpineHorizontal(ir) {
   // 相邻站边标签包络需求：确保走廊宽度能同时容纳标签包络（w+20）与两侧节点各 8px 避让，杜绝 unplaced-label
   const stIndexTmp = new Map();
   stations.forEach((s, idx) => s.nodes.forEach((n) => stIndexTmp.set(n.id, idx)));
-  const baseStageGap = Math.round((isPaper ? 96 : 136) * scaleL);
+  const baseStageGap = Math.round((isPaper ? (compact ? 40 : 96) : 136) * scaleL);
   // 逐对走廊独立宽度：只有长标签所在的相邻站之间加宽走廊，其余保持紧凑默认站距（避免一个词把全图撑扁）。
-  // 若任一站是带容器框的站，容器框会从两侧各伸入走廊 34px（共 68px），标签包络须落在两容器框之间且离框线 ≥12px（H3 与门禁同源）。
-  const overhangOf = (idx) => (stations[idx] && stations[idx].isGroup ? 34 : 0);
+  // 若任一站是带容器框的站，容器框会从两侧伸入走廊（默认 34px、compact 12px），标签包络须落在两框之间且离框线 ≥12px（H3 与门禁同源）。
+  const overhang = compact ? 12 : 34;
+  const overhangOf = (idx) => (stations[idx] && stations[idx].isGroup ? overhang : 0);
   const pairMinGapPx = new Map();
   for (const e of ir.edges) {
     const si = stIndexTmp.get(e.from), ti = stIndexTmp.get(e.to);
     if (si === undefined || ti === undefined || ti !== si + 1 || !e.label) continue;
     const envW = richWidth(e.label, 14) + 20;
-    const needGap = envW + overhangOf(si) + overhangOf(ti) + 48; // 两侧各 24px 边距（H3 需 12px），留足 ≥24px 采样命中窗口
+    const needGap = envW + overhangOf(si) + overhangOf(ti) + (compact ? 20 : 48); // 两侧边距留足采样命中窗口，标签不压卡片
     pairMinGapPx.set(si, Math.max(pairMinGapPx.get(si) || 0, needGap));
   }
   const gapWidthAfter = (si) => Math.max(baseStageGap, pairMinGapPx.get(si) || 0);
@@ -108,7 +126,10 @@ export function layoutSpineHorizontal(ir) {
     : Math.round(maxH / 2 + (hasLegend ? 120 : 84));
 
   const outNodes = [], outContainers = [], nodePos = new Map();
-  let cursorX = 64;
+  const cPadX = compact ? 30 : 34;
+  const cPadTop = compact ? 48 : 52;
+  const cPadBottom = compact ? 30 : 34;
+  let cursorX = compact ? 24 : 64;
   stations.forEach((st, si) => {
     const totalH = heights[si];
     const stW = Math.max(...st.nodes.map((n) => n.w));
@@ -124,10 +145,10 @@ export function layoutSpineHorizontal(ir) {
     if (st.isGroup && st.container) {
       outContainers.push({
         ...st.container,
-        x: Math.round(cursorX - 34),
-        y: Math.round(st.y - 52),
-        w: Math.round(stW + 68),
-        h: Math.round(totalH + 52 + 34),
+        x: Math.round(cursorX - cPadX),
+        y: Math.round(st.y - cPadTop),
+        w: Math.round(stW + cPadX * 2),
+        h: Math.round(totalH + cPadTop + cPadBottom),
         _group: true,
       });
     }
@@ -142,7 +163,7 @@ export function layoutSpineHorizontal(ir) {
     const tNode = rel ? nodePos.get(rel.from === sn.id ? rel.to : rel.from) : null;
     const desiredCx = tNode ? tNode.x + tNode.w / 2 : Math.round(120 + idx * (sn.w + 80));
     const x = Math.round(desiredCx - sn.w / 2);
-    let y = Math.round(mainBottom + 76);
+    let y = Math.round(mainBottom + (compact ? 48 : 76));
     const overlapsAny = (yy) => sideBoxes.some((b) => x < b.x + b.w + 24 && x + sn.w + 24 > b.x && yy < b.y + b.h + 24 && yy + sn.h + 24 > b.y);
     while (overlapsAny(y)) y += sn.h + 28;
     const laid = { ...sn, x, y, w: sn.w, h: sn.h };
@@ -176,7 +197,9 @@ export function layoutSpineHorizontal(ir) {
       if (Math.abs(busX - z.x) < 24) busX = z.x - 24;
       else if (Math.abs(busX - (z.x + z.w)) < 24) busX = z.x + z.w + 24;
     }
-    busX = Math.round(busX);
+    // 母线必须落在两站之间的走廊内：窄走廊（compact）下容器避让不得把母线推回源/目标身体
+    const corridorLo = leftBase + 6, corridorHi = Math.max(leftBase + 6, rightBase - 6);
+    busX = Math.round(Math.min(Math.max(busX, corridorLo), corridorHi));
 
     const srcs = [...new Set(group.map((e) => e.from))];
     const dsts = [...new Set(group.map((e) => e.to))];
@@ -304,10 +327,17 @@ export function layoutSpineHorizontal(ir) {
     return cands;
   };
 
+  // 安全布线包装：优先沿用原有候选走线，但仅当其通过严格 pathIsClean 检验时采用；若原有候选脏（穿身/叠线），自动切换 A* 避障寻路
+  const verifiedPick = (s, t, cands) => {
+    const p0 = pickCleanPath(cands, outNodes, s.id, t.id, outEdges, busBars);
+    if (p0 && pathIsClean(p0, outNodes, s.id, t.id, outEdges, busBars)) return p0;
+    return routeOrthoAStar(s, t, outNodes, outEdges) || p0;
+  };
+
   // 侧挂边优先（短直连，主链语义最直观），随后反馈与内部边依次避让已放线段
   sideEdges.forEach((e) => {
     const s = nodePos.get(e.from), t = nodePos.get(e.to);
-    const points = pickCleanPath(genCandidates(s, t), outNodes, e.from, e.to, outEdges, busBars);
+    const points = verifiedPick(s, t, genCandidates(s, t));
     outEdges.push({ ...e, points, labelBox: null });
   });
 
@@ -321,7 +351,7 @@ export function layoutSpineHorizontal(ir) {
       const laneY = maxMainBottom + baseOff;
       laneCands.push(orthoSnap([p0, [p0[0], laneY], [p3[0], laneY], p3], 2));
     }
-    const points = pickCleanPath([...laneCands, ...genCandidates(s, t)], outNodes, e.from, e.to, outEdges, busBars);
+    const points = verifiedPick(s, t, [...laneCands, ...genCandidates(s, t)]);
     const laneIdx = laneCands.findIndex((c) => c === points);
     outEdges.push({ ...e, points, labelBox: null, _laneY: laneIdx >= 0 ? points[1][1] : null });
   });
@@ -329,7 +359,7 @@ export function layoutSpineHorizontal(ir) {
   // 同站内部边
   intraEdges.forEach((e) => {
     const s = nodePos.get(e.from), t = nodePos.get(e.to);
-    const points = pickCleanPath(genCandidates(s, t), outNodes, e.from, e.to, outEdges, busBars);
+    const points = verifiedPick(s, t, genCandidates(s, t));
     outEdges.push({ ...e, points, labelBox: null });
   });
 

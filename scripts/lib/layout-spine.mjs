@@ -8,6 +8,38 @@ import { orthoSnap } from "./geometry.mjs";
 import { computeMetrics, scoreMetrics } from "./score-layout.mjs";
 import { placeLabelsForEdges } from "./label-place.mjs";
 import { layoutSpineHorizontal } from "./layout-spine-h.mjs";
+import { chooseDirectOrtho, hasBadIntersections } from "./direct-ortho-router.mjs";
+import { placePaperLabels } from "./paper-route-util.mjs";
+import { richWidth } from "./math-tex.mjs";
+
+// 站内成员流向保序：内部有向边拓扑优先；无直接内部边的兄弟按外部连接目标重心排序，保证左->右流不交叉
+function orderMembersByFlow(members, edges, stationIndexOfNode) {
+  const out = [...members];
+  const ids = new Set(members.map((n) => n.id));
+  const hasEdge = (a, b) => edges.some((e) => e.from === a && e.to === b);
+  const bary = (n) => {
+    const ext = edges.filter((e) => (e.from === n.id && !ids.has(e.to)) || (e.to === n.id && !ids.has(e.from)));
+    if (!ext.length) return null;
+    const vals = ext.map((e) => {
+      const other = e.from === n.id ? e.to : e.from;
+      return stationIndexOfNode(other) ?? 0;
+    });
+    return vals.reduce((a, b) => a + b, 0) / vals.length;
+  };
+  for (let pass = 0; pass < out.length; pass += 1) {
+    for (let i = 0; i < out.length - 1; i += 1) {
+      const a = out[i], b = out[i + 1];
+      let swap = false;
+      if (hasEdge(b.id, a.id) && !hasEdge(a.id, b.id)) swap = true;
+      else if (!hasEdge(a.id, b.id) && !hasEdge(b.id, a.id)) {
+        const ba = bary(a), bb = bary(b);
+        if (ba !== null && bb !== null && bb < ba - 0.5) swap = true;
+      }
+      if (swap) { out[i] = b; out[i + 1] = a; }
+    }
+  }
+  return out;
+}
 
 export function layoutSpine(ir) {
   if (ir.direction === "RIGHT") return layoutSpineHorizontal(ir);
@@ -28,7 +60,7 @@ export function layoutSpine(ir) {
       const members = ir.nodes.filter((n) => n.container === key);
       if (!members.length) continue;
       members.forEach((n) => inSpine.add(n.id));
-      stations.push({ key, isGroup: true, container: contById.get(key), nodes: members });
+      stations.push({ key, isGroup: true, container: contById.get(key), nodes: members, _membersRaw: true });
     } else if (nodeById.has(key)) {
       const n = nodeById.get(key);
       if (inSpine.has(key)) continue;
@@ -40,14 +72,34 @@ export function layoutSpine(ir) {
   const sideNodes = ir.nodes.filter((n) => !inSpine.has(n.id));
 
   const stationOfNode = new Map();
-  stations.forEach((s, idx) => s.nodes.forEach((n) => stationOfNode.set(n.id, idx)));
+  const rebuildStationIndex = () => {
+    stationOfNode.clear();
+    stations.forEach((s, idx) => s.nodes.forEach((n) => stationOfNode.set(n.id, idx)));
+  };
+  rebuildStationIndex();
+  for (const st of stations) {
+    if (!st._membersRaw) continue;
+    st.nodes = orderMembersByFlow(st.nodes, ir.edges, (nid) => stationOfNode.get(nid));
+  }
+  rebuildStationIndex();
   const isSide = (id) => !stationOfNode.has(id);
 
   // 2. 计算每站宽度与中轴坐标
   const COL_GAP = 56;
-  const STAGE_GAP = 108; // 层间母线与标签专属空间（充足不拥挤）
+  // 层间净空带：响应 ir.gapLayer（paper-builder 的 gapScale 候选会改变它），默认保持 140 的母线外部净空
+  const STAGE_GAP = Math.max(140, Math.round((Number(ir.gapLayer) || 76) * 1.55));
   const LEFT_RESERVE = 220; // 左侧反馈通道 + 标签保留宽度
-  const widths = stations.map((s) => s.nodes.reduce((sum, n) => sum + n.w, 0) + (s.nodes.length - 1) * COL_GAP);
+  // 同站相邻成员间若存在带标签的边，把该间隙加宽到能舒适容纳标签（避免窄缝连线放不下标签被预检淘汰）
+  const pairGap = (s, i) => {
+    const a = s.nodes[i], b = s.nodes[i + 1];
+    if (!b) return COL_GAP;
+    const pe = ir.edges.find((e) => (e.from === a.id && e.to === b.id) || (e.from === b.id && e.to === a.id));
+    if (!pe || !pe.label) return COL_GAP;
+    const lw = richWidth(String(pe.label), 14) || 32;
+    return Math.max(COL_GAP, Math.ceil((lw + 64) / 4) * 4);
+  };
+  const stationWidth = (s) => s.nodes.reduce((sum, n) => sum + n.w, 0) + s.nodes.reduce((g, _, i) => g + (i < s.nodes.length - 1 ? pairGap(s, i) : 0), 0);
+  const widths = stations.map((s) => stationWidth(s));
   const maxW = Math.max(640, ...widths);
   const spineX = LEFT_RESERVE + Math.round(maxW / 2);
 
@@ -62,11 +114,11 @@ export function layoutSpine(ir) {
     const h = Math.max(...st.nodes.map((n) => n.h));
     const startX = Math.round(spineX - w / 2);
     let x = startX;
-    st.nodes.forEach((n) => {
+    st.nodes.forEach((n, ni) => {
       const laid = { ...n, x: Math.round(x), y: Math.round(cursorY), w: n.w, h: n.h };
       outNodes.push(laid);
       nodePos.set(n.id, laid);
-      x += n.w + COL_GAP;
+      x += n.w + (ni < st.nodes.length - 1 ? pairGap(st, ni) : COL_GAP);
     });
     st.x = startX; st.y = cursorY; st.w = w; st.h = h; st.cx = spineX;
     if (st.isGroup && st.container) {
@@ -98,7 +150,7 @@ export function layoutSpine(ir) {
   });
 
   // 4. 分类连线
-  const adjGroups = new Map(); // 相邻站边组 key = si
+  const adjGroups = new Map();
   const feedbackEdges = [], outerEdges = [], intraEdges = [], sideEdges = [];
   for (const e of ir.edges) {
     const si = stationOfNode.get(e.from);
@@ -107,173 +159,195 @@ export function layoutSpine(ir) {
     if (ti < si) { feedbackEdges.push(e); continue; }
     if (ti === si) { intraEdges.push(e); continue; }
     if (ti > si + 1) { outerEdges.push(e); continue; }
-    // ti === si + 1
     if (!adjGroups.has(si)) adjGroups.set(si, []);
     adjGroups.get(si).push(e);
   }
 
   const outEdges = [];
-  const busBars = []; // 公共母线段（无箭头、不带 data-connector，线段独立不重叠）
+  const busBars = [];
+  const minNodeX = Math.min(...outNodes.map((n) => n.x));
 
-  // 为每个目标卡 / 源卡预分配槽位，避免同一张卡上多个垂直线挤在同一个 x
-  const topSlot = new Map(), botSlot = new Map();
-  for (const e of ir.edges) {
-    const s = nodePos.get(e.from), t = nodePos.get(e.to);
-    if (!s || !t) continue;
-    if (!botSlot.has(e.from)) botSlot.set(e.from, []);
-    if (!topSlot.has(e.to)) topSlot.set(e.to, []);
-    botSlot.get(e.from).push(e);
-    topSlot.get(e.to).push(e);
-  }
-  const slotX = (map, nodeId, edgeId, centerFallback) => {
-    const arr = map.get(nodeId) || [];
-    const n = nodePos.get(nodeId);
-    if (arr.length <= 1) return centerFallback;
-    const i = Math.max(0, arr.findIndex((x) => x.id === edgeId));
-    return Math.round(n.x + ((i + 1) / (arr.length + 1)) * n.w);
+  // 判断线段（折线）是否不碰非白名单卡片（用于母线/支线几何自检）
+  const ptsAvoidNodes = (pts, allowIds = []) => {
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const a = pts[i], b = pts[i + 1];
+      for (const n of outNodes) {
+        if (allowIds.includes(n.id)) {
+          // 端点卡片：只允许接触首段起点或末段终点，不得贯穿身体内部
+          const inX0 = n.x + 4, inX1 = n.x + n.w - 4, inY0 = n.y + 4, inY1 = n.y + n.h - 4;
+          const samples = 8;
+          for (let k = 1; k < samples; k += 1) {
+            const px = a[0] + (b[0] - a[0]) * (k / samples), py = a[1] + (b[1] - a[1]) * (k / samples);
+            if (px > inX0 && px < inX1 && py > inY0 && py < inY1) return false;
+          }
+          continue;
+        }
+        // 非白名单卡：外扩 5px 完全不可相交
+        const x0 = n.x - 5, x1 = n.x + n.w + 5, y0 = n.y - 5, y1 = n.y + n.h + 5;
+        if (a[0] === b[0]) {
+          const yA = Math.min(a[1], b[1]), yB = Math.max(a[1], b[1]);
+          if (a[0] > x0 && a[0] < x1 && yB > y0 && yA < y1) return false;
+        } else {
+          const xA = Math.min(a[0], b[0]), xB = Math.max(a[0], b[0]);
+          if (a[1] > y0 && a[1] < y1 && xB > x0 && xA < x1) return false;
+        }
+      }
+    }
+    return true;
+  };
+  const isCleanPts = (pts, allowIds = [], opts = {}) => Boolean(pts && pts.length >= 2 && ptsAvoidNodes(pts, allowIds) && !hasBadIntersections(pts, outEdges, busBars, opts));
+
+  // 母线落位 y：优先落在两相邻站容器之间的外部净空缝隙中，避开容器内标题区
+  const busYBetween = (A, B) => {
+    const bottomCards = Math.min(...A.nodes.map((n) => nodePos.get(n.id).y + nodePos.get(n.id).h));
+    const topCards = Math.min(...B.nodes.map((n) => nodePos.get(n.id).y));
+    const prevBound = A.isGroup ? bottomCards + 32 : bottomCards;
+    const nextBound = B.isGroup ? topCards - 48 : topCards;
+    if (nextBound - prevBound >= 22) return Math.round(prevBound + (nextBound - prevBound) * 0.36);
+    return Math.round(bottomCards + (topCards - bottomCards) * 0.32);
   };
 
-  // 5. 相邻站母线路由
-  for (const [si, group] of [...adjGroups.entries()].sort((a, b) => a[0] - b[0])) {
+  const pushCheckedDirect = (e, preferred = []) => {
+    const s = nodePos.get(e.from), t = nodePos.get(e.to);
+    const labelW = e.label ? 56 : 0;
+    const pts = chooseDirectOrtho(s, t, outNodes, outEdges, busBars, {
+      preferred,
+      label: Boolean(e.label),
+      labelWidth: labelW || undefined,
+      allowMerge: true,
+      margin: 240,
+    });
+    if (pts) {
+      outEdges.push({ ...e, points: pts, labelBox: null });
+      return true;
+    }
+    // 最后安全外圈兜底（几何上在所有节点包围盒外侧，仍需通过无交叉检查才接受）
+    const safeX = minNodeX - 64;
+    const sL = [s.x, Math.round(s.y + s.h / 2)], tL = [t.x, Math.round(t.y + t.h / 2)];
+    const fb = [[sL[0], sL[1]], [safeX, sL[1]], [safeX, tL[1]], [tL[0], tL[1]]];
+    outEdges.push({ ...e, points: fb, labelBox: null });
+    return false;
+  };
+
+  // 5. 相邻站路由：拆分为「多源汇流子组」「单源扇出子组」「独立 1 对 1 边」分别最优处理（不再混锅乱 Z）
+  for (const [si, rawGroup] of [...adjGroups.entries()].sort((a, b) => a[0] - b[0])) {
     const A = stations[si], B = stations[si + 1];
-    const bottomBase = Math.min(...A.nodes.map((n) => nodePos.get(n.id).y + nodePos.get(n.id).h));
-    const topBase = Math.min(...B.nodes.map((n) => nodePos.get(n.id).y));
-    const busY = Math.round(bottomBase + (topBase - bottomBase) * 0.36); // 母线略偏上，下方给分支标签留空间
+    let group = [...rawGroup];
+    const busY = busYBetween(A, B);
 
-    const srcs = [...new Set(group.map((e) => e.from))];
-    const dsts = [...new Set(group.map((e) => e.to))];
+    // 5a. 多源同目标汇流母线（前提：合并后非空不同标签 <= 1 个，不丢用户语义标签）
+    const byTo = new Map();
+    for (const e of group) {
+      if (!byTo.has(e.to)) byTo.set(e.to, []);
+      byTo.get(e.to).push(e);
+    }
+    const handled = new Set();
+    for (const [toId, sub] of byTo.entries()) {
+      if (sub.length < 2) continue;
+      const uniqLabels = [...new Set(sub.map((e) => e.label).filter(Boolean))];
+      if (uniqLabels.length > 1) continue; // 标签含义各异时不合并成无标签支线，保留独立边各自挂标签
+      const tNode = nodePos.get(toId);
+      const tx = Math.round(tNode.x + tNode.w / 2);
+      const srcXs = sub.map((e) => Math.round(nodePos.get(e.from).x + nodePos.get(e.from).w / 2));
+      const minX = Math.min(tx, ...srcXs), maxX = Math.max(tx, ...srcXs);
+      const srcBranches = sub.map((e) => {
+        const sx = Math.round(nodePos.get(e.from).x + nodePos.get(e.from).w / 2);
+        return { e, sx, pts: [[sx, nodePos.get(e.from).y + nodePos.get(e.from).h], [sx, busY]] };
+      });
+      const allClean = srcBranches.every((b) => Math.abs(b.pts[0][1] - busY) >= 20 && isCleanPts(b.pts, [b.e.from]))
+        && isCleanPts([[minX, busY], [maxX, busY]], [])
+        && isCleanPts([[tx, busY], [tx, tNode.y]], [toId], { fromBus: true });
+      if (allClean) {
+        busBars.push({ points: [[minX, busY], [maxX, busY]], kind: "bus" });
+        for (const b of srcBranches) {
+          outEdges.push({ ...b.e, label: "", points: b.pts, isBranch: true, labelBox: null });
+          handled.add(b.e.id);
+        }
+        const mainE = sub.find((e) => e.label) || sub[0];
+        outEdges.push({
+          id: `trunk_${toId}_${si}`, from: group[0].from, to: toId, label: uniqLabels[0] || mainE.label || "",
+          style: mainE.style || "main", isTrunk: true,
+          points: [[tx, busY], [tx, tNode.y]], labelBox: null,
+        });
+        handled.add("__trunk_" + toId);
+      }
+    }
+    group = group.filter((e) => !handled.has(e.id));
 
-    if (srcs.length === 1 && dsts.length === 1) {
-      // 1 对 1：优先纯垂直直线
-      const e = group[0];
+    // 5b. 单源多目标扇出分配母线（每条支线保留各自 label）
+    const byFrom = new Map();
+    for (const e of group) {
+      if (!byFrom.has(e.from)) byFrom.set(e.from, []);
+      byFrom.get(e.from).push(e);
+    }
+    const fanHandled = new Set();
+    for (const [fromId, sub] of byFrom.entries()) {
+      if (sub.length < 2) continue;
+      const sNode = nodePos.get(fromId);
+      const sx = Math.round(sNode.x + sNode.w / 2);
+      const sB = sNode.y + sNode.h;
+      const orderedSub = [...sub].sort((a, b) => nodePos.get(a.to).x - nodePos.get(b.to).x);
+      const txList = orderedSub.map((e) => Math.round(nodePos.get(e.to).x + nodePos.get(e.to).w / 2));
+      const minX = Math.min(sx, ...txList), maxX = Math.max(sx, ...txList);
+      const feedPts = [[sx, sB], [sx, busY]];
+      const busPts = [[minX, busY], [maxX, busY]];
+      const branchPts = orderedSub.map((e) => {
+        const tx = Math.round(nodePos.get(e.to).x + nodePos.get(e.to).w / 2);
+        return { e, tx, pts: [[tx, busY], [tx, nodePos.get(e.to).y]] };
+      });
+      const feedOk = Math.abs(busY - sB) >= 20 && isCleanPts(feedPts, [fromId]);
+      const busOk = isCleanPts(busPts, []);
+      const brOk = branchPts.every((b) => Math.abs(b.pts[1][1] - busY) >= 20 && isCleanPts(b.pts, [b.e.to], { fromBus: true }));
+      if (feedOk && busOk && brOk) {
+        busBars.push({ points: feedPts, kind: "feed" });
+        busBars.push({ points: busPts, kind: "bus" });
+        for (const b of branchPts) {
+          outEdges.push({ ...b.e, points: b.pts, fromBus: true, labelBox: null });
+          fanHandled.add(b.e.id);
+        }
+      }
+    }
+    group = group.filter((e) => !fanHandled.has(e.id));
+
+    // 5c. 剩余独立 1 对 1 边：按源卡从左到右依次 chooseDirectOrtho 择优（0 弯或 2 弯最少弯路径）
+    const singles = [...group].sort((a, b) => nodePos.get(a.from).x - nodePos.get(b.from).x || nodePos.get(a.to).x - nodePos.get(b.to).x);
+    for (const e of singles) {
       const s = nodePos.get(e.from), t = nodePos.get(e.to);
       const sx = Math.round(s.x + s.w / 2), tx = Math.round(t.x + t.w / 2);
-      const points = Math.abs(sx - tx) <= 4
-        ? [[Math.round((sx + tx) / 2), s.y + s.h], [Math.round((sx + tx) / 2), t.y]]
-        : [[sx, s.y + s.h], [sx, busY], [tx, busY], [tx, t.y]];
-      outEdges.push({ ...e, points, labelBox: null });
-    } else if (srcs.length === 1) {
-      // 单源扇出（分配母线）：母线 = 源底竖管 + 水平分配横管（无箭头），每条目标支线独立带箭头进各自目标顶
-      const e0 = group[0];
-      const sx = Math.round(nodePos.get(e0.from).x + nodePos.get(e0.from).w / 2);
-      const txList = group.map((e) => Math.round(nodePos.get(e.to).x + nodePos.get(e.to).w / 2));
-      const minX = Math.min(sx, ...txList), maxX = Math.max(sx, ...txList);
-      busBars.push({ points: [[sx, bottomBase], [sx, busY]], kind: "feed" });
-      busBars.push({ points: [[minX, busY], [maxX, busY]], kind: "bus" });
-      for (const e of group) {
-        const tx = Math.round(nodePos.get(e.to).x + nodePos.get(e.to).w / 2);
-        outEdges.push({ ...e, points: [[tx, busY], [tx, nodePos.get(e.to).y]], fromBus: true, labelBox: null });
-      }
-    } else if (dsts.length === 1) {
-      // 多源汇流（汇流母线）：每条源支线独立垂直到母线（无箭头），水平汇流母线汇聚到目标中心，唯一主下行线带箭头进目标顶
-      const tNode = nodePos.get(group[0].to);
-      const tx = Math.round(tNode.x + tNode.w / 2);
-      const sxList = group.map((e) => Math.round(nodePos.get(e.from).x + nodePos.get(e.from).w / 2));
-      const minX = Math.min(tx, ...sxList), maxX = Math.max(tx, ...sxList);
-      // 汇流横母线：直接连接最左源支与最右源支（含 tx 在其范围内自然接通）
-      busBars.push({ points: [[minX, busY], [maxX, busY]], kind: "bus" });
-      for (const e of group) {
-        const sx = Math.round(nodePos.get(e.from).x + nodePos.get(e.from).w / 2);
-        outEdges.push({ ...e, points: [[sx, nodePos.get(e.from).y + nodePos.get(e.from).h], [sx, busY]], isBranch: true, labelBox: null });
-      }
-      // 公共下行主线：唯一一条 data-connector，带箭头指向目标顶中心
-      const mainE = group.find((e) => e.label) || group[0];
-      const trunkId = `trunk_${mainE.to}_${si}`;
-      outEdges.push({
-        id: trunkId, from: group[0].from, to: mainE.to, label: mainE.label || "",
-        style: mainE.style || "main", isTrunk: true,
-        points: [[tx, busY], [tx, tNode.y]],
-        labelBox: null, _labels: group.map((e) => e.label).filter(Boolean),
-      });
-    } else {
-      // 多源多目标：按目标分组先汇流后分配过于复杂时，采用源槽位均匀 + 独立车道 Z 形路由（不重叠）
-      const ordered = [...group].sort((a, b) => nodePos.get(a.from).x - nodePos.get(b.from).x);
-      const n = ordered.length;
-      ordered.forEach((e, idx) => {
-        const s = nodePos.get(e.from), t = nodePos.get(e.to);
-        const sx = slotX(botSlot, e.from, e.id, s.x + s.w / 2);
-        const tx = slotX(topSlot, e.to, e.id, t.x + t.w / 2);
-        const laneY = Math.round(bottomBase + 16 + ((idx + 0.5) / Math.max(1, n)) * Math.max(24, topBase - bottomBase - 32));
-        const points = orthoSnap([[Math.round(sx), s.y + s.h], [Math.round(sx), laneY], [Math.round(tx), laneY], [Math.round(tx), t.y]], 2);
-        outEdges.push({ ...e, points, labelBox: null });
-      });
+      const sB = s.y + s.h, tT = t.y;
+      const pref = [];
+      if (Math.abs(sx - tx) <= 4) pref.push([[sx, sB], [tx, tT]]);
+      const lowB = Math.max(...A.nodes.map((n) => nodePos.get(n.id).y + nodePos.get(n.id).h)) + (A.isGroup ? 32 : 0);
+      const highT = Math.min(...B.nodes.map((n) => nodePos.get(n.id).y)) - (B.isGroup ? 48 : 0);
+      const midGapY = (highT - lowB >= 32) ? Math.round((lowB + highT) / 2) : Math.round((sB + tT) / 2);
+      pref.push([[sx, sB], [sx, midGapY], [tx, midGapY], [tx, tT]]);
+      pref.push([[sx, sB], [sx, busY], [tx, busY], [tx, tT]]);
+      pushCheckedDirect(e, pref);
     }
+    void A; void B;
   }
 
-  // 相邻站之间若未写显式边：仅在 allowAutoEdges 时补直连（paper 默认关闭以忠于 IR）
-  if (ir.allowAutoEdges !== false) {
-  for (let si = 0; si < stations.length - 1; si += 1) {
-    if (adjGroups.has(si)) continue;
-    const A = stations[si], B = stations[si + 1];
-    // 找最接近 spineX 的成员卡
-    const pickCenter = (st) => st.nodes.reduce((best, n) => Math.abs(nodePos.get(n.id).x + n.w / 2 - spineX) < Math.abs(nodePos.get(best.id).x + nodePos.get(best.id).w / 2 - spineX) ? n : best, st.nodes[0]);
-    const aN = pickCenter(A), bN = pickCenter(B);
-    const ax = Math.round(nodePos.get(aN.id).x + nodePos.get(aN.id).w / 2);
-    const bx = Math.round(nodePos.get(bN.id).x + nodePos.get(bN.id).w / 2);
-    const points = Math.abs(ax - bx) <= 4 ? [[ax, nodePos.get(aN.id).y + nodePos.get(aN.id).h], [ax, nodePos.get(bN.id).y]] : orthoSnap([[ax, nodePos.get(aN.id).y + nodePos.get(aN.id).h], [ax, nodePos.get(aN.id).y + nodePos.get(aN.id).h + 44], [bx, nodePos.get(aN.id).y + nodePos.get(aN.id).h + 44], [bx, nodePos.get(bN.id).y]], 2);
-    outEdges.push({ id: `spine_auto_${si}`, from: aN.id, to: bN.id, label: "", style: "main", isAutoTrunk: true, points, labelBox: null });
-  }
-  }
+  // 6. 跨多站向前边（outerEdges）与反馈回流边（feedbackEdges）：统一走最少弯直接正交布线（外侧 C 环优先模板已内置）
+  const sortedOuter = [...outerEdges].sort((a, b) => stationOfNode.get(a.from) - stationOfNode.get(b.from));
+  for (const e of sortedOuter) pushCheckedDirect(e);
+  for (const e of feedbackEdges) pushCheckedDirect(e);
 
-  // 6. 反馈回流线：左侧车道化通道（车道间距 28px，标签紧贴线旁）
-  feedbackEdges.forEach((e, k) => {
+  // 7. 侧挂边与站内内部边
+  for (const e of sideEdges) pushCheckedDirect(e);
+  for (const e of intraEdges) {
     const s = nodePos.get(e.from), t = nodePos.get(e.to);
-    const laneX = 52 + k * 28;
-    const sy = Math.round(s.y + s.h / 2), ty = Math.round(t.y + t.h / 2);
-    const points = [[s.x, sy], [laneX, sy], [laneX, ty], [t.x, ty]];
-    // 标签固定在底部横段上方居中（紧贴所属线）
-    const midX = Math.round((laneX + s.x) / 2);
-    outEdges.push({
-      ...e, points, labelBox: e.label ? { x: Math.round(midX - 52), y: sy - 36, w: 104, h: 24 } : null,
-    });
-  });
-
-  // 7. 侧挂边：水平短直连
-  sideEdges.forEach((e) => {
-    const s = nodePos.get(e.from), t = nodePos.get(e.to);
-    const sx = s.x + s.w / 2, sy = s.y + s.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2;
-    let points;
-    if (isSide(e.from) && !isSide(e.to)) {
-      points = [[s.x, sy], [t.x + t.w, ty]];
-    } else if (!isSide(e.from) && isSide(e.to)) {
-      points = [[s.x + s.w, sy], [t.x, ty]];
-    } else {
-      points = [[sx, s.y + s.h], [sx, sy + 50], [tx, ty + 50], [tx, t.y + t.h]];
+    const scy = Math.round(s.y + s.h / 2), tcy = Math.round(t.y + t.h / 2);
+    const pref = [];
+    if (Math.abs(scy - tcy) <= 8) {
+      const p0 = s.x < t.x ? [s.x + s.w, scy] : [s.x, scy];
+      const p1 = s.x < t.x ? [t.x, scy] : [t.x + t.w, scy];
+      pref.push([p0, p1]);
     }
-    outEdges.push({ ...e, points, labelBox: null });
-  });
-
-  // 8. 同站内部边与跨多站边兜底（Z 形外侧绕行）
-  intraEdges.forEach((e) => {
-    const s = nodePos.get(e.from), t = nodePos.get(e.to);
-    const sx = Math.round(s.x + s.w / 2), tx = Math.round(t.x + t.w / 2);
-    const midY = Math.round(s.y - 26);
-    outEdges.push({ ...e, points: orthoSnap([[sx, s.y], [sx, midY], [tx, midY], [tx, t.y]], 2), labelBox: null });
-  });
-  outerEdges.forEach((e, k) => {
-    const s = nodePos.get(e.from), t = nodePos.get(e.to);
-    const laneX = 52 + (feedbackEdges.length + k) * 28;
-    const sy = Math.round(s.y + s.h / 2), ty = Math.round(t.y + t.h / 2);
-    outEdges.push({ ...e, points: [[s.x, sy], [laneX, sy], [laneX, ty], [t.x, ty]], labelBox: null });
-  });
-
-  // 9. 非母线常规边（isBranch 已有 labelBox 由重算统一处理）的标签统一放置
-  // 先给所有需要自动放标签的边临时 labelBox = null（反馈边保留我们精算好的贴线位置或统一交给 label-place 精调）
-  const labelsIn = outEdges.map((e) => ({ ...e, labelBox: null }));
-  const labelMap = placeLabelsForEdges(labelsIn, outNodes, outContainers);
-  for (const e of outEdges) {
-    e.labelBox = e.label ? labelMap.get(e.id) || null : null;
+    pushCheckedDirect(e, pref);
   }
-  // 若反馈边因走廊狭窄未找到位，手动放到底部横段正上方再兜底由门禁复核
-  for (const e of outEdges) {
-    if (e.label && !e.labelBox) {
-      // 取线段中点上方
-      const pts = e.points;
-      const m = Math.floor((pts.length - 1) / 2);
-      const mx = Math.round((pts[m][0] + pts[m + 1][0]) / 2), my = Math.round((pts[m][1] + pts[m + 1][1]) / 2);
-      e.labelBox = { x: mx - 50, y: my - 36, w: 100, h: 24 };
-    }
-  }
+
+  // 8. 标签统一放置：走支持 busBars 避障的 placePaperLabels（标签永不压母线/连线），放不下的标签交给布局门禁检验
+  placePaperLabels(outEdges, outNodes, outContainers, busBars);
 
   const metrics = computeMetrics(outNodes, outEdges.filter((e) => !e.isBranch), outContainers);
   // busBars 计入总长信息
@@ -293,3 +367,4 @@ export function layoutSpine(ir) {
     width, height,
   };
 }
+

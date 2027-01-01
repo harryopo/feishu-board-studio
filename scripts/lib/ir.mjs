@@ -2,6 +2,10 @@
 import { estWidth, snap4 } from "./geometry.mjs";
 import { resolveStyleName, styleNodeSize, STYLE_NAMES } from "./styles/specs.mjs";
 import { richWidth } from "./math-tex.mjs";
+import { generateMonochromePalette } from "./styles/render-paper.mjs";
+import { expandFormulaVerbsInIR } from "./formula-expand.mjs";
+import { GLYPH_KINDS } from "./glyphs.mjs";
+import { buildSemanticLegendItems } from "./semantic-color.mjs";
 
 // 纯架构风色板：3 组淡彩分区（rect fill 共 6 种非白填充，稳过 semantic-fills ≤7）
 export const PALETTES = {
@@ -45,8 +49,29 @@ export const FORBIDDEN_TEXT = ["金句", "适用场景", "优势vs局限", "优�
 const VALID_KINDS = new Set(["card", "process", "start", "end", "pill", "decision", "focus", "service", "db", "queue", "op", "tensor", "trapezoid", "tokens"]);
 const VALID_EVIDENCE = new Set(["explicit", "derived", "missing"]);
 const VALID_EVIDENCE_POLICIES = new Set(["strict", "report"]);
-const VALID_PAPER_THEMES = ["neurips", "office", "state", "verdict", "grayscale"];
-const PAPER_THEME_ALIASES = { "office-pastel": "office", "frozen-trainable": "state", "verdict-contrast": "verdict" };
+const VALID_PAPER_THEMES = [
+  "neurips", "office", "state", "verdict", "grayscale", "nature", "science", "jama", "okabe-ito",
+  "mono-blue", "mono-teal", "mono-violet", "custom-mono",
+  "ink-carmine", "midnight-copper", "forest-ochre", "slate-ultramarine", "earth-wine", "charcoal-vermilion",
+  "nature-schematic",
+];
+const DUOTONE_THEME_NAMES = new Set(["ink-carmine", "midnight-copper", "forest-ochre", "slate-ultramarine", "earth-wine", "charcoal-vermilion"]);
+const SEMANTIC_LEGEND_THEMES = new Set(["nature", "science", "jama", "okabe-ito", ...DUOTONE_THEME_NAMES]);
+const PAPER_THEME_ALIASES = {
+  "office-pastel": "office", "frozen-trainable": "state", "verdict-contrast": "verdict",
+  "npg": "nature", "nature-npg": "nature", "自然": "nature", "自然色": "nature", "Nature": "nature",
+  "aaas": "science", "science-aaas": "science", "科技蓝红": "science", "Science": "science",
+  "bw": "grayscale", "black-white": "grayscale", "黑白灰": "grayscale",
+  "mono": "mono-blue", "monochrome": "mono-blue", "单色": "mono-blue", "单色蓝": "mono-blue", "单色青": "mono-teal",
+  "colorblind": "okabe-ito", "色盲友好": "okabe-ito",
+  "墨黑胭脂": "ink-carmine", "ink-black": "ink-carmine",
+  "自然示意风": "nature-schematic",
+  "午夜蓝铜": "midnight-copper", "午夜蓝": "midnight-copper",
+  "森林绿": "forest-ochre", "森林绿赭石": "forest-ochre",
+  "群青板岩": "slate-ultramarine", "群青": "slate-ultramarine",
+  "土棕酒红": "earth-wine", "土棕": "earth-wine",
+  "炭灰朱砂": "charcoal-vermilion",
+};
 
 export function normalizeTokens(rawTokens) {
   const list = Array.isArray(rawTokens) ? rawTokens.map((t) => String(t)) : [];
@@ -56,9 +81,11 @@ export function normalizeTokens(rawTokens) {
 }
 const PALETTE_KEYS = Object.keys(PALETTES);
 
-export function normalizeIR(raw) {
+export function normalizeIR(rawInput) {
   const errors = [];
-  if (!raw || typeof raw !== "object") throw new Error("IR 必须是 JSON 对象");
+  if (!rawInput || typeof rawInput !== "object") throw new Error("IR 必须是 JSON 对象");
+  // 公式里的操作动词展开：节点声明 formula 或 expandFormula:true 时，预先把动词拆成图形算子子图
+  const raw = expandFormulaVerbsInIR(rawInput);
   const kind = raw.kind || "architecture";
   if (!["architecture", "flowchart", "sequence"].includes(kind)) errors.push(`未知 kind: ${kind}`);
   const styleName = resolveStyleName(raw.style || (raw.palette && !PALETTES[raw.palette] && STYLE_NAMES.includes(raw.palette) ? raw.palette : undefined));
@@ -77,6 +104,7 @@ export function normalizeIR(raw) {
     const rawTaper = String(n.taper || n.direction || "right").toLowerCase();
     const taper = ["left", "widen", "expand"].includes(rawTaper) ? "left" : "right";
     if (n.evidence != null && !VALID_EVIDENCE.has(n.evidence)) errors.push(`节点 ${id} 未知 evidence: ${n.evidence}（可选 explicit/derived/missing）`);
+    const glyph = n.glyph && GLYPH_KINDS.includes(String(n.glyph)) ? String(n.glyph) : null;
     return {
       id, label, note,
       evidence: n.evidence || null,
@@ -84,7 +112,12 @@ export function normalizeIR(raw) {
       dims: n.dims != null ? String(n.dims).slice(0, 32) : (nk === "tensor" ? note : ""),
       tokens: nk === "tokens" ? normalizeTokens(n.tokens) : null,
       icon: n.icon ? String(n.icon) : "box",
-      hasExplicitIcon: Boolean(n.icon && n.icon !== "none"),
+      hasExplicitIcon: Boolean(n.icon && n.icon !== "none" && !glyph),
+      glyph,
+      glyphData: Array.isArray(n.glyphData) ? n.glyphData : null,
+      illustrate: Boolean(n.illustrate),
+      illustrationPrompt: n.illustrationPrompt ? String(n.illustrationPrompt).slice(0, 400) : null,
+      image: n.image ? String(n.image) : null,
       kind: nk === "service" || nk === "db" || nk === "queue" ? "card" : nk,
       taper,
       container: n.container || n.zone || null,
@@ -98,6 +131,11 @@ export function normalizeIR(raw) {
       stackLabel: n.stack != null && n.stack !== "" ? (/^[0-9]+$/.test(String(n.stack)) ? ("×" + n.stack) : String(n.stack)) : (n.repeat ? ("×" + n.repeat) : (n.stackLabel ? String(n.stackLabel) : null)),
       symbol: n.symbol ? String(n.symbol) : null,
       rawIconColor: n.iconColor || null,
+      fill: n.fill || null,
+      stroke: n.stroke || null,
+      radius: n.radius != null && Number.isFinite(Number(n.radius)) ? Number(n.radius) : null,
+      width: n.width != null && Number.isFinite(Number(n.width)) ? Number(n.width) : null,
+      height: n.height != null && Number.isFinite(Number(n.height)) ? Number(n.height) : null,
     };
   });
 
@@ -113,14 +151,38 @@ export function normalizeIR(raw) {
     tag: c.tag != null ? String(c.tag) : (c.panelLabel != null ? String(c.panelLabel) : null),
     panel: Boolean(c.panel),
     fill: c.fill || null,
+    stroke: c.stroke || null,
     tab: c.tab ? String(c.tab) : null,
     badge: c.badge !== false,
     colorIndex: Number.isInteger(c.colorIndex) ? c.colorIndex : i,
+    parent: c.parent ? String(c.parent) : null,
+    dir: c.dir ? String(c.dir) : (c.direction ? String(c.direction) : null),
+    children: Array.isArray(c.children) ? c.children.map(String) : null,
+    gap: c.gap != null && Number.isFinite(Number(c.gap)) ? Number(c.gap) : null,
+    pad: c.pad != null && Number.isFinite(Number(c.pad)) ? Number(c.pad) : null,
+    header: c.header != null && Number.isFinite(Number(c.header)) ? Number(c.header) : null,
+    aside: c.aside != null ? String(c.aside) : null,
+    number: c.number != null ? String(c.number) : null,
+    dashed: c.dashed === undefined ? null : Boolean(c.dashed),
+    radius: c.radius != null && Number.isFinite(Number(c.radius)) ? Number(c.radius) : null,
+    width: c.width != null && Number.isFinite(Number(c.width)) ? Number(c.width) : null,
+    height: c.height != null && Number.isFinite(Number(c.height)) ? Number(c.height) : null,
+    stretch: c.stretch === undefined ? null : Boolean(c.stretch),
+    weight: c.weight != null && Number.isFinite(Number(c.weight)) ? Number(c.weight) : null,
   }));
   const containerIds = new Set();
   for (const c of containers) {
     if (containerIds.has(c.id)) errors.push(`容器 id 重复: ${c.id}`);
     containerIds.add(c.id);
+  }
+  for (const c of containers) {
+    if (c.parent && !containerIds.has(c.parent)) errors.push(`容器 ${c.id} 引用了不存在的父容器 ${c.parent}`);
+    if (c.parent === c.id) errors.push(`容器 ${c.id} 的 parent 不能是自身`);
+    if (c.children) {
+      for (const cid of c.children) {
+        if (!containerIds.has(cid) && !nodes.some((n) => n.id === cid)) errors.push(`容器 ${c.id} 的 children 引用了不存在的 ${cid}`);
+      }
+    }
   }
   for (const n of nodes) {
     if (n.container && !containerIds.has(n.container)) errors.push(`节点 ${n.id} 引用了不存在的容器 ${n.container}`);
@@ -165,31 +227,51 @@ export function normalizeIR(raw) {
   const direction = ["RIGHT", "DOWN", "UP"].includes(rawDir) ? rawDir : "DOWN";
   const palette = { ...PALETTES[themeName], ...(raw.accent ? { accent: raw.accent } : {}) };
 
-  // 尺寸预算（全部 4 的倍数，4px 网格纪律）
+  // 尺寸预算（全部 4 的倍数，4px 网格纪律）；显式 width/height 优先保留（向后兼容），缺省走风格预算
   for (const n of nodes) {
     const dims = styleNodeSize(n, styleName, kind);
-    n.w = n.width || dims.w;
-    n.h = n.height || dims.h;
-    n.w = snap4(n.w); n.h = snap4(n.h);
+    const explicitW = n.width != null && Number.isFinite(Number(n.width));
+    const explicitH = n.height != null && Number.isFinite(Number(n.height));
+    n.w = explicitW ? snap4(Number(n.width)) : dims.w;
+    n.h = explicitH ? snap4(Number(n.height)) : dims.h;
+    n.width = n.w;
+    n.height = n.h;
   }
 
   const rawTheme = raw.paperTheme || raw.paperPalette || "neurips";
   const mappedTheme = PAPER_THEME_ALIASES[rawTheme] || rawTheme;
-  const paperTheme = VALID_PAPER_THEMES.includes(mappedTheme) ? mappedTheme : "neurips";
+  // 支持任意主色自定义明度梯度：raw.themeColor 或直接把 paperTheme 写成 "#RRGGBB"
+  const hexFromTheme = (typeof rawTheme === "string" && /^#?[0-9a-fA-F]{6}$/.test(rawTheme.trim())) ? rawTheme.trim() : null;
+  const rawHex = raw.themeColor != null ? String(raw.themeColor).trim() : hexFromTheme;
+  const normHex = (s) => { let h = String(s || "").trim(); if (!h.startsWith("#")) h = "#" + h; return /^#[0-9a-fA-F]{6}$/.test(h) ? h.toUpperCase() : null; };
+  const themeColor = rawHex ? normHex(rawHex) : null;
+  const customPalette = themeColor ? generateMonochromePalette(themeColor) : null;
+  const paperTheme = themeColor ? "custom-mono" : (VALID_PAPER_THEMES.includes(mappedTheme) ? mappedTheme : "neurips");
 
-  const legend = (styleName === "paper" && !Array.isArray(raw.legend)) ? buildAutoLegend(nodes, edges) : (Array.isArray(raw.legend) ? raw.legend : null);
+  const legend = (styleName === "paper" && !Array.isArray(raw.legend)) ? buildAutoLegend(nodes, edges, paperTheme, Boolean(raw.title && /[一-龥]/.test(raw.title))) : (Array.isArray(raw.legend) ? raw.legend : null);
 
   return {
     style: styleName,
     layoutMode: raw.layout === "spine" ? "spine" : (raw.layout || null),
+    canvasWidth: raw.canvasWidth != null && Number.isFinite(Number(raw.canvasWidth)) ? Number(raw.canvasWidth) : null,
+    layerArrows: raw.layerArrows === true ? true : (Array.isArray(raw.layerArrows) ? raw.layerArrows : null),
+    wrapCols: raw.wrapCols ? Number(raw.wrapCols) : null,
     legend,
     paperTheme,
+    themeColor,
+    customPalette,
+    fontFamily: raw.fontFamily || null,
     paperKind: raw.paperKind || null,
     venue: raw.venue || "neurips",
     column: raw.column === "single" ? "single" : "double",
     targetRatio: raw.targetRatio ? Number(raw.targetRatio) : null,
     allowAutoEdges: raw.allowAutoEdges !== undefined ? Boolean(raw.allowAutoEdges) : styleName !== "paper",
-    allowTransitiveReduction: raw.allowTransitiveReduction === true,
+    allowTransitiveReduction: raw.allowTransitiveReduction === undefined ? null : Boolean(raw.allowTransitiveReduction),
+    compact: raw.compact === true,
+    // lanes-h 布局开关：默认简洁纯文字卡；显式 false 时保留 glyph / IconPark 图标（v2.15.2 修复 normalizeIR 丢字段）
+    cleanTextCards: raw.cleanTextCards !== false,
+    cardWidth: Number.isFinite(Number(raw.cardWidth)) ? Number(raw.cardWidth) : null,
+    keepPill: raw.keepPill === true,
     evidencePolicy: raw.evidencePolicy || null,
     uLeft: Array.isArray(raw.uLeft) ? raw.uLeft.map(String) : null,
     uRight: Array.isArray(raw.uRight) ? raw.uRight.map(String) : null,
@@ -209,7 +291,7 @@ export function normalizeIR(raw) {
     direction,
     paletteName: themeName,
     palette,
-    engine: raw.engine || "elk",
+    engine: raw.engine || "auto",
     gapLayer: raw.gapLayer || (styleName === "paper" ? 76 : (kind === "flowchart" ? 76 : 72)),
     gapNode: raw.gapNode || 48,
     notes: raw.notes || null,
@@ -245,8 +327,12 @@ function nodeHeight(n, kind) {
 
 // Auto-Legend（paper 范式）：当用户未提供 legend 时，根据 IR 实际使用的编码自动生成 ≤4 项精炼图例
 // 颜色不在此硬编码，用 role 交给渲染器从当前 paperTheme 色板精确解析，保证色板一致
-function buildAutoLegend(nodes, edges) {
-  const hasCJK = nodes.filter((n) => /[一-龥]/.test(n.label || "")).length > Math.max(1, nodes.length * 0.3);
+function buildAutoLegend(nodes, edges, paperTheme = "neurips", hasTitleCJK = false) {
+  const hasCJK = hasTitleCJK || nodes.filter((n) => /[一-龥]/.test(`${n.label || ""} ${n.note || ""}`)).length > Math.max(1, nodes.length * 0.25);
+  // 去 AI 味语义色板：图例按「颜色代表的语义角色」自动解释颜色含义（颜色与图例严格一一对应）
+  if (SEMANTIC_LEGEND_THEMES.has(paperTheme)) {
+    return buildSemanticLegendItems(nodes, edges, hasCJK);
+  }
   const hasFocus = nodes.some((n) => n.focus);
   const hasFrozen = nodes.some((n) => n.state === "frozen");
   const hasTrainable = nodes.some((n) => n.state === "trainable");
