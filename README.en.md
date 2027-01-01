@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.17.5-3B82F6" alt="version 2.17.5" />
+    <img src="https://img.shields.io/badge/version-2.18.0-3B82F6" alt="version 2.18.0" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
     <img src="https://img.shields.io/badge/paradigms-7%20styles-8B5CF6" alt="7 style paradigms" />
@@ -118,6 +118,17 @@ Change a single field — `"style"` — at the top of the IR, and the same struc
 
 ---
 
+---
+
+## Strands Agents SDK Showcase (24 Diagrams)
+
+A complete gallery built from the same **Strands Agents SDK architecture** across **14 layout paths × F2 screen/Feishu styles × F1 paper themes and fonts** — 24 diagrams, all passing the four hard gates with 0 errors / 0 warnings. Full selection guide, source IRs and reproduction commands: **[Strands Showcase](./docs/showcase/strands-agent/README.md)**.
+
+![Strands Agents SDK 24 layout overview](./docs/showcase/strands-agent/overview-grid.png)
+
+- **F2 screen / Feishu family (12)**: six `editorial` / `pure-arch` / `blueprint` / `notion` / `claude` / `sketch` layered variants, plus free topology, flowchart, sequence, `bipanel`, `teaser`, and `stacked`.
+- **F1 paper family (12)**: `spine` × 3 (wine-red `ink-carmine`, tech-blue `mono-blue`, `grayscale`), `lanes-h` × 2 (`science`, `ink-carmine`), `serpentine`, `unet`, `dual-column`, `contrast`, `grid`, plus paper-styled layered and free-topology views.
+- **How to choose**: pick F2 for Feishu/web/PPT screenshots (SVG/PNG/Feishu, optional drawio/vsdx/HTML) or F1 for papers (TikZ/LaTeX PDF/300DPI/PPTX/physical venue). Then choose the layout skeleton, the color theme (`ink-carmine` academic wine red, `mono-blue` tech blue, `neurips`, `grayscale`, `verdict`, ...), and the F1 font preset (`academic`, `times`, `campus`, `sans`, `lexend`, `roboto-serif`).
 ## Academic / Paper Figure Paradigm (`paper`, v2.6 Major Upgrade)
 
 The `paper` paradigm implements the **two-tier evaluation and critic loop** of PaperBanana, the **corpus-measured layout rules** of FigGenie (3,528 AI venue Figure 1s), the **NeurIPS 2025 Diagram Style Guide**, and **TikZ** print constraints as deterministic code. Specification: **[Paper Figures Guide](./references/paper-figures.md)** (Chinese) and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,98 @@
+{
+  "style": "editorial",
+  "kind": "architecture",
+  "direction": "RIGHT",
+  "title": "Strands Agent 运行时关系拓扑",
+  "subtitle": "以 Agent Loop 为中心：模型、工具、MCP、编排、会话与治理",
+  "nodes": [
+    {
+      "id": "loop",
+      "label": "Agent Loop",
+      "note": "模型驱动主循环",
+      "icon": "cycle",
+      "focus": true
+    },
+    {
+      "id": "model",
+      "label": "Model Provider",
+      "note": "Bedrock / OpenAI 等",
+      "icon": "brain"
+    },
+    {
+      "id": "tools",
+      "label": "Tools & @tool",
+      "note": "自定义工具函数",
+      "icon": "tool"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP Servers",
+      "note": "MCPClient 接入",
+      "icon": "api"
+    },
+    {
+      "id": "multi",
+      "label": "Multi-Agent",
+      "note": "Swarm · Graph 等",
+      "icon": "exchange"
+    },
+    {
+      "id": "session",
+      "label": "Sessions & Memory",
+      "note": "会话与长期记忆",
+      "icon": "disk"
+    },
+    {
+      "id": "hooks",
+      "label": "Hooks & Limits",
+      "note": "拦截 · 中断 · 限额",
+      "icon": "shield"
+    },
+    {
+      "id": "output",
+      "label": "Structured Output",
+      "note": "Schema 校验重试",
+      "icon": "check"
+    }
+  ],
+  "edges": [
+    {
+      "from": "loop",
+      "to": "model",
+      "label": "模型调用"
+    },
+    {
+      "from": "loop",
+      "to": "tools",
+      "label": "工具执行"
+    },
+    {
+      "from": "loop",
+      "to": "mcp",
+      "label": "工具源",
+      "style": "aux"
+    },
+    {
+      "from": "loop",
+      "to": "multi",
+      "label": "任务委派",
+      "style": "aux"
+    },
+    {
+      "from": "loop",
+      "to": "session",
+      "label": "状态读写"
+    },
+    {
+      "from": "loop",
+      "to": "hooks",
+      "label": "生命周期",
+      "style": "aux"
+    },
+    {
+      "from": "loop",
+      "to": "output",
+      "label": "结构化输出"
+    }
+  ]
+}

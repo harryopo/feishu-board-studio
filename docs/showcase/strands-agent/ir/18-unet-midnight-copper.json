@@ -1,0 +1,119 @@
+{
+  "style": "paper",
+  "paperTheme": "midnight-copper",
+  "fontFamily": "sans",
+  "venue": "word-a4-narrow",
+  "title": "Strands Agent Loop · U 型展开",
+  "subtitle": "下行：请求装配与模型决策 → 瓶颈：工具执行 → 上行：结果回写与最终响应",
+  "kind": "architecture",
+  "layout": "unet",
+  "uLeft": [
+    "req",
+    "ctx",
+    "call",
+    "decide"
+  ],
+  "uBottleneck": "exec",
+  "uRight": [
+    "final",
+    "next",
+    "merge",
+    "write"
+  ],
+  "uLabels": [
+    "请求进入与模型决策（下行）",
+    "结果回写与最终响应（上行）"
+  ],
+  "nodes": [
+    {
+      "id": "req",
+      "label": "用户请求",
+      "note": "prompt 输入",
+      "width": 220
+    },
+    {
+      "id": "ctx",
+      "label": "上下文装配",
+      "note": "提示词 · 历史",
+      "width": 220
+    },
+    {
+      "id": "call",
+      "label": "模型调用",
+      "note": "生成 StopReason",
+      "width": 220
+    },
+    {
+      "id": "decide",
+      "label": "工具决策",
+      "note": "tool_use 判定",
+      "width": 220
+    },
+    {
+      "id": "exec",
+      "label": "工具执行",
+      "note": "自定义 / MCP",
+      "width": 220,
+      "focus": true
+    },
+    {
+      "id": "write",
+      "label": "回写工具结果",
+      "note": "追加到历史",
+      "width": 220
+    },
+    {
+      "id": "merge",
+      "label": "结果合并",
+      "note": "模型整合结果",
+      "width": 220
+    },
+    {
+      "id": "next",
+      "label": "下一轮推理",
+      "note": "继续循环",
+      "width": 220
+    },
+    {
+      "id": "final",
+      "label": "最终响应",
+      "note": "end_turn 输出",
+      "width": 220
+    }
+  ],
+  "containers": [],
+  "edges": [
+    {
+      "from": "req",
+      "to": "ctx"
+    },
+    {
+      "from": "ctx",
+      "to": "call"
+    },
+    {
+      "from": "call",
+      "to": "decide"
+    },
+    {
+      "from": "decide",
+      "to": "exec"
+    },
+    {
+      "from": "exec",
+      "to": "write"
+    },
+    {
+      "from": "write",
+      "to": "merge"
+    },
+    {
+      "from": "merge",
+      "to": "next"
+    },
+    {
+      "from": "next",
+      "to": "final"
+    }
+  ]
+}

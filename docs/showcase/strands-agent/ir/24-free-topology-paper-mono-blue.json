@@ -1,0 +1,102 @@
+{
+  "style": "paper",
+  "paperTheme": "mono-blue",
+  "fontFamily": "lexend",
+  "venue": "word-a4-narrow",
+  "title": "Strands Agent 运行时关系图（论文样式）",
+  "subtitle": "Agent Loop 为中心：模型、工具、MCP、会话、编排与观测",
+  "kind": "architecture",
+  "direction": "RIGHT",
+  "nodes": [
+    {
+      "id": "loop",
+      "label": "Agent Loop",
+      "note": "模型驱动主循环",
+      "kind": "card",
+      "focus": true
+    },
+    {
+      "id": "model",
+      "label": "Model Provider",
+      "note": "Bedrock / OpenAI 等",
+      "kind": "card"
+    },
+    {
+      "id": "tools",
+      "label": "Tools & @tool",
+      "note": "自定义工具函数",
+      "kind": "card"
+    },
+    {
+      "id": "mcp",
+      "label": "MCP Servers",
+      "note": "MCPClient 接入",
+      "kind": "card"
+    },
+    {
+      "id": "multi",
+      "label": "Multi-Agent",
+      "note": "Swarm · Graph 等",
+      "kind": "card"
+    },
+    {
+      "id": "session",
+      "label": "Sessions & Memory",
+      "note": "会话与长期记忆",
+      "kind": "card"
+    },
+    {
+      "id": "hooks",
+      "label": "Hooks & Limits",
+      "note": "拦截 · 中断 · 限额",
+      "kind": "card"
+    },
+    {
+      "id": "output",
+      "label": "Structured Output",
+      "note": "Schema 校验重试",
+      "kind": "card"
+    }
+  ],
+  "containers": [],
+  "edges": [
+    {
+      "from": "loop",
+      "to": "model",
+      "label": "模型调用"
+    },
+    {
+      "from": "loop",
+      "to": "tools",
+      "label": "工具执行"
+    },
+    {
+      "from": "loop",
+      "to": "mcp",
+      "label": "工具源",
+      "style": "aux"
+    },
+    {
+      "from": "loop",
+      "to": "multi",
+      "label": "任务委派",
+      "style": "aux"
+    },
+    {
+      "from": "loop",
+      "to": "session",
+      "label": "状态读写"
+    },
+    {
+      "from": "loop",
+      "to": "hooks",
+      "label": "生命周期",
+      "style": "aux"
+    },
+    {
+      "from": "loop",
+      "to": "output",
+      "label": "结构化输出"
+    }
+  ]
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.18.0 (2027-01-01)
+
+### Strands Agents SDK 24-diagram layout / palette / font showcase
+
+- New `docs/showcase/strands-agent/`: 24 architecture diagrams built from the same Strands Agents SDK domain (open-source AWS Agent SDK; non-official visualization based on official GitHub/docs):
+  - F2 screen / Feishu family (12): six layered style variants (`editorial`, `pure-arch` tech-blue, `blueprint`, `notion`, `claude`, `sketch`), free topology, flowchart (StopReason loop), sequence (one tool call), `bipanel` (Harness vs Harness SDK), `teaser` (4-stage pipeline), `stacked` (4-layer vertical).
+  - F1 paper family (12): `spine` × 3 (`ink-carmine` wine red + academic font; `mono-blue` tech blue + Lexend; `grayscale` + Times), `lanes-h` × 2 (`science` + campus; `ink-carmine` + Times), `serpentine` (`forest-ochre` + Roboto Serif), `unet` (`midnight-copper` + sans), `dual-column` (`ink-carmine` + academic), `contrast` (`verdict` + campus), `grid` (`neurips` + sans), paper layered (`ink-carmine` + Roboto Serif), paper free topology (`mono-blue` + Lexend).
+- Every diagram builds through the four hard gates with 0 errors / 0 warnings; source IRs in `docs/showcase/strands-agent/ir/`, manifest in `manifest.json`, 1800px optimized PNGs in `images/`, overview grid in `overview-grid.png`.
+- Root `README.md` embeds the full 24-row Markdown showcase tables (F2 + F1) and selection cheat-sheet; `README.en.md` links the showcase; `docs/showcase/strands-agent/README.md` contains the complete guide (route → layout → color → font → reproduction commands) and official Strands references.
+- Version 2.18.0.
 ## 2.17.5 (2027-01-01)
 
 ### Self-contained export tests + repository AI development norms

@@ -1,0 +1,132 @@
+{
+  "style": "paper",
+  "paperTheme": "verdict",
+  "fontFamily": "campus",
+  "venue": "word-a4-narrow",
+  "title": "Strands Harness 与 Harness SDK 对照",
+  "subtitle": "(a) 预配置 Harness：开箱即用　vs　(b) Harness SDK：从 Agent Loop 自组装",
+  "kind": "architecture",
+  "layout": "contrast",
+  "containers": [
+    {
+      "id": "p1",
+      "label": "Harness · 预配置 Agent",
+      "tag": "(a)",
+      "colorIndex": 0
+    },
+    {
+      "id": "p2",
+      "label": "Harness SDK · 自组装 Agent",
+      "tag": "(b)",
+      "colorIndex": 1
+    }
+  ],
+  "lanes": [
+    [
+      "h_entry",
+      "h_tools",
+      "h_ctx",
+      "h_out"
+    ],
+    [
+      "s_entry",
+      "s_loop",
+      "s_cap",
+      "s_out"
+    ]
+  ],
+  "nodes": [
+    {
+      "id": "h_entry",
+      "label": "一键预配置",
+      "note": "",
+      "kind": "card",
+      "container": "p1",
+      "width": 196,
+      "focus": true
+    },
+    {
+      "id": "h_tools",
+      "label": "内置工具集",
+      "note": "",
+      "kind": "card",
+      "container": "p1",
+      "width": 196
+    },
+    {
+      "id": "h_ctx",
+      "label": "上下文 / 会话",
+      "note": "",
+      "kind": "card",
+      "container": "p1",
+      "width": 196
+    },
+    {
+      "id": "h_out",
+      "label": "开箱即用",
+      "note": "",
+      "kind": "card",
+      "container": "p1",
+      "width": 196
+    },
+    {
+      "id": "s_entry",
+      "label": "Agent 配置",
+      "note": "",
+      "kind": "card",
+      "container": "p2",
+      "width": 196,
+      "focus": true
+    },
+    {
+      "id": "s_loop",
+      "label": "Agent Loop",
+      "note": "",
+      "kind": "card",
+      "container": "p2",
+      "width": 196
+    },
+    {
+      "id": "s_cap",
+      "label": "Tools / MCP",
+      "note": "",
+      "kind": "card",
+      "container": "p2",
+      "width": 196
+    },
+    {
+      "id": "s_out",
+      "label": "自组装 SDK",
+      "note": "",
+      "kind": "card",
+      "container": "p2",
+      "width": 196
+    }
+  ],
+  "edges": [
+    {
+      "from": "h_entry",
+      "to": "h_tools"
+    },
+    {
+      "from": "h_tools",
+      "to": "h_ctx"
+    },
+    {
+      "from": "h_ctx",
+      "to": "h_out"
+    },
+    {
+      "from": "s_entry",
+      "to": "s_loop"
+    },
+    {
+      "from": "s_loop",
+      "to": "s_cap"
+    },
+    {
+      "from": "s_cap",
+      "to": "s_out"
+    }
+  ]
+}

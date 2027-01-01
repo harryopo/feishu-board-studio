@@ -1,0 +1,88 @@
+{
+  "style": "paper",
+  "paperTheme": "neurips",
+  "fontFamily": "sans",
+  "venue": "word-a4-narrow",
+  "title": "Strands Agents SDK 能力全景",
+  "subtitle": "12 个核心模块：循环、上下文、模型、工具、MCP、编排、会话、治理与观测",
+  "kind": "architecture",
+  "layout": "grid",
+  "gridCols": 4,
+  "containers": [],
+  "nodes": [
+    {
+      "id": "g01",
+      "label": "Agent Loop",
+      "note": "模型驱动主循环",
+      "kind": "card",
+      "focus": true
+    },
+    {
+      "id": "g02",
+      "label": "上下文装配",
+      "note": "提示词 · 历史 · 结果",
+      "kind": "card"
+    },
+    {
+      "id": "g03",
+      "label": "模型提供方",
+      "note": "Bedrock 默认 · 多厂商",
+      "kind": "card"
+    },
+    {
+      "id": "g04",
+      "label": "工具与 @tool",
+      "note": "自定义函数工具",
+      "kind": "card"
+    },
+    {
+      "id": "g05",
+      "label": "MCP 集成",
+      "note": "MCPClient · 工具源",
+      "kind": "card"
+    },
+    {
+      "id": "g06",
+      "label": "结构化输出",
+      "note": "Schema 校验与重试",
+      "kind": "card"
+    },
+    {
+      "id": "g07",
+      "label": "多智能体编排",
+      "note": "Swarm · Graph 等",
+      "kind": "card"
+    },
+    {
+      "id": "g08",
+      "label": "会话与记忆",
+      "note": "Session · Memory",
+      "kind": "card"
+    },
+    {
+      "id": "g09",
+      "label": "钩子与限额",
+      "note": "中断 · 治理 · 取消",
+      "kind": "card"
+    },
+    {
+      "id": "g10",
+      "label": "流式事件",
+      "note": "增量响应 · 事件流",
+      "kind": "card"
+    },
+    {
+      "id": "g11",
+      "label": "OpenTelemetry",
+      "note": "链路追踪 · Span",
+      "kind": "card"
+    },
+    {
+      "id": "g12",
+      "label": "护栏与安全",
+      "note": "Guardrails · 审查",
+      "kind": "card"
+    }
+  ],
+  "edges": []
+}

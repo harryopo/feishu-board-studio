@@ -1,0 +1,315 @@
+{
+  "style": "editorial",
+  "layout": "bipanel",
+  "kind": "architecture",
+  "title": "Strands Harness vs Harness SDK",
+  "subtitle": "左：开箱即用的预配置 Agent　右：从 Agent Loop 自组装端到端 Harness",
+  "canvasWidth": 1640,
+  "containers": [
+    {
+      "id": "left",
+      "label": "Harness · 开箱即用",
+      "aside": "create_harness() 预配置",
+      "fill": "#F4F6FA",
+      "stroke": "#C8D2E0",
+      "pad": 22,
+      "gap": 16,
+      "header": 54,
+      "weight": 1,
+      "children": [
+        "l_pre",
+        "l_entry",
+        "l_summary"
+      ]
+    },
+    {
+      "id": "l_pre",
+      "parent": "left",
+      "number": "01",
+      "label": "预置运行时",
+      "aside": "工具 · 上下文 · 会话",
+      "fill": "#FFFFFF",
+      "stroke": "#D5DBE6",
+      "pad": 16,
+      "gap": 12,
+      "header": 48,
+      "children": [
+        "l_row1"
+      ]
+    },
+    {
+      "id": "l_row1",
+      "parent": "l_pre",
+      "dir": "row",
+      "fill": "none",
+      "stroke": "none",
+      "badge": false,
+      "label": "",
+      "header": 0,
+      "pad": 0,
+      "gap": 14,
+      "children": [
+        "h_tools",
+        "h_ctx",
+        "h_session"
+      ]
+    },
+    {
+      "id": "l_entry",
+      "parent": "left",
+      "number": "02",
+      "label": "开箱入口",
+      "aside": "多语言 · CLI",
+      "fill": "#FFFFFF",
+      "stroke": "#D5DBE6",
+      "pad": 16,
+      "gap": 12,
+      "header": 48,
+      "children": [
+        "l_row2"
+      ]
+    },
+    {
+      "id": "l_row2",
+      "parent": "l_entry",
+      "dir": "row",
+      "fill": "none",
+      "stroke": "none",
+      "badge": false,
+      "label": "",
+      "header": 0,
+      "pad": 0,
+      "gap": 14,
+      "children": [
+        "h_create",
+        "h_cli",
+        "h_lang"
+      ]
+    },
+    {
+      "id": "right",
+      "label": "Harness SDK · 自组装",
+      "aside": "从 Agent Loop 到多智能体",
+      "fill": "#FFFFFF",
+      "stroke": "#BBD0F0",
+      "pad": 22,
+      "gap": 16,
+      "header": 54,
+      "weight": 1.1,
+      "children": [
+        "r_core",
+        "r_ext",
+        "r_summary"
+      ]
+    },
+    {
+      "id": "r_core",
+      "parent": "right",
+      "number": "03",
+      "label": "核心原语",
+      "aside": "循环 · 工具 · 模型",
+      "fill": "#F3F5FC",
+      "stroke": "#B7C3E6",
+      "pad": 16,
+      "gap": 12,
+      "header": 48,
+      "children": [
+        "r_row1"
+      ]
+    },
+    {
+      "id": "r_row1",
+      "parent": "r_core",
+      "dir": "row",
+      "fill": "none",
+      "stroke": "none",
+      "badge": false,
+      "label": "",
+      "header": 0,
+      "pad": 0,
+      "gap": 14,
+      "children": [
+        "s_loop",
+        "s_tools",
+        "s_models"
+      ]
+    },
+    {
+      "id": "r_ext",
+      "parent": "right",
+      "number": "04",
+      "label": "扩展与治理",
+      "aside": "编排 · 会话 · 钩子",
+      "fill": "#FAF4E8",
+      "stroke": "#D9B56B",
+      "pad": 16,
+      "gap": 12,
+      "header": 48,
+      "children": [
+        "r_row2"
+      ]
+    },
+    {
+      "id": "r_row2",
+      "parent": "r_ext",
+      "dir": "row",
+      "fill": "none",
+      "stroke": "none",
+      "badge": false,
+      "label": "",
+      "header": 0,
+      "pad": 0,
+      "gap": 14,
+      "children": [
+        "s_multi",
+        "s_sessions",
+        "s_hooks"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "h_tools",
+      "label": "内置工具",
+      "note": "文件 · Shell · HTTP",
+      "icon": "tool",
+      "container": "l_row1",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "h_ctx",
+      "label": "上下文管理",
+      "note": "自动摘要 · 压缩",
+      "icon": "layers",
+      "container": "l_row1",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "h_session",
+      "label": "会话与记忆",
+      "note": "持久化 · 长期记忆",
+      "icon": "disk",
+      "container": "l_row1",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "h_create",
+      "label": "create_harness()",
+      "note": "一键默认装配",
+      "icon": "lightning",
+      "container": "l_row2",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "h_cli",
+      "label": "Strands CLI",
+      "note": "终端交互原型",
+      "icon": "terminal",
+      "container": "l_row2",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "h_lang",
+      "label": "多语言 Harness",
+      "note": "Python · TS · Rust",
+      "icon": "exchange",
+      "container": "l_row2",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "s_loop",
+      "label": "Agent Loop",
+      "note": "模型驱动主循环",
+      "icon": "cycle",
+      "container": "r_row1",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "s_tools",
+      "label": "Tools / MCP",
+      "note": "@tool · MCPClient",
+      "icon": "tool",
+      "container": "r_row1",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "s_models",
+      "label": "Model Providers",
+      "note": "Bedrock 默认 · 多厂商",
+      "icon": "brain",
+      "container": "r_row1",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "s_multi",
+      "label": "Multi-Agent",
+      "note": "Swarm · Graph 等",
+      "icon": "exchange",
+      "container": "r_row2",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "s_sessions",
+      "label": "Sessions / Memory",
+      "note": "会话与长期记忆",
+      "icon": "disk",
+      "container": "r_row2",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "s_hooks",
+      "label": "Hooks / Limits",
+      "note": "拦截 · 中断 · 限额",
+      "icon": "shield",
+      "container": "r_row2",
+      "kind": "card",
+      "width": 224,
+      "height": 92
+    },
+    {
+      "id": "l_summary",
+      "label": "Harness · 快速起步",
+      "note": "默认配置可单组件替换",
+      "icon": "check",
+      "container": "left",
+      "kind": "card",
+      "height": 92,
+      "fill": "#FFF4EE",
+      "stroke": "#E7B8A2"
+    },
+    {
+      "id": "r_summary",
+      "label": "Harness SDK · 端到端控制",
+      "note": "自选模型、工具与编排",
+      "icon": "setting",
+      "container": "right",
+      "kind": "card",
+      "height": 92,
+      "fill": "#FFF4EE",
+      "stroke": "#E7B8A2"
+    }
+  ],
+  "edges": []
+}

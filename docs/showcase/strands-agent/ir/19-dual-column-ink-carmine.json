@@ -1,0 +1,167 @@
+{
+  "style": "paper",
+  "paperTheme": "ink-carmine",
+  "fontFamily": "academic",
+  "venue": "word-a4-narrow",
+  "title": "Strands Agents SDK · 双柱结构",
+  "subtitle": "左柱：Agent Loop 与工具接口　右柱：模型能力、多智能体编排与外部边界",
+  "kind": "architecture",
+  "layout": "dual-column",
+  "flow": "down",
+  "containers": [
+    {
+      "id": "decBox",
+      "label": "Agent Loop 与工具接口",
+      "colorIndex": 0
+    },
+    {
+      "id": "encBox",
+      "label": "能力、编排与外部边界",
+      "colorIndex": 1
+    }
+  ],
+  "columns": {
+    "left": [
+      "agent",
+      "context",
+      "model_call",
+      "tool_exec",
+      "tool_def",
+      "mcp_client"
+    ],
+    "right": [
+      "providers",
+      "orchestration",
+      "session",
+      "model_api",
+      "mcp_servers",
+      "observability"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "agent",
+      "label": "Agent 配置",
+      "note": "模型 · 提示词 · 工具",
+      "kind": "card",
+      "container": "decBox",
+      "width": 220
+    },
+    {
+      "id": "tool_def",
+      "label": "@tool 自定义工具",
+      "note": "函数注册为工具",
+      "kind": "card",
+      "container": "decBox",
+      "width": 220
+    },
+    {
+      "id": "mcp_client",
+      "label": "MCPClient",
+      "note": "接入 MCP 工具源",
+      "kind": "card",
+      "container": "decBox",
+      "width": 220
+    },
+    {
+      "id": "context",
+      "label": "上下文装配",
+      "note": "提示词 · 历史 · 结果",
+      "kind": "card",
+      "container": "decBox",
+      "width": 220
+    },
+    {
+      "id": "model_call",
+      "label": "模型调用",
+      "note": "生成 StopReason",
+      "kind": "card",
+      "container": "decBox",
+      "width": 220,
+      "focus": true
+    },
+    {
+      "id": "tool_exec",
+      "label": "工具执行",
+      "note": "并发调用 · 回写",
+      "kind": "card",
+      "container": "decBox",
+      "width": 220
+    },
+    {
+      "id": "providers",
+      "label": "模型提供方",
+      "note": "Bedrock 默认 · 多厂商",
+      "kind": "card",
+      "container": "encBox",
+      "width": 220
+    },
+    {
+      "id": "orchestration",
+      "label": "多智能体编排",
+      "note": "Swarm · Graph 等",
+      "kind": "card",
+      "container": "encBox",
+      "width": 220
+    },
+    {
+      "id": "session",
+      "label": "会话与记忆",
+      "note": "Session · Memory",
+      "kind": "card",
+      "container": "encBox",
+      "width": 220
+    },
+    {
+      "id": "model_api",
+      "label": "模型 API",
+      "note": "Bedrock / Anthropic 等",
+      "kind": "card",
+      "container": "encBox",
+      "width": 220
+    },
+    {
+      "id": "mcp_servers",
+      "label": "MCP Servers / API",
+      "note": "外部工具与数据源",
+      "kind": "card",
+      "container": "encBox",
+      "width": 220
+    },
+    {
+      "id": "observability",
+      "label": "存储与可观测",
+      "note": "Session Store · OTel",
+      "kind": "card",
+      "container": "encBox",
+      "width": 220
+    }
+  ],
+  "edges": [
+    {
+      "from": "agent",
+      "to": "context"
+    },
+    {
+      "from": "context",
+      "to": "model_call"
+    },
+    {
+      "from": "model_call",
+      "to": "tool_exec"
+    },
+    {
+      "from": "providers",
+      "to": "model_api"
+    },
+    {
+      "from": "session",
+      "to": "observability"
+    },
+    {
+      "from": "agent",
+      "to": "providers",
+      "label": "模型配置"
+    }
+  ]
+}

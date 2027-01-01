@@ -8,7 +8,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.17.5-3B82F6" alt="version 2.17.5" />
+    <img src="https://img.shields.io/badge/version-2.18.0-3B82F6" alt="version 2.18.0" />
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
     <img src="https://img.shields.io/badge/paradigms-7%20styles-8B5CF6" alt="7 style paradigms" />
@@ -20,6 +20,7 @@
   <p>
     <a href="#一分钟快速上手">快速上手</a> ·
     <a href="#七套风格范式画廊">风格画廊</a> ·
+    <a href="./docs/showcase/strands-agent/README.md">Strands Showcase</a> ·
     <a href="#学术--论文图范式paper">论文配图</a> ·
     <a href="#工作原理">工作原理</a> ·
     <a href="#写入飞书画板">写入飞书</a> ·
@@ -115,6 +116,55 @@
   </tr>
 </table>
 </details>
+
+---
+
+## Strands Agents SDK 全版式 Showcase（24 图）
+
+同一份 **Strands Agents SDK 架构**，按 **14 条版式路径 × F2 屏幕/飞书族与 F1 论文族 × 多套配色 × 多套字体** 生成 24 张对照图，全部通过四重门禁（0 error / 0 warning）。完整选型手册、源 IR 与复现命令见 **[Strands Showcase 详情页](./docs/showcase/strands-agent/README.md)**。
+
+**怎么选（速查）**
+
+- **先选族**：要飞书/网页/PPT 截图 → **F2 屏幕族**（SVG/PNG/飞书/可选 drawio·vsdx·HTML）；要论文 PDF/TikZ/300DPI/PPTX/物理版心 → **F1 论文族**（同 layout 也能发飞书，但飞书字体固定 Noto Sans SC）。
+- **再选版式**：分层/进程架构默认 **01 基础分层**（`editorial` + `layerArrows: true` + 自动圆徽章）；关系拓扑用自由拓扑；判断循环用流程图；交互顺序用时序图；两域对照用 `bipanel`；横版阶段用 `teaser`；竖版知识图用 `stacked`；论文按内容选 `spine` / `lanes-h` / `serpentine` / `unet` / `dual-column` / `contrast` / `grid`。
+- **再选颜色**：F2 用整套视觉范式（`editorial` / `pure-arch` / `blueprint` / `notion` / `claude` / `sketch`）；F1 用 `paperTheme`——**学术酒红**选 `ink-carmine`，**科技蓝**选 `mono-blue` 或 `science`，顶会通用选 `neurips`，黑白打印选 `grayscale`，方案对比选 `verdict`。
+- **最后选字体**：F2 固定风格 token；F1 可选 `academic`（XITS + 宋体）、`times`、`campus`（TNR + 雅黑）、`sans`、`lexend`、`roboto-serif` 或自定义 `{latin,cjk,math}` 对象。
+
+![Strands Agents SDK 24 版式总览](./docs/showcase/strands-agent/overview-grid.png)
+
+### F2 屏幕 / 飞书族（12 图）
+
+| # | 预览（点击查看大图） | 版式骨架 | 风格族 · 主题与配色 | 字体 | 最适合 |
+|---|---|---|---|---|---|
+| [01](./docs/showcase/strands-agent/ir/01-layered-editorial.json) | [<img src="./docs/showcase/strands-agent/images/01-layered-editorial.png" width="190" alt="01 基础分层 · Editorial 编辑杂志风">](./docs/showcase/strands-agent/images/01-layered-editorial.png) | 01 基础分层 | Editorial 编辑杂志风<br/><sub>纸白 #F5F5F5 · 墨黑 #2D3142 · 陶土橙 #BF4520</sub> | Editorial 固定无衬线（字体不可自定义） | F2 / 飞书 / 分层架构主推荐；默认首选 |
+| [02](./docs/showcase/strands-agent/ir/02-layered-pure-arch-tech-blue.json) | [<img src="./docs/showcase/strands-agent/images/02-layered-pure-arch-tech-blue.png" width="190" alt="01 基础分层 · Pure-Arch · tech-blue">](./docs/showcase/strands-agent/images/02-layered-pure-arch-tech-blue.png) | 01 基础分层 | Pure-Arch · tech-blue<br/><sub>白底 + 科技蓝淡彩层带 + 左色条图标卡</sub> | Pure-Arch 固定无衬线 | 科技蓝记忆点、正式评审与工程汇报 |
+| [03](./docs/showcase/strands-agent/ir/03-layered-blueprint.json) | [<img src="./docs/showcase/strands-agent/images/03-layered-blueprint.png" width="190" alt="01 基础分层 · Blueprint 工程蓝图风">](./docs/showcase/strands-agent/images/03-layered-blueprint.png) | 01 基础分层 | Blueprint 工程蓝图风<br/><sub>深海蓝图纸底 + 青蓝细线 + 琥珀焦点</sub> | Blueprint 工程等宽感字体 | 云原生 / 基础设施 / 深色技术文档 |
+| [04](./docs/showcase/strands-agent/ir/04-layered-notion.json) | [<img src="./docs/showcase/strands-agent/images/04-layered-notion.png" width="190" alt="01 基础分层 · Notion 极简文档风">](./docs/showcase/strands-agent/images/04-layered-notion.png) | 01 基础分层 | Notion 极简文档风<br/><sub>纯白 / 浅灰卡 + pastel 图标底托 + 细蓝箭头</sub> | Notion 系统无衬线 | Wiki / 知识库 / 文档内嵌 |
+| [05](./docs/showcase/strands-agent/ir/05-layered-claude.json) | [<img src="./docs/showcase/strands-agent/images/05-layered-claude.png" width="190" alt="01 基础分层 · Claude 暖纸插图风">](./docs/showcase/strands-agent/images/05-layered-claude.png) | 01 基础分层 | Claude 暖纸插图风<br/><sub>暖奶油纸 #F8F6F3 + 4 色 pastel 层带</sub> | Claude 暖纸无衬线 | 课程讲解 / 产品方案 / 亲和型分享 |
+| [06](./docs/showcase/strands-agent/ir/06-layered-sketch.json) | [<img src="./docs/showcase/strands-agent/images/06-layered-sketch.png" width="190" alt="01 基础分层 · Sketch 手绘草图风">](./docs/showcase/strands-agent/images/06-layered-sketch.png) | 01 基础分层 | Sketch 手绘草图风<br/><sub>暖纸 + 程序化双道手绘抖线 + 陶土焦点</sub> | Sketch 手写感无衬线 | 头脑风暴 / 讨论稿 / 概念草图 |
+| [07](./docs/showcase/strands-agent/ir/07-free-topology-editorial.json) | [<img src="./docs/showcase/strands-agent/images/07-free-topology-editorial.png" width="190" alt="02 自由拓扑（TALA / ELK） · Editorial 编辑杂志风">](./docs/showcase/strands-agent/images/07-free-topology-editorial.png) | 02 自由拓扑（TALA / ELK） | Editorial 编辑杂志风<br/><sub>雾白 + 蓝石灰 + 焦橘焦点</sub> | Editorial 固定无衬线 | 没有固定层带的关系拓扑 / Agent 能力辐射图 |
+| [08](./docs/showcase/strands-agent/ir/08-flowchart-pure-arch-tech-blue.json) | [<img src="./docs/showcase/strands-agent/images/08-flowchart-pure-arch-tech-blue.png" width="190" alt="03 流程图 · Pure-Arch · tech-blue">](./docs/showcase/strands-agent/images/08-flowchart-pure-arch-tech-blue.png) | 03 流程图 | Pure-Arch · tech-blue<br/><sub>科技蓝 + 淡彩层带</sub> | Pure-Arch 固定无衬线 | 讲清楚 Agent Loop 分支、循环与终止条件 |
+| [09](./docs/showcase/strands-agent/ir/09-sequence-blueprint.json) | [<img src="./docs/showcase/strands-agent/images/09-sequence-blueprint.png" width="190" alt="04 时序图 · Blueprint 工程蓝图风">](./docs/showcase/strands-agent/images/09-sequence-blueprint.png) | 04 时序图 | Blueprint 工程蓝图风<br/><sub>深海蓝图纸底 + 青蓝细线 + 琥珀焦点</sub> | Blueprint 等宽工程字 | 讲清一次请求里模型、工具与存储的交互顺序 |
+| [10](./docs/showcase/strands-agent/ir/10-bipanel-editorial.json) | [<img src="./docs/showcase/strands-agent/images/10-bipanel-editorial.png" width="190" alt="05 bipanel 左右双栏 · Editorial 编辑杂志风">](./docs/showcase/strands-agent/images/10-bipanel-editorial.png) | 05 bipanel 左右双栏 | Editorial 编辑杂志风<br/><sub>纸白 + 蓝石灰 + 陶土橙焦点</sub> | Editorial 固定无衬线 | Harness 与 Harness SDK 两种使用方式对照 |
+| [11](./docs/showcase/strands-agent/ir/11-teaser-editorial.json) | [<img src="./docs/showcase/strands-agent/images/11-teaser-editorial.png" width="190" alt="06 teaser 横版阶段管线 · Editorial 编辑杂志风">](./docs/showcase/strands-agent/images/11-teaser-editorial.png) | 06 teaser 横版阶段管线 | Editorial 编辑杂志风<br/><sub>纸白 + 层带低饱和色块 + 陶土橙焦点</sub> | Editorial 固定无衬线 | PPT 首图 / 系统管线 / 横向阶段总览 |
+| [12](./docs/showcase/strands-agent/ir/12-stacked-editorial.json) | [<img src="./docs/showcase/strands-agent/images/12-stacked-editorial.png" width="190" alt="07 stacked 纵向嵌套 · Editorial 编辑杂志风">](./docs/showcase/strands-agent/images/12-stacked-editorial.png) | 07 stacked 纵向嵌套 | Editorial 编辑杂志风<br/><sub>纸白 + 四层淡彩 + 蓝色核心卡</sub> | Editorial 固定无衬线 | 竖屏信息图 / 知识解剖 / 报告内页 |
+
+### F1 论文族（12 图）
+
+| # | 预览（点击查看大图） | 版式骨架 | 风格族 · 主题与配色 | 字体 | 最适合 |
+|---|---|---|---|---|---|
+| [13](./docs/showcase/strands-agent/ir/13-spine-ink-carmine.json) | [<img src="./docs/showcase/strands-agent/images/13-spine-ink-carmine.png" width="190" alt="08 spine 主干总线 · Paper · ink-carmine（墨黑胭脂）">](./docs/showcase/strands-agent/images/13-spine-ink-carmine.png) | 08 spine 主干总线 | Paper · ink-carmine（墨黑胭脂）<br/><sub>学术酒红 #B23A48 + 墨黑暖灰</sub> | academic（XITS + 宋体） | 论文方法总览 / 系统架构首图（酒红学术风） |
+| [14](./docs/showcase/strands-agent/ir/14-spine-mono-blue.json) | [<img src="./docs/showcase/strands-agent/images/14-spine-mono-blue.png" width="190" alt="08 spine 主干总线 · Paper · mono-blue（科技蓝）">](./docs/showcase/strands-agent/images/14-spine-mono-blue.png) | 08 spine 主干总线 | Paper · mono-blue（科技蓝）<br/><sub>科技蓝 #1D4ED8 单色明度梯度</sub> | Lexend + 微软雅黑 | 科技公司技术报告 / 蓝色系论文架构图 |
+| [15](./docs/showcase/strands-agent/ir/15-lanes-h-science.json) | [<img src="./docs/showcase/strands-agent/images/15-lanes-h-science.png" width="190" alt="09 lanes-h 横向等大分区 · Paper · science（Science AAAS）">](./docs/showcase/strands-agent/images/15-lanes-h-science.png) | 09 lanes-h 横向等大分区 | Paper · science（Science AAAS）<br/><sub>Science 靛蓝 / 青绿 / AAAS 红</sub> | campus（Times New Roman + 微软雅黑） | 横向 4 阶段 / 论文跨栏总览 |
+| [16](./docs/showcase/strands-agent/ir/16-lanes-h-ink-carmine.json) | [<img src="./docs/showcase/strands-agent/images/16-lanes-h-ink-carmine.png" width="190" alt="09 lanes-h 横向等大分区 · Paper · ink-carmine（墨黑胭脂）">](./docs/showcase/strands-agent/images/16-lanes-h-ink-carmine.png) | 09 lanes-h 横向等大分区 | Paper · ink-carmine（墨黑胭脂）<br/><sub>酒红 + 暖灰纸感 + 三栏等大</sub> | times（Times New Roman + 宋体） | 三阶段等大框 / 酒红正式论文插图 |
+| [17](./docs/showcase/strands-agent/ir/17-serpentine-forest-ochre.json) | [<img src="./docs/showcase/strands-agent/images/17-serpentine-forest-ochre.png" width="190" alt="10 serpentine 蛇形折行 · Paper · forest-ochre（森林赭石）">](./docs/showcase/strands-agent/images/17-serpentine-forest-ochre.png) | 10 serpentine 蛇形折行 | Paper · forest-ochre（森林赭石）<br/><sub>森林绿 #2F5B47 + 赭石 #AE7E2B</sub> | roboto-serif（Roboto Serif + 宋体） | A4 / 单栏受限版心下的长链流程 |
+| [18](./docs/showcase/strands-agent/ir/18-unet-midnight-copper.json) | [<img src="./docs/showcase/strands-agent/images/18-unet-midnight-copper.png" width="190" alt="11 unet U 型对称 · Paper · midnight-copper（午夜蓝铜）">](./docs/showcase/strands-agent/images/18-unet-midnight-copper.png) | 11 unet U 型对称 | Paper · midnight-copper（午夜蓝铜）<br/><sub>午夜蓝 #28435E + 铜色 #B5672D</sub> | sans（Arial + 微软雅黑） | U 型对称方法图（循环展开 / 编解码结构） |
+| [19](./docs/showcase/strands-agent/ir/19-dual-column-ink-carmine.json) | [<img src="./docs/showcase/strands-agent/images/19-dual-column-ink-carmine.png" width="190" alt="12 dual-column 双柱 · Paper · ink-carmine（墨黑胭脂）">](./docs/showcase/strands-agent/images/19-dual-column-ink-carmine.png) | 12 dual-column 双柱 | Paper · ink-carmine（墨黑胭脂）<br/><sub>酒红 + 暖灰 + 双柱对齐</sub> | academic（XITS + 宋体） | 双柱编码-解码 / 控制面与执行面对照 |
+| [20](./docs/showcase/strands-agent/ir/20-contrast-verdict.json) | [<img src="./docs/showcase/strands-agent/images/20-contrast-verdict.png" width="190" alt="13 contrast 对比泳道 · Paper · verdict（蓝灰裁决）">](./docs/showcase/strands-agent/images/20-contrast-verdict.png) | 13 contrast 对比泳道 | Paper · verdict（蓝灰裁决）<br/><sub>prior 灰 vs ours 蓝 + 裁决角标</sub> | campus（Times New Roman + 微软雅黑） | Baseline vs Ours / 两种方案镜像对照 |
+| [21](./docs/showcase/strands-agent/ir/21-grid-neurips.json) | [<img src="./docs/showcase/strands-agent/images/21-grid-neurips.png" width="190" alt="14 grid 等宽网格 · Paper · neurips（顶会 pastel）">](./docs/showcase/strands-agent/images/21-grid-neurips.png) | 14 grid 等宽网格 | Paper · neurips（顶会 pastel）<br/><sub>NeurIPS 2025 Soft Tech Pastels + 琥珀焦点</sub> | sans（Arial + 微软雅黑） | 能力全景 / 模块清单 / contribution mosaic |
+| [22](./docs/showcase/strands-agent/ir/22-spine-grayscale.json) | [<img src="./docs/showcase/strands-agent/images/22-spine-grayscale.png" width="190" alt="08 spine 主干总线 · Paper · grayscale（黑白灰）">](./docs/showcase/strands-agent/images/22-spine-grayscale.png) | 08 spine 主干总线 | Paper · grayscale（黑白灰）<br/><sub>纯中性灰阶 + 深墨黑焦点</sub> | times（Times New Roman + 宋体） | 黑白打印安全 / 学位论文硬指标 |
+| [23](./docs/showcase/strands-agent/ir/23-layered-paper-ink-carmine.json) | [<img src="./docs/showcase/strands-agent/images/23-layered-paper-ink-carmine.png" width="190" alt="01 基础分层（paper 适配） · Paper · ink-carmine（墨黑胭脂）">](./docs/showcase/strands-agent/images/23-layered-paper-ink-carmine.png) | 01 基础分层（paper 适配） | Paper · ink-carmine（墨黑胭脂）<br/><sub>学术酒红 #B23A48 + 暖灰纸感</sub> | roboto-serif（Roboto Serif + 宋体） | 论文正文里的分层架构 / 正式报告插图 |
+| [24](./docs/showcase/strands-agent/ir/24-free-topology-paper-mono-blue.json) | [<img src="./docs/showcase/strands-agent/images/24-free-topology-paper-mono-blue.png" width="190" alt="02 自由拓扑（TALA / ELK） · Paper · mono-blue（科技蓝）">](./docs/showcase/strands-agent/images/24-free-topology-paper-mono-blue.png) | 02 自由拓扑（TALA / ELK） | Paper · mono-blue（科技蓝）<br/><sub>科技蓝 #1D4ED8 单色明度梯度</sub> | lexend（Lexend + 微软雅黑） | 论文中的关系拓扑 / Hub-and-Spoke 能力图 |
 
 ---
 

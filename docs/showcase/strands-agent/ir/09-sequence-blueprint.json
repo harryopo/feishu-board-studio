@@ -1,0 +1,108 @@
+{
+  "style": "blueprint",
+  "kind": "sequence",
+  "title": "Strands Agent 一次工具调用时序",
+  "subtitle": "调用方 → Agent → Model Provider → Tools / MCP → Session Store",
+  "nodes": [
+    {
+      "id": "user",
+      "label": "调用方",
+      "icon": "computer"
+    },
+    {
+      "id": "agent",
+      "label": "Agent",
+      "icon": "robot"
+    },
+    {
+      "id": "model",
+      "label": "Model Provider",
+      "icon": "brain"
+    },
+    {
+      "id": "tool",
+      "label": "Tools / MCP",
+      "icon": "tool"
+    },
+    {
+      "id": "session",
+      "label": "Session Store",
+      "icon": "disk"
+    }
+  ],
+  "edges": [
+    {
+      "id": "m1",
+      "from": "user",
+      "to": "agent",
+      "label": "invoke(prompt)"
+    },
+    {
+      "id": "m2",
+      "from": "agent",
+      "to": "session",
+      "label": "load history",
+      "style": "aux"
+    },
+    {
+      "id": "m3",
+      "from": "agent",
+      "to": "model",
+      "label": "model call + tools"
+    },
+    {
+      "id": "m4",
+      "from": "model",
+      "to": "agent",
+      "label": "tool_use",
+      "style": "aux"
+    },
+    {
+      "id": "m5",
+      "from": "agent",
+      "to": "tool",
+      "label": "execute tools"
+    },
+    {
+      "id": "m6",
+      "from": "tool",
+      "to": "agent",
+      "label": "tool results",
+      "style": "aux"
+    },
+    {
+      "id": "m7",
+      "from": "agent",
+      "to": "model",
+      "label": "model call + results"
+    },
+    {
+      "id": "m8",
+      "from": "model",
+      "to": "agent",
+      "label": "end_turn",
+      "style": "aux"
+    },
+    {
+      "id": "m9",
+      "from": "agent",
+      "to": "session",
+      "label": "persist state",
+      "style": "aux"
+    },
+    {
+      "id": "m10",
+      "from": "agent",
+      "to": "user",
+      "label": "final response",
+      "style": "aux"
+    }
+  ],
+  "loops": [
+    {
+      "label": "loop [模型-工具循环]",
+      "from": "m3",
+      "to": "m7"
+    }
+  ]
+}

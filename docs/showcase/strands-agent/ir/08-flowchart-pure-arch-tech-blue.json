@@ -1,0 +1,101 @@
+{
+  "style": "pure-arch",
+  "palette": "tech-blue",
+  "kind": "flowchart",
+  "title": "Strands Agent Loop 决策流程",
+  "subtitle": "模型调用 → StopReason 判定 → 工具执行 → 上下文回写，直到 end_turn 或触达限额",
+  "nodes": [
+    {
+      "id": "s",
+      "label": "用户请求",
+      "kind": "start",
+      "icon": "none"
+    },
+    {
+      "id": "prep",
+      "label": "装配上下文",
+      "note": "提示词 · 历史 · 工具",
+      "kind": "card",
+      "icon": "layers"
+    },
+    {
+      "id": "call",
+      "label": "调用模型",
+      "note": "Model Provider",
+      "kind": "card",
+      "icon": "brain"
+    },
+    {
+      "id": "stop",
+      "label": "StopReason?",
+      "kind": "decision",
+      "icon": "help"
+    },
+    {
+      "id": "exec",
+      "label": "执行工具",
+      "note": "自定义 · MCP 工具",
+      "kind": "card",
+      "icon": "terminal"
+    },
+    {
+      "id": "back",
+      "label": "回写工具结果",
+      "note": "追加到对话历史",
+      "kind": "card",
+      "icon": "exchange"
+    },
+    {
+      "id": "e",
+      "label": "返回最终响应",
+      "kind": "end",
+      "icon": "none"
+    },
+    {
+      "id": "e2",
+      "label": "停止并上报原因",
+      "kind": "end",
+      "icon": "none"
+    }
+  ],
+  "edges": [
+    {
+      "from": "s",
+      "to": "prep"
+    },
+    {
+      "from": "prep",
+      "to": "call",
+      "label": "请求"
+    },
+    {
+      "from": "call",
+      "to": "stop"
+    },
+    {
+      "from": "stop",
+      "to": "exec",
+      "label": "tool_use"
+    },
+    {
+      "from": "exec",
+      "to": "back"
+    },
+    {
+      "from": "back",
+      "to": "call",
+      "label": "下一轮"
+    },
+    {
+      "from": "stop",
+      "to": "e",
+      "label": "end_turn"
+    },
+    {
+      "from": "stop",
+      "to": "e2",
+      "label": "limit / cancel",
+      "style": "aux"
+    }
+  ]
+}

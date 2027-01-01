@@ -1,0 +1,698 @@
+[
+  {
+    "id": "01-layered-editorial",
+    "ir": "ir/01-layered-editorial.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "01 基础分层",
+    "style": "Editorial 编辑杂志风",
+    "font": "Editorial 固定无衬线（字体不可自定义）",
+    "palette": "纸白 #F5F5F5 · 墨黑 #2D3142 · 陶土橙 #BF4520",
+    "useCase": "F2 / 飞书 / 分层架构主推荐；默认首选",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/01-layered-editorial.png",
+    "origSize": [
+      2584,
+      2872
+    ],
+    "size": [
+      1800,
+      2001
+    ],
+    "bytes": 338568,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "02-layered-pure-arch-tech-blue",
+    "ir": "ir/02-layered-pure-arch-tech-blue.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "01 基础分层",
+    "style": "Pure-Arch · tech-blue",
+    "font": "Pure-Arch 固定无衬线",
+    "palette": "白底 + 科技蓝淡彩层带 + 左色条图标卡",
+    "useCase": "科技蓝记忆点、正式评审与工程汇报",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/02-layered-pure-arch-tech-blue.png",
+    "origSize": [
+      2584,
+      2872
+    ],
+    "size": [
+      1800,
+      2001
+    ],
+    "bytes": 355709,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "03-layered-blueprint",
+    "ir": "ir/03-layered-blueprint.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "01 基础分层",
+    "style": "Blueprint 工程蓝图风",
+    "font": "Blueprint 工程等宽感字体",
+    "palette": "深海蓝图纸底 + 青蓝细线 + 琥珀焦点",
+    "useCase": "云原生 / 基础设施 / 深色技术文档",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/03-layered-blueprint.png",
+    "origSize": [
+      2584,
+      2872
+    ],
+    "size": [
+      1800,
+      2001
+    ],
+    "bytes": 423934,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "04-layered-notion",
+    "ir": "ir/04-layered-notion.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "01 基础分层",
+    "style": "Notion 极简文档风",
+    "font": "Notion 系统无衬线",
+    "palette": "纯白 / 浅灰卡 + pastel 图标底托 + 细蓝箭头",
+    "useCase": "Wiki / 知识库 / 文档内嵌",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/04-layered-notion.png",
+    "origSize": [
+      2584,
+      2872
+    ],
+    "size": [
+      1800,
+      2001
+    ],
+    "bytes": 359360,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "05-layered-claude",
+    "ir": "ir/05-layered-claude.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "01 基础分层",
+    "style": "Claude 暖纸插图风",
+    "font": "Claude 暖纸无衬线",
+    "palette": "暖奶油纸 #F8F6F3 + 4 色 pastel 层带",
+    "useCase": "课程讲解 / 产品方案 / 亲和型分享",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/05-layered-claude.png",
+    "origSize": [
+      2584,
+      3096
+    ],
+    "size": [
+      1800,
+      2157
+    ],
+    "bytes": 414839,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "06-layered-sketch",
+    "ir": "ir/06-layered-sketch.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "01 基础分层",
+    "style": "Sketch 手绘草图风",
+    "font": "Sketch 手写感无衬线",
+    "palette": "暖纸 + 程序化双道手绘抖线 + 陶土焦点",
+    "useCase": "头脑风暴 / 讨论稿 / 概念草图",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/06-layered-sketch.png",
+    "origSize": [
+      2584,
+      2872
+    ],
+    "size": [
+      1800,
+      2001
+    ],
+    "bytes": 487392,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "07-free-topology-editorial",
+    "ir": "ir/07-free-topology-editorial.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "02 自由拓扑（TALA / ELK）",
+    "style": "Editorial 编辑杂志风",
+    "font": "Editorial 固定无衬线",
+    "palette": "雾白 + 蓝石灰 + 焦橘焦点",
+    "useCase": "没有固定层带的关系拓扑 / Agent 能力辐射图",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/07-free-topology-editorial.png",
+    "origSize": [
+      1688,
+      2344
+    ],
+    "size": [
+      1688,
+      2344
+    ],
+    "bytes": 202951,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "08-flowchart-pure-arch-tech-blue",
+    "ir": "ir/08-flowchart-pure-arch-tech-blue.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "03 流程图",
+    "style": "Pure-Arch · tech-blue",
+    "font": "Pure-Arch 固定无衬线",
+    "palette": "科技蓝 + 淡彩层带",
+    "useCase": "讲清楚 Agent Loop 分支、循环与终止条件",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/08-flowchart-pure-arch-tech-blue.png",
+    "origSize": [
+      2024,
+      2336
+    ],
+    "size": [
+      1800,
+      2077
+    ],
+    "bytes": 303898,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "09-sequence-blueprint",
+    "ir": "ir/09-sequence-blueprint.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "04 时序图",
+    "style": "Blueprint 工程蓝图风",
+    "font": "Blueprint 等宽工程字",
+    "palette": "深海蓝图纸底 + 青蓝细线 + 琥珀焦点",
+    "useCase": "讲清一次请求里模型、工具与存储的交互顺序",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/09-sequence-blueprint.png",
+    "origSize": [
+      3168,
+      2664
+    ],
+    "size": [
+      1800,
+      1514
+    ],
+    "bytes": 201130,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "10-bipanel-editorial",
+    "ir": "ir/10-bipanel-editorial.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "05 bipanel 左右双栏",
+    "style": "Editorial 编辑杂志风",
+    "font": "Editorial 固定无衬线",
+    "palette": "纸白 + 蓝石灰 + 陶土橙焦点",
+    "useCase": "Harness 与 Harness SDK 两种使用方式对照",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/10-bipanel-editorial.png",
+    "origSize": [
+      3600,
+      1536
+    ],
+    "size": [
+      1800,
+      768
+    ],
+    "bytes": 213578,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "11-teaser-editorial",
+    "ir": "ir/11-teaser-editorial.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "06 teaser 横版阶段管线",
+    "style": "Editorial 编辑杂志风",
+    "font": "Editorial 固定无衬线",
+    "palette": "纸白 + 层带低饱和色块 + 陶土橙焦点",
+    "useCase": "PPT 首图 / 系统管线 / 横向阶段总览",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/11-teaser-editorial.png",
+    "origSize": [
+      3688,
+      1312
+    ],
+    "size": [
+      1800,
+      640
+    ],
+    "bytes": 198359,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "12-stacked-editorial",
+    "ir": "ir/12-stacked-editorial.json",
+    "family": "F2 屏幕 / 飞书族",
+    "layout": "07 stacked 纵向嵌套",
+    "style": "Editorial 编辑杂志风",
+    "font": "Editorial 固定无衬线",
+    "palette": "纸白 + 四层淡彩 + 蓝色核心卡",
+    "useCase": "竖屏信息图 / 知识解剖 / 报告内页",
+    "build": {
+      "prefer": "f2"
+    },
+    "image": "images/12-stacked-editorial.png",
+    "origSize": [
+      1936,
+      2040
+    ],
+    "size": [
+      1800,
+      1897
+    ],
+    "bytes": 500811,
+    "qa": {
+      "engine": null,
+      "labelPt": null,
+      "widthPt": null,
+      "heightPt": null
+    }
+  },
+  {
+    "id": "13-spine-ink-carmine",
+    "ir": "ir/13-spine-ink-carmine.json",
+    "family": "F1 论文族",
+    "layout": "08 spine 主干总线",
+    "style": "Paper · ink-carmine（墨黑胭脂）",
+    "font": "academic（XITS + 宋体）",
+    "palette": "学术酒红 #B23A48 + 墨黑暖灰",
+    "useCase": "论文方法总览 / 系统架构首图（酒红学术风）",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/13-spine-ink-carmine.png",
+    "origSize": [
+      2112,
+      2064
+    ],
+    "size": [
+      1800,
+      1759
+    ],
+    "bytes": 377736,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 358.74
+    }
+  },
+  {
+    "id": "14-spine-mono-blue",
+    "ir": "ir/14-spine-mono-blue.json",
+    "family": "F1 论文族",
+    "layout": "08 spine 主干总线",
+    "style": "Paper · mono-blue（科技蓝）",
+    "font": "Lexend + 微软雅黑",
+    "palette": "科技蓝 #1D4ED8 单色明度梯度",
+    "useCase": "科技公司技术报告 / 蓝色系论文架构图",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/14-spine-mono-blue.png",
+    "origSize": [
+      2112,
+      2064
+    ],
+    "size": [
+      1800,
+      1759
+    ],
+    "bytes": 362366,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 358.74
+    }
+  },
+  {
+    "id": "15-lanes-h-science",
+    "ir": "ir/15-lanes-h-science.json",
+    "family": "F1 论文族",
+    "layout": "09 lanes-h 横向等大分区",
+    "style": "Paper · science（Science AAAS）",
+    "font": "campus（Times New Roman + 微软雅黑）",
+    "palette": "Science 靛蓝 / 青绿 / AAAS 红",
+    "useCase": "横向 4 阶段 / 论文跨栏总览",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/15-lanes-h-science.png",
+    "origSize": [
+      3056,
+      1344
+    ],
+    "size": [
+      1800,
+      792
+    ],
+    "bytes": 248962,
+    "qa": {
+      "engine": null,
+      "labelPt": 8.5,
+      "widthPt": 523,
+      "heightPt": 211.85
+    }
+  },
+  {
+    "id": "16-lanes-h-ink-carmine",
+    "ir": "ir/16-lanes-h-ink-carmine.json",
+    "family": "F1 论文族",
+    "layout": "09 lanes-h 横向等大分区",
+    "style": "Paper · ink-carmine（墨黑胭脂）",
+    "font": "times（Times New Roman + 宋体）",
+    "palette": "酒红 + 暖灰纸感 + 三栏等大",
+    "useCase": "三阶段等大框 / 酒红正式论文插图",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/16-lanes-h-ink-carmine.png",
+    "origSize": [
+      2280,
+      1552
+    ],
+    "size": [
+      1800,
+      1225
+    ],
+    "bytes": 324953,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 268.93
+    }
+  },
+  {
+    "id": "17-serpentine-forest-ochre",
+    "ir": "ir/17-serpentine-forest-ochre.json",
+    "family": "F1 论文族",
+    "layout": "10 serpentine 蛇形折行",
+    "style": "Paper · forest-ochre（森林赭石）",
+    "font": "roboto-serif（Roboto Serif + 宋体）",
+    "palette": "森林绿 #2F5B47 + 赭石 #AE7E2B",
+    "useCase": "A4 / 单栏受限版心下的长链流程",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/17-serpentine-forest-ochre.png",
+    "origSize": [
+      2112,
+      1304
+    ],
+    "size": [
+      1800,
+      1111
+    ],
+    "bytes": 198410,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 193.32
+    }
+  },
+  {
+    "id": "18-unet-midnight-copper",
+    "ir": "ir/18-unet-midnight-copper.json",
+    "family": "F1 论文族",
+    "layout": "11 unet U 型对称",
+    "style": "Paper · midnight-copper（午夜蓝铜）",
+    "font": "sans（Arial + 微软雅黑）",
+    "palette": "午夜蓝 #28435E + 铜色 #B5672D",
+    "useCase": "U 型对称方法图（循环展开 / 编解码结构）",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/18-unet-midnight-copper.png",
+    "origSize": [
+      2136,
+      2216
+    ],
+    "size": [
+      1800,
+      1867
+    ],
+    "bytes": 224774,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 288.36
+    }
+  },
+  {
+    "id": "19-dual-column-ink-carmine",
+    "ir": "ir/19-dual-column-ink-carmine.json",
+    "family": "F1 论文族",
+    "layout": "12 dual-column 双柱",
+    "style": "Paper · ink-carmine（墨黑胭脂）",
+    "font": "academic（XITS + 宋体）",
+    "palette": "酒红 + 暖灰 + 双柱对齐",
+    "useCase": "双柱编码-解码 / 控制面与执行面对照",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/19-dual-column-ink-carmine.png",
+    "origSize": [
+      2408,
+      2048
+    ],
+    "size": [
+      1800,
+      1531
+    ],
+    "bytes": 304357,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 363.75
+    }
+  },
+  {
+    "id": "20-contrast-verdict",
+    "ir": "ir/20-contrast-verdict.json",
+    "family": "F1 论文族",
+    "layout": "13 contrast 对比泳道",
+    "style": "Paper · verdict（蓝灰裁决）",
+    "font": "campus（Times New Roman + 微软雅黑）",
+    "palette": "prior 灰 vs ours 蓝 + 裁决角标",
+    "useCase": "Baseline vs Ours / 两种方案镜像对照",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/20-contrast-verdict.png",
+    "origSize": [
+      2552,
+      1200
+    ],
+    "size": [
+      1800,
+      846
+    ],
+    "bytes": 117380,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 168.01
+    }
+  },
+  {
+    "id": "21-grid-neurips",
+    "ir": "ir/21-grid-neurips.json",
+    "family": "F1 论文族",
+    "layout": "14 grid 等宽网格",
+    "style": "Paper · neurips（顶会 pastel）",
+    "font": "sans（Arial + 微软雅黑）",
+    "palette": "NeurIPS 2025 Soft Tech Pastels + 琥珀焦点",
+    "useCase": "能力全景 / 模块清单 / contribution mosaic",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/21-grid-neurips.png",
+    "origSize": [
+      2584,
+      1272
+    ],
+    "size": [
+      1800,
+      886
+    ],
+    "bytes": 193019,
+    "qa": {
+      "engine": null,
+      "labelPt": 9,
+      "widthPt": 523,
+      "heightPt": 189.25
+    }
+  },
+  {
+    "id": "22-spine-grayscale",
+    "ir": "ir/22-spine-grayscale.json",
+    "family": "F1 论文族",
+    "layout": "08 spine 主干总线",
+    "style": "Paper · grayscale（黑白灰）",
+    "font": "times（Times New Roman + 宋体）",
+    "palette": "纯中性灰阶 + 深墨黑焦点",
+    "useCase": "黑白打印安全 / 学位论文硬指标",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/22-spine-grayscale.png",
+    "origSize": [
+      2112,
+      2064
+    ],
+    "size": [
+      1800,
+      1759
+    ],
+    "bytes": 327269,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 358.74
+    }
+  },
+  {
+    "id": "23-layered-paper-ink-carmine",
+    "ir": "ir/23-layered-paper-ink-carmine.json",
+    "family": "F1 论文族",
+    "layout": "01 基础分层（paper 适配）",
+    "style": "Paper · ink-carmine（墨黑胭脂）",
+    "font": "roboto-serif（Roboto Serif + 宋体）",
+    "palette": "学术酒红 #B23A48 + 暖灰纸感",
+    "useCase": "论文正文里的分层架构 / 正式报告插图",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/23-layered-paper-ink-carmine.png",
+    "origSize": [
+      2112,
+      2064
+    ],
+    "size": [
+      1800,
+      1759
+    ],
+    "bytes": 395656,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 366.67
+    }
+  },
+  {
+    "id": "24-free-topology-paper-mono-blue",
+    "ir": "ir/24-free-topology-paper-mono-blue.json",
+    "family": "F1 论文族",
+    "layout": "02 自由拓扑（TALA / ELK）",
+    "style": "Paper · mono-blue（科技蓝）",
+    "font": "lexend（Lexend + 微软雅黑）",
+    "palette": "科技蓝 #1D4ED8 单色明度梯度",
+    "useCase": "论文中的关系拓扑 / Hub-and-Spoke 能力图",
+    "build": {
+      "prefer": "f1"
+    },
+    "image": "images/24-free-topology-paper-mono-blue.png",
+    "origSize": [
+      1416,
+      2096
+    ],
+    "size": [
+      1416,
+      2096
+    ],
+    "bytes": 173297,
+    "qa": {
+      "engine": null,
+      "labelPt": 9.5,
+      "widthPt": 523,
+      "heightPt": 383.4
+    }
+  }
+]

@@ -1,0 +1,159 @@
+{
+  "style": "notion",
+  "direction": "DOWN",
+  "kind": "architecture",
+  "title": "Strands Agents SDK 架构总览",
+  "subtitle": "开源 Agent SDK · 模型驱动循环 · Tools / MCP · 多智能体编排",
+  "layerArrows": true,
+  "containers": [
+    {
+      "id": "c1",
+      "label": "开发接口 · Agent 与工具",
+      "colorIndex": 0
+    },
+    {
+      "id": "c2",
+      "label": "Agent Loop · 模型驱动主循环",
+      "colorIndex": 1
+    },
+    {
+      "id": "c3",
+      "label": "能力与编排",
+      "colorIndex": 2
+    },
+    {
+      "id": "c4",
+      "label": "外部边界与观测",
+      "colorIndex": 3
+    }
+  ],
+  "nodes": [
+    {
+      "id": "agent",
+      "label": "Agent 配置",
+      "note": "模型 · 提示词 · 工具",
+      "kind": "card",
+      "icon": "robot",
+      "container": "c1",
+      "width": 256
+    },
+    {
+      "id": "tool_def",
+      "label": "@tool 自定义工具",
+      "note": "函数注册为工具",
+      "kind": "card",
+      "icon": "tool",
+      "container": "c1",
+      "width": 256
+    },
+    {
+      "id": "mcp_client",
+      "label": "MCPClient",
+      "note": "接入 MCP 工具源",
+      "kind": "card",
+      "icon": "api",
+      "container": "c1",
+      "width": 256
+    },
+    {
+      "id": "context",
+      "label": "上下文装配",
+      "note": "提示词 · 历史 · 结果",
+      "kind": "card",
+      "icon": "layers",
+      "container": "c2",
+      "width": 256
+    },
+    {
+      "id": "model_call",
+      "label": "模型调用",
+      "note": "生成 StopReason",
+      "kind": "card",
+      "icon": "brain",
+      "container": "c2",
+      "width": 256,
+      "focus": true
+    },
+    {
+      "id": "tool_exec",
+      "label": "工具执行",
+      "note": "并发调用 · 回写",
+      "kind": "card",
+      "icon": "terminal",
+      "container": "c2",
+      "width": 256
+    },
+    {
+      "id": "providers",
+      "label": "模型提供方",
+      "note": "Bedrock 默认 · 多厂商",
+      "kind": "card",
+      "icon": "cpu",
+      "container": "c3",
+      "width": 256
+    },
+    {
+      "id": "orchestration",
+      "label": "多智能体编排",
+      "note": "Swarm · Graph 等",
+      "kind": "card",
+      "icon": "exchange",
+      "container": "c3",
+      "width": 256
+    },
+    {
+      "id": "session",
+      "label": "会话与记忆",
+      "note": "Session · Memory",
+      "kind": "card",
+      "icon": "disk",
+      "container": "c3",
+      "width": 256
+    },
+    {
+      "id": "model_api",
+      "label": "模型 API",
+      "note": "Bedrock / Anthropic 等",
+      "kind": "card",
+      "icon": "cpu",
+      "container": "c4",
+      "width": 256
+    },
+    {
+      "id": "mcp_servers",
+      "label": "MCP Servers / API",
+      "note": "外部工具与数据源",
+      "kind": "card",
+      "icon": "api",
+      "container": "c4",
+      "width": 256
+    },
+    {
+      "id": "observability",
+      "label": "存储与可观测",
+      "note": "Session Store · OTel",
+      "kind": "card",
+      "icon": "setting",
+      "container": "c4",
+      "width": 256
+    }
+  ],
+  "edges": [
+    {
+      "from": "agent",
+      "to": "context",
+      "label": "invoke"
+    },
+    {
+      "from": "model_call",
+      "to": "providers",
+      "label": "模型适配"
+    },
+    {
+      "from": "mcp_servers",
+      "to": "tool_exec",
+      "label": "工具结果",
+      "style": "aux"
+    }
+  ]
+}

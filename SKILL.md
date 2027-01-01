@@ -18,11 +18,11 @@ description: >
   v2.15.3：出图前强制 Phase 0.5 需求调研问卷（投放场景 / 风格+配色+字体 / 可编辑端 / 图标或生图 四项一次问清，给默认推荐）；只交付选定的成品、不把内部测试件与全家桶导出当交付；用户要飞书就必须真实 publish 写入并读回给链接。
   v2.15.5：Phase 0.5 升级为「先定架构划分（分层/前后端/Agent 核心/进程部署/数据流/自定义）并确认结构大纲 → 再按 references/routing-matrix.md 的『风格族 → 导出端』能力矩阵路由」；论文/技术报告强制 F1 paper 族（可 PDF/TikZ/PPTX 且可同 layout 出飞书），屏幕/飞书族 F2 仅 SVG/PNG/飞书/可选 drawio·vsdx·HTML，不再承诺 F2 不能导出的论文交付物。
   v2.17：三套版式范式 `bipanel`/`teaser`/`stacked`（嵌套区块引擎 layout-blocks.mjs）；Phase 0.5A2 先问版式骨架再问颜色字体；参考图反推方法见 references/layout-paradigms.md。
-  v2.17.1：按 TDSF 14 版实测反馈，F2 层间箭头再收细一档；`stacked` 曾定为 F2/飞书/常规讲解的主推荐选项。`v2.17.3`：F2 层间箭头平衡为头宽 30px / 总长 40px / 头长 11px / 尾巴 29px / 杆宽 12px（头杆比 2.5，尾巴够长且不细）；容器 label 自带手写序号时自动隐藏圆形数字徽章，避免「圈 1 + 文字 1」重复。`v2.17.4`：按最新实测，**F2/飞书/分层与进程架构的主推荐改回基础分层（TALA 网格 + editorial + `layerArrows: true` + 自动圆徽章）**；`stacked` 保留为竖版/知识讲解备选。`v2.17.5`：v2.15 的 drawio/vsdx/html 导出测试改用仓库内自包含夹具（去除本机绝对路径），新增 `AGENTS.md` / `CLAUDE.md` AI 开发规范。
+  v2.17.1：按 TDSF 14 版实测反馈，F2 层间箭头再收细一档；`stacked` 曾定为 F2/飞书/常规讲解的主推荐选项。`v2.17.3`：F2 层间箭头平衡为头宽 30px / 总长 40px / 头长 11px / 尾巴 29px / 杆宽 12px（头杆比 2.5，尾巴够长且不细）；容器 label 自带手写序号时自动隐藏圆形数字徽章，避免「圈 1 + 文字 1」重复。`v2.17.4`：按最新实测，**F2/飞书/分层与进程架构的主推荐改回基础分层（TALA 网格 + editorial + `layerArrows: true` + 自动圆徽章）**；`stacked` 保留为竖版/知识讲解备选。`v2.17.5`：v2.15 的 drawio/vsdx/html 导出测试改用仓库内自包含夹具（去除本机绝对路径），新增 `AGENTS.md` / `CLAUDE.md` AI 开发规范。`v2.18.0`：新增 **Strands Agents SDK 全版式 Showcase（24 图）**：14 条版式路径 × F2 屏幕/飞书 6 风格 × F1 论文 theme/font，全部四重门禁 0 error / 0 warning；根 README 与 `docs/showcase/strands-agent/README.md` 提供 24 图对照表与完整选型手册（版式 / 配色 / 字体 / 导出）。
   v2.16：新增 Phase 0.5C 连线密度必问（层级大箭头/混合/逐模块细边/无箭头；边数 >8 或 >节点数必须主动问）；IR 新增 `layerArrows`（混合连线模式：每层间自动画大/粗/宽块状箭头，搭配 2~3 条关键细边），paper/editorial/claude/blueprint/sketch/notion/pure-arch 的 SVG/PNG 与 paper TikZ/PDF 统一支持，paper 导出为箭头间隙保底 24pt 映射高度不压扁。
   v2.17：新增三套真正的**版式范式**（不是换配色/字体）：`layout: "bipanel"` 左右不等宽对比双栏、`layout: "teaser"` 16:9 横版阶段管线、`layout: "stacked"` 纵向编号嵌套信息图；`layout-blocks.mjs` 递归嵌套区块排版（parent/children/dir/row/stack/pad/gap/header/aside/number/fill/stroke/dashed + 节点 fill/stroke/radius/icon:"none"），Phase 0.5 增加版式骨架必问项，三张参考图逐图反推方法见 `references/layout-paradigms.md`。
 agent_created: true
-version: 2.17.5
+version: 2.18.0
 metadata:
   requires:
     bins: ["node"]

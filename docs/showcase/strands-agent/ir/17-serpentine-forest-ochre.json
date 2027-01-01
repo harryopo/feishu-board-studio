@@ -1,0 +1,122 @@
+{
+  "style": "paper",
+  "paperTheme": "forest-ochre",
+  "fontFamily": "roboto-serif",
+  "venue": "word-a4-narrow",
+  "title": "Strands Agent 单次调用生命周期",
+  "subtitle": "线性展开：请求 → 上下文 → 推理 → 工具 → 回写 → 下一轮 → 输出 → 持久化与观测",
+  "kind": "architecture",
+  "layout": "serpentine",
+  "wrapCols": 3,
+  "spine": [
+    "req",
+    "ctx",
+    "model",
+    "tool",
+    "writeback",
+    "next",
+    "done",
+    "persist",
+    "trace"
+  ],
+  "containers": [],
+  "nodes": [
+    {
+      "id": "req",
+      "label": "用户请求",
+      "note": "prompt 输入",
+      "kind": "card",
+      "width": 240
+    },
+    {
+      "id": "ctx",
+      "label": "装配上下文",
+      "note": "系统提示 · 历史",
+      "kind": "card",
+      "width": 240
+    },
+    {
+      "id": "model",
+      "label": "模型推理",
+      "note": "生成 StopReason",
+      "kind": "card",
+      "width": 240
+    },
+    {
+      "id": "tool",
+      "label": "工具执行",
+      "note": "自定义 / MCP 工具",
+      "kind": "card",
+      "width": 240
+    },
+    {
+      "id": "writeback",
+      "label": "回写工具结果",
+      "note": "追加对话历史",
+      "kind": "card",
+      "width": 240
+    },
+    {
+      "id": "next",
+      "label": "下一轮推理",
+      "note": "上下文累积",
+      "kind": "card",
+      "width": 240
+    },
+    {
+      "id": "done",
+      "label": "end_turn 输出",
+      "note": "最终回答",
+      "kind": "card",
+      "width": 240
+    },
+    {
+      "id": "persist",
+      "label": "持久化会话",
+      "note": "Session Store",
+      "kind": "card",
+      "width": 240
+    },
+    {
+      "id": "trace",
+      "label": "流式与追踪",
+      "note": "Streaming · OTel",
+      "kind": "card",
+      "width": 240
+    }
+  ],
+  "edges": [
+    {
+      "from": "req",
+      "to": "ctx"
+    },
+    {
+      "from": "ctx",
+      "to": "model"
+    },
+    {
+      "from": "model",
+      "to": "tool"
+    },
+    {
+      "from": "tool",
+      "to": "writeback"
+    },
+    {
+      "from": "writeback",
+      "to": "next"
+    },
+    {
+      "from": "next",
+      "to": "done"
+    },
+    {
+      "from": "done",
+      "to": "persist"
+    },
+    {
+      "from": "persist",
+      "to": "trace"
+    }
+  ]
+}
