@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.18.1 (2027-01-02)
+
+### Editorial README masthead redesign
+
+- Replaced the old dark-blue gradient `docs/banner.svg` (v2.8) with a warm-paper editorial masthead: `#F7F4EF` paper ground, ink `#1D2128`, terracotta `#BF4520` accent hairlines, sans-serif typography only, and a quiet four-layer architecture vignette. Removed gradient glows, rainbow chips and pill soup.
+- Reworked README.md / README.en.md top blocks: removed seven multicolor shields badges; replaced with one restrained metadata line (version / license / Node / layouts / styles / 24 showcases), compact single-line navigation, and one-line positioning statement.
+- Updated metadata to v2.18.1; no layout/rendering code changed.
 ## 2.18.0 (2027-01-01)
 
 ### Strands Agents SDK 24-diagram layout / palette / font showcase

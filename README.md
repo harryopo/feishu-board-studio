@@ -1,31 +1,21 @@
 <div align="center">
-  <img src="./docs/banner.svg" alt="feishu-board-studio banner" width="100%" />
-
-  <p><strong>声明式 IR 驱动、自动布局与四重硬门禁护航：架构 / 流程 / 时序图一键写入飞书原生节点，顶会论文配图一键产出 LaTeX 矢量 PDF / TikZ / 可编辑 PPTX</strong></p>
+  <img src="./docs/banner.svg" alt="feishu-board-studio — 声明式架构图与飞书画板引擎" width="100%" />
 
   <p>
-    <strong>简体中文</strong> · <a href="./README.en.md">English</a>
+    <sub><strong>简体中文</strong> · <a href="./README.en.md">English</a></sub>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.18.0-3B82F6" alt="version 2.18.0" />
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
-    <img src="https://img.shields.io/badge/paradigms-7%20styles-8B5CF6" alt="7 style paradigms" />
-    <img src="https://img.shields.io/badge/paper-LaTeX%20PDF%20%7C%20TikZ%20%7C%20PPTX-E11D48" alt="Paper LaTeX PDF, TikZ, PPTX" />
-    <a href="./tests/test-quality-gates.mjs"><img src="https://img.shields.io/badge/tests-passing-22C55E" alt="tests passing" /></a>
-    <a href="https://github.com/harryopo/feishu-board-studio"><img src="https://img.shields.io/github/stars/harryopo/feishu-board-studio?style=flat&logo=github" alt="GitHub stars" /></a>
+    <strong>声明式 IR 驱动，自动布局与四重硬门禁护航</strong><br/>
+    <sub>架构 / 流程 / 时序图 → 飞书画板原生节点　·　论文配图 → LaTeX 矢量 PDF / TikZ / 可编辑 PPTX</sub>
   </p>
 
   <p>
-    <a href="#一分钟快速上手">快速上手</a> ·
-    <a href="#七套风格范式画廊">风格画廊</a> ·
-    <a href="./docs/showcase/strands-agent/README.md">Strands Showcase</a> ·
-    <a href="#学术--论文图范式paper">论文配图</a> ·
-    <a href="#工作原理">工作原理</a> ·
-    <a href="#写入飞书画板">写入飞书</a> ·
-    <a href="./references/style-paradigms.md">范式规范</a> ·
-    <a href="./SKILL.md">SKILL.md</a>
+    <sub><a href="./CHANGELOG.md">v2.18.1</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20 · 14 layouts · 7 styles · 24 showcase diagrams</sub>
+  </p>
+
+  <p>
+    <sub><a href="#一分钟快速上手">快速上手</a> · <a href="#七套风格范式画廊">风格画廊</a> · <a href="./docs/showcase/strands-agent/README.md">Strands Showcase</a> · <a href="#学术--论文图范式paper">论文配图</a> · <a href="#写入飞书画板">写入飞书</a> · <a href="./SKILL.md">SKILL.md</a></sub>
   </p>
 </div>
 

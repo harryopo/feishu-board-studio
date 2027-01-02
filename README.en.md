@@ -1,30 +1,21 @@
 <div align="center">
-  <img src="./docs/banner.svg" alt="feishu-board-studio banner" width="100%" />
-
-  <p><strong>Declarative-IR auto-layout with four hard quality gates: native editable Feishu whiteboard diagrams, plus camera-ready paper figures exported to LaTeX-compiled vector PDF, TikZ, and editable PPTX.</strong></p>
+  <img src="./docs/banner.svg" alt="feishu-board-studio — declarative diagram engine" width="100%" />
 
   <p>
-    <a href="./README.md">简体中文</a> · <strong>English</strong>
+    <sub><a href="./README.md">简体中文</a> · <strong>English</strong></sub>
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/version-2.18.0-3B82F6" alt="version 2.18.0" />
-    <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-22C55E" alt="MIT License" /></a>
-    <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node >= 20" />
-    <img src="https://img.shields.io/badge/paradigms-7%20styles-8B5CF6" alt="7 style paradigms" />
-    <img src="https://img.shields.io/badge/paper-LaTeX%20PDF%20%7C%20TikZ%20%7C%20PPTX-E11D48" alt="Paper LaTeX PDF, TikZ, PPTX" />
-    <a href="./tests/test-quality-gates.mjs"><img src="https://img.shields.io/badge/tests-passing-22C55E" alt="tests passing" /></a>
-    <a href="https://github.com/harryopo/feishu-board-studio"><img src="https://img.shields.io/github/stars/harryopo/feishu-board-studio?style=flat&logo=github" alt="GitHub stars" /></a>
+    <strong>Declarative IR auto-layout with four hard quality gates</strong><br/>
+    <sub>Architecture / flow / sequence diagrams → native editable Feishu whiteboard nodes　·　Paper figures → LaTeX PDF / TikZ / editable PPTX</sub>
   </p>
 
   <p>
-    <a href="#quick-start-in-one-minute">Quick Start</a> ·
-    <a href="#seven-style-paradigms-gallery">Style Gallery</a> ·
-    <a href="#academic--paper-figure-paradigm-paper">Paper Figures</a> ·
-    <a href="#how-it-works">How It Works</a> ·
-    <a href="#write-to-feishu-whiteboard">Feishu Whiteboard</a> ·
-    <a href="./references/style-paradigms.md">Paradigm Spec</a> ·
-    <a href="./SKILL.md">SKILL.md</a>
+    <sub><a href="./CHANGELOG.md">v2.18.1</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20 · 14 layouts · 7 styles · 24 showcase diagrams</sub>
+  </p>
+
+  <p>
+    <sub><a href="#quick-start-in-one-minute">Quick Start</a> · <a href="#seven-style-paradigms-gallery">Style Gallery</a> · <a href="./docs/showcase/strands-agent/README.md">Strands Showcase</a> · <a href="#academic--paper-figure-paradigm-paper">Paper Figures</a> · <a href="#write-to-feishu-whiteboard">Feishu Whiteboard</a> · <a href="./SKILL.md">SKILL.md</a></sub>
   </p>
 </div>
 

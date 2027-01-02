@@ -1,6 +1,6 @@
 {
   "name": "feishu-board-studio",
-  "version": "2.18.0",
+  "version": "2.18.1",
   "description": "Feishu whiteboard + publication-ready paper figures (IR auto-layout, 7 paradigms, semantic duotone palettes, formula operator expansion, vector glyph schematics, LaTeX/TikZ PDF, editable PPTX, native Feishu nodes)",
   "private": true,
   "type": "commonjs",
