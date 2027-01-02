@@ -22,9 +22,10 @@ description: >
   v2.16：新增 Phase 0.5C 连线密度必问（层级大箭头/混合/逐模块细边/无箭头；边数 >8 或 >节点数必须主动问）；IR 新增 `layerArrows`（混合连线模式：每层间自动画大/粗/宽块状箭头，搭配 2~3 条关键细边），paper/editorial/claude/blueprint/sketch/notion/pure-arch 的 SVG/PNG 与 paper TikZ/PDF 统一支持，paper 导出为箭头间隙保底 24pt 映射高度不压扁。
   v2.18.2：README 定位改写为「架构图与流程图绘制 Skill + 飞书画板原生可编辑导出」，中英文 README 精简，banner 同步新定位。
   v2.18.3：README 改用面向人的表述，新增「核心构建方法」五步流程与源码主线说明，去除 F1/F2、IR 驱动、四重硬门禁等内部术语式首屏文案。
+  v2.18.4：根 README 恢复 24 图双列大图对照表（飞书/屏幕族 12 + 论文族 12），图片由 190px 放大为半栏满宽，描述压缩为一句；中英文 README 同步。
   v2.17：新增三套真正的**版式范式**（不是换配色/字体）：`layout: "bipanel"` 左右不等宽对比双栏、`layout: "teaser"` 16:9 横版阶段管线、`layout: "stacked"` 纵向编号嵌套信息图；`layout-blocks.mjs` 递归嵌套区块排版（parent/children/dir/row/stack/pad/gap/header/aside/number/fill/stroke/dashed + 节点 fill/stroke/radius/icon:"none"），Phase 0.5 增加版式骨架必问项，三张参考图逐图反推方法见 `references/layout-paradigms.md`。
 agent_created: true
-version: 2.18.3
+version: 2.18.4
 metadata:
   requires:
     bins: ["node"]

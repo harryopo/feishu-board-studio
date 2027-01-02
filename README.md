@@ -11,7 +11,7 @@
   </p>
 
   <p>
-    <sub><a href="./CHANGELOG.md">v2.18.3</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20</sub>
+    <sub><a href="./CHANGELOG.md">v2.18.4</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20</sub>
   </p>
 
   <p>
@@ -102,7 +102,161 @@
 - **论文 / 技术报告**：`style: "paper"`，输出 `figure.pdf`、`figure.tex`、`figure-300dpi.png`、`diagram.pptx`；同一份版式也可以再发飞书。
 - **颜色与字体**：日常风格整套切换；论文风格可选学术酒红 `ink-carmine`、科技蓝 `mono-blue`、黑白灰 `grayscale`、`science` 等色板，搭配 `academic`、`times`、`campus`、`sans`、`lexend`、`roboto-serif` 字体。
 
-完整 24 图对照表、选型手册、源文件与复现命令见 **[Strands Showcase](./docs/showcase/strands-agent/README.md)**。
+### 飞书 / 屏幕族（12 张）
+
+<table>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/01-layered-editorial.png"><img src="./docs/showcase/strands-agent/images/01-layered-editorial.png" width="100%" alt="#01 · 基础分层 · Editorial 编辑杂志风"></a><br/>
+  <strong>#01 · 基础分层 · Editorial 编辑杂志风</strong><br/>
+  <sub>纸白 + 陶土橙 · 飞书 / 汇报首选</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/02-layered-pure-arch-tech-blue.png"><img src="./docs/showcase/strands-agent/images/02-layered-pure-arch-tech-blue.png" width="100%" alt="#02 · 基础分层 · Pure-Arch 科技蓝"></a><br/>
+  <strong>#02 · 基础分层 · Pure-Arch 科技蓝</strong><br/>
+  <sub>白底淡彩 + 科技蓝 · 正式评审 / 工程汇报</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/03-layered-blueprint.png"><img src="./docs/showcase/strands-agent/images/03-layered-blueprint.png" width="100%" alt="#03 · 基础分层 · Blueprint 工程蓝图"></a><br/>
+  <strong>#03 · 基础分层 · Blueprint 工程蓝图</strong><br/>
+  <sub>深海蓝图纸 + 青蓝细线 · 云原生 / 深色文档</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/04-layered-notion.png"><img src="./docs/showcase/strands-agent/images/04-layered-notion.png" width="100%" alt="#04 · 基础分层 · Notion 极简文档"></a><br/>
+  <strong>#04 · 基础分层 · Notion 极简文档</strong><br/>
+  <sub>纯白浅灰 + 细蓝箭头 · Wiki / 知识库</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/05-layered-claude.png"><img src="./docs/showcase/strands-agent/images/05-layered-claude.png" width="100%" alt="#05 · 基础分层 · Claude 暖纸插图"></a><br/>
+  <strong>#05 · 基础分层 · Claude 暖纸插图</strong><br/>
+  <sub>暖奶油纸 + 柔和色带 · 讲解 / 产品方案</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/06-layered-sketch.png"><img src="./docs/showcase/strands-agent/images/06-layered-sketch.png" width="100%" alt="#06 · 基础分层 · Sketch 手绘草图"></a><br/>
+  <strong>#06 · 基础分层 · Sketch 手绘草图</strong><br/>
+  <sub>暖纸 + 手绘抖线 · 讨论稿 / 概念草图</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/07-free-topology-editorial.png"><img src="./docs/showcase/strands-agent/images/07-free-topology-editorial.png" width="100%" alt="#07 · 自由拓扑 · Editorial 编辑杂志风"></a><br/>
+  <strong>#07 · 自由拓扑 · Editorial 编辑杂志风</strong><br/>
+  <sub>雾白 + 焦橘焦点 · 关系拓扑 / 能力辐射</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/08-flowchart-pure-arch-tech-blue.png"><img src="./docs/showcase/strands-agent/images/08-flowchart-pure-arch-tech-blue.png" width="100%" alt="#08 · 流程图 · Pure-Arch 科技蓝"></a><br/>
+  <strong>#08 · 流程图 · Pure-Arch 科技蓝</strong><br/>
+  <sub>科技蓝淡彩 · Agent Loop 分支与循环</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/09-sequence-blueprint.png"><img src="./docs/showcase/strands-agent/images/09-sequence-blueprint.png" width="100%" alt="#09 · 时序图 · Blueprint 工程蓝图"></a><br/>
+  <strong>#09 · 时序图 · Blueprint 工程蓝图</strong><br/>
+  <sub>深蓝图纸 + 青蓝线 · 一次工具调用</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/10-bipanel-editorial.png"><img src="./docs/showcase/strands-agent/images/10-bipanel-editorial.png" width="100%" alt="#10 · 左右双栏 · Editorial 编辑杂志风"></a><br/>
+  <strong>#10 · 左右双栏 · Editorial 编辑杂志风</strong><br/>
+  <sub>纸白 + 陶土橙 · 两种用法对照</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/11-teaser-editorial.png"><img src="./docs/showcase/strands-agent/images/11-teaser-editorial.png" width="100%" alt="#11 · 横版阶段管线 · Editorial 编辑杂志风"></a><br/>
+  <strong>#11 · 横版阶段管线 · Editorial 编辑杂志风</strong><br/>
+  <sub>纸白 + 低饱和色块 · PPT 首图 / 阶段总览</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/12-stacked-editorial.png"><img src="./docs/showcase/strands-agent/images/12-stacked-editorial.png" width="100%" alt="#12 · 纵向嵌套 · Editorial 编辑杂志风"></a><br/>
+  <strong>#12 · 纵向嵌套 · Editorial 编辑杂志风</strong><br/>
+  <sub>四层淡彩 + 蓝色核心 · 竖版信息图 / 报告内页</sub>
+</td>
+</tr>
+</table>
+
+### 论文 / 报告族（12 张）
+
+<table>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/13-spine-ink-carmine.png"><img src="./docs/showcase/strands-agent/images/13-spine-ink-carmine.png" width="100%" alt="#13 · spine 主干 · Paper 墨黑胭脂"></a><br/>
+  <strong>#13 · spine 主干 · Paper 墨黑胭脂</strong><br/>
+  <sub>学术酒红 + 暖灰 · XITS + 宋体 · 论文首图</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/14-spine-mono-blue.png"><img src="./docs/showcase/strands-agent/images/14-spine-mono-blue.png" width="100%" alt="#14 · spine 主干 · Paper 科技蓝"></a><br/>
+  <strong>#14 · spine 主干 · Paper 科技蓝</strong><br/>
+  <sub>科技蓝单色梯度 · Lexend + 微软雅黑 · 技术报告</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/15-lanes-h-science.png"><img src="./docs/showcase/strands-agent/images/15-lanes-h-science.png" width="100%" alt="#15 · lanes-h 横向分区 · Paper Science"></a><br/>
+  <strong>#15 · lanes-h 横向分区 · Paper Science</strong><br/>
+  <sub>靛蓝 / 青绿 / 红 · Times + 雅黑 · 四阶段等大框</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/16-lanes-h-ink-carmine.png"><img src="./docs/showcase/strands-agent/images/16-lanes-h-ink-carmine.png" width="100%" alt="#16 · lanes-h 横向分区 · Paper 墨黑胭脂"></a><br/>
+  <strong>#16 · lanes-h 横向分区 · Paper 墨黑胭脂</strong><br/>
+  <sub>酒红 + 暖灰 · Times + 宋体 · 三阶段等大框</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/17-serpentine-forest-ochre.png"><img src="./docs/showcase/strands-agent/images/17-serpentine-forest-ochre.png" width="100%" alt="#17 · serpentine 蛇形折行 · Paper 森林赭石"></a><br/>
+  <strong>#17 · serpentine 蛇形折行 · Paper 森林赭石</strong><br/>
+  <sub>森林绿 + 赭石 · Roboto Serif + 宋体 · A4 长链</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/18-unet-midnight-copper.png"><img src="./docs/showcase/strands-agent/images/18-unet-midnight-copper.png" width="100%" alt="#18 · unet U 型对称 · Paper 午夜蓝铜"></a><br/>
+  <strong>#18 · unet U 型对称 · Paper 午夜蓝铜</strong><br/>
+  <sub>午夜蓝 + 铜色 · Arial + 雅黑 · U 型方法图</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/19-dual-column-ink-carmine.png"><img src="./docs/showcase/strands-agent/images/19-dual-column-ink-carmine.png" width="100%" alt="#19 · dual-column 双柱 · Paper 墨黑胭脂"></a><br/>
+  <strong>#19 · dual-column 双柱 · Paper 墨黑胭脂</strong><br/>
+  <sub>酒红 + 暖灰 · XITS + 宋体 · 编码 / 解码对照</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/20-contrast-verdict.png"><img src="./docs/showcase/strands-agent/images/20-contrast-verdict.png" width="100%" alt="#20 · contrast 对比泳道 · Paper 蓝灰裁决"></a><br/>
+  <strong>#20 · contrast 对比泳道 · Paper 蓝灰裁决</strong><br/>
+  <sub>prior 灰 vs ours 蓝 · Times + 雅黑 · 方案对比</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/21-grid-neurips.png"><img src="./docs/showcase/strands-agent/images/21-grid-neurips.png" width="100%" alt="#21 · grid 等宽网格 · Paper NeurIPS"></a><br/>
+  <strong>#21 · grid 等宽网格 · Paper NeurIPS</strong><br/>
+  <sub>顶会 pastel + 琥珀焦点 · Arial + 雅黑 · 能力全景</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/22-spine-grayscale.png"><img src="./docs/showcase/strands-agent/images/22-spine-grayscale.png" width="100%" alt="#22 · spine 主干 · Paper 黑白灰"></a><br/>
+  <strong>#22 · spine 主干 · Paper 黑白灰</strong><br/>
+  <sub>纯灰阶 + 深墨黑 · Times + 宋体 · 黑白打印</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/23-layered-paper-ink-carmine.png"><img src="./docs/showcase/strands-agent/images/23-layered-paper-ink-carmine.png" width="100%" alt="#23 · 基础分层（论文版）· Paper 墨黑胭脂"></a><br/>
+  <strong>#23 · 基础分层（论文版）· Paper 墨黑胭脂</strong><br/>
+  <sub>学术酒红 + 暖灰 · Roboto Serif + 宋体 · 论文分层图</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/24-free-topology-paper-mono-blue.png"><img src="./docs/showcase/strands-agent/images/24-free-topology-paper-mono-blue.png" width="100%" alt="#24 · 自由拓扑（论文版）· Paper 科技蓝"></a><br/>
+  <strong>#24 · 自由拓扑（论文版）· Paper 科技蓝</strong><br/>
+  <sub>科技蓝单色梯度 · Lexend + 微软雅黑 · 论文关系拓扑</sub>
+</td>
+</tr>
+</table>
+
+点击任意图片可查看原图；完整配色、字体、选型说明与复现命令见 **[Strands Showcase](./docs/showcase/strands-agent/README.md)**。
 
 ---
 

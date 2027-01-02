@@ -11,7 +11,7 @@
   </p>
 
   <p>
-    <sub><a href="./CHANGELOG.md">v2.18.3</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20</sub>
+    <sub><a href="./CHANGELOG.md">v2.18.4</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20</sub>
   </p>
 
   <p>
@@ -102,7 +102,161 @@ The same **Strands Agents SDK architecture** rendered across 14 layout paths, di
 - **Papers and technical reports**: `style: "paper"` emits `figure.pdf`, `figure.tex`, `figure-300dpi.png`, and `diagram.pptx`; the same layout can also be published to Feishu.
 - **Color and font**: general styles switch as a complete visual language; paper mode offers `ink-carmine` (academic wine red), `mono-blue`, `grayscale`, `science`, and more, with `academic`, `times`, `campus`, `sans`, `lexend`, and `roboto-serif` presets.
 
-Full 24-diagram table, selection guide, source files, and reproduction commands: **[Strands Showcase](./docs/showcase/strands-agent/README.md)**.
+### Feishu / screen family (12)
+
+<table>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/01-layered-editorial.png"><img src="./docs/showcase/strands-agent/images/01-layered-editorial.png" width="100%" alt="#01 · Layered · Editorial"></a><br/>
+  <strong>#01 · Layered · Editorial</strong><br/>
+  <sub>Paper white + terracotta · Feishu / reports first choice</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/02-layered-pure-arch-tech-blue.png"><img src="./docs/showcase/strands-agent/images/02-layered-pure-arch-tech-blue.png" width="100%" alt="#02 · Layered · Pure-Arch Tech Blue"></a><br/>
+  <strong>#02 · Layered · Pure-Arch Tech Blue</strong><br/>
+  <sub>White pastel + tech blue · Reviews / engineering</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/03-layered-blueprint.png"><img src="./docs/showcase/strands-agent/images/03-layered-blueprint.png" width="100%" alt="#03 · Layered · Blueprint"></a><br/>
+  <strong>#03 · Layered · Blueprint</strong><br/>
+  <sub>Deep-sea blueprint + cyan hairlines · Cloud-native</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/04-layered-notion.png"><img src="./docs/showcase/strands-agent/images/04-layered-notion.png" width="100%" alt="#04 · Layered · Notion Minimal"></a><br/>
+  <strong>#04 · Layered · Notion Minimal</strong><br/>
+  <sub>White & light gray + blue arrows · Wiki / docs</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/05-layered-claude.png"><img src="./docs/showcase/strands-agent/images/05-layered-claude.png" width="100%" alt="#05 · Layered · Claude Warm Paper"></a><br/>
+  <strong>#05 · Layered · Claude Warm Paper</strong><br/>
+  <sub>Warm cream + soft bands · Lessons / product decks</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/06-layered-sketch.png"><img src="./docs/showcase/strands-agent/images/06-layered-sketch.png" width="100%" alt="#06 · Layered · Sketch"></a><br/>
+  <strong>#06 · Layered · Sketch</strong><br/>
+  <sub>Warm paper + pencil wobble · Drafts / brainstorming</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/07-free-topology-editorial.png"><img src="./docs/showcase/strands-agent/images/07-free-topology-editorial.png" width="100%" alt="#07 · Free Topology · Editorial"></a><br/>
+  <strong>#07 · Free Topology · Editorial</strong><br/>
+  <sub>Mist white + tangerine accent · Relationship maps</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/08-flowchart-pure-arch-tech-blue.png"><img src="./docs/showcase/strands-agent/images/08-flowchart-pure-arch-tech-blue.png" width="100%" alt="#08 · Flowchart · Pure-Arch Tech Blue"></a><br/>
+  <strong>#08 · Flowchart · Pure-Arch Tech Blue</strong><br/>
+  <sub>Tech blue pastels · Agent Loop branches & cycles</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/09-sequence-blueprint.png"><img src="./docs/showcase/strands-agent/images/09-sequence-blueprint.png" width="100%" alt="#09 · Sequence · Blueprint"></a><br/>
+  <strong>#09 · Sequence · Blueprint</strong><br/>
+  <sub>Blueprint grid + cyan lines · One tool call</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/10-bipanel-editorial.png"><img src="./docs/showcase/strands-agent/images/10-bipanel-editorial.png" width="100%" alt="#10 · Bi-panel · Editorial"></a><br/>
+  <strong>#10 · Bi-panel · Editorial</strong><br/>
+  <sub>Paper white + terracotta · Harness usage comparison</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/11-teaser-editorial.png"><img src="./docs/showcase/strands-agent/images/11-teaser-editorial.png" width="100%" alt="#11 · Teaser Pipeline · Editorial"></a><br/>
+  <strong>#11 · Teaser Pipeline · Editorial</strong><br/>
+  <sub>Paper white + soft blocks · PPT hero / stage overview</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/12-stacked-editorial.png"><img src="./docs/showcase/strands-agent/images/12-stacked-editorial.png" width="100%" alt="#12 · Stacked · Editorial"></a><br/>
+  <strong>#12 · Stacked · Editorial</strong><br/>
+  <sub>Four soft layers + blue core · Vertical infographic</sub>
+</td>
+</tr>
+</table>
+
+### Paper / report family (12)
+
+<table>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/13-spine-ink-carmine.png"><img src="./docs/showcase/strands-agent/images/13-spine-ink-carmine.png" width="100%" alt="#13 · Spine · Paper Ink-Carmine"></a><br/>
+  <strong>#13 · Spine · Paper Ink-Carmine</strong><br/>
+  <sub>Academic wine red + warm gray · XITS + SimSun · paper lead</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/14-spine-mono-blue.png"><img src="./docs/showcase/strands-agent/images/14-spine-mono-blue.png" width="100%" alt="#14 · Spine · Paper Tech Blue"></a><br/>
+  <strong>#14 · Spine · Paper Tech Blue</strong><br/>
+  <sub>Tech-blue monochrome · Lexend + YaHei · tech reports</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/15-lanes-h-science.png"><img src="./docs/showcase/strands-agent/images/15-lanes-h-science.png" width="100%" alt="#15 · Lanes-H · Paper Science"></a><br/>
+  <strong>#15 · Lanes-H · Paper Science</strong><br/>
+  <sub>Indigo / teal / red · Times + YaHei · four equal stages</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/16-lanes-h-ink-carmine.png"><img src="./docs/showcase/strands-agent/images/16-lanes-h-ink-carmine.png" width="100%" alt="#16 · Lanes-H · Paper Ink-Carmine"></a><br/>
+  <strong>#16 · Lanes-H · Paper Ink-Carmine</strong><br/>
+  <sub>Wine red + warm gray · Times + SimSun · three equal stages</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/17-serpentine-forest-ochre.png"><img src="./docs/showcase/strands-agent/images/17-serpentine-forest-ochre.png" width="100%" alt="#17 · Serpentine · Paper Forest-Ochre"></a><br/>
+  <strong>#17 · Serpentine · Paper Forest-Ochre</strong><br/>
+  <sub>Forest green + ochre · Roboto Serif + SimSun · A4 chain</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/18-unet-midnight-copper.png"><img src="./docs/showcase/strands-agent/images/18-unet-midnight-copper.png" width="100%" alt="#18 · U-Net · Paper Midnight-Copper"></a><br/>
+  <strong>#18 · U-Net · Paper Midnight-Copper</strong><br/>
+  <sub>Midnight blue + copper · Arial + YaHei · U-shaped method</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/19-dual-column-ink-carmine.png"><img src="./docs/showcase/strands-agent/images/19-dual-column-ink-carmine.png" width="100%" alt="#19 · Dual-Column · Paper Ink-Carmine"></a><br/>
+  <strong>#19 · Dual-Column · Paper Ink-Carmine</strong><br/>
+  <sub>Wine red + warm gray · XITS + SimSun · encoder / decoder</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/20-contrast-verdict.png"><img src="./docs/showcase/strands-agent/images/20-contrast-verdict.png" width="100%" alt="#20 · Contrast · Paper Verdict"></a><br/>
+  <strong>#20 · Contrast · Paper Verdict</strong><br/>
+  <sub>Prior gray vs ours blue · Times + YaHei · comparison</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/21-grid-neurips.png"><img src="./docs/showcase/strands-agent/images/21-grid-neurips.png" width="100%" alt="#21 · Grid · Paper NeurIPS"></a><br/>
+  <strong>#21 · Grid · Paper NeurIPS</strong><br/>
+  <sub>Venue pastels + amber accent · Arial + YaHei · module overview</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/22-spine-grayscale.png"><img src="./docs/showcase/strands-agent/images/22-spine-grayscale.png" width="100%" alt="#22 · Spine · Paper Grayscale"></a><br/>
+  <strong>#22 · Spine · Paper Grayscale</strong><br/>
+  <sub>Neutral grays + deep ink · Times + SimSun · print-safe</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/23-layered-paper-ink-carmine.png"><img src="./docs/showcase/strands-agent/images/23-layered-paper-ink-carmine.png" width="100%" alt="#23 · Layered (Paper) · Ink-Carmine"></a><br/>
+  <strong>#23 · Layered (Paper) · Ink-Carmine</strong><br/>
+  <sub>Academic wine red + warm gray · Roboto Serif + SimSun</sub>
+</td>
+<td width="50%" align="center" valign="top">
+  <a href="./docs/showcase/strands-agent/images/24-free-topology-paper-mono-blue.png"><img src="./docs/showcase/strands-agent/images/24-free-topology-paper-mono-blue.png" width="100%" alt="#24 · Free Topology (Paper) · Tech Blue"></a><br/>
+  <strong>#24 · Free Topology (Paper) · Tech Blue</strong><br/>
+  <sub>Tech-blue monochrome · Lexend + YaHei · paper topology</sub>
+</td>
+</tr>
+</table>
+
+Click any image for the full-size version. Complete palette, font, selection notes, and reproduction commands: **[Strands Showcase](./docs/showcase/strands-agent/README.md)**.
 
 ---
 

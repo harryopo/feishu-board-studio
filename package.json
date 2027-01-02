@@ -1,6 +1,6 @@
 {
   "name": "feishu-board-studio",
-  "version": "2.18.3",
+  "version": "2.18.4",
   "description": "Architecture / flowchart / sequence diagram skill with native editable Feishu whiteboard export, plus publication-ready paper figures (LaTeX PDF, TikZ, PPTX, draw.io, Visio).",
   "private": true,
   "type": "commonjs",

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.18.4 (2027-01-02)
+
+### Restore 24-diagram gallery tables with larger images
+
+- Restored the full per-image comparison gallery in root README.md / README.en.md: 12 Feishu/screen diagrams + 12 paper/report diagrams.
+- Replaced the small 190px preview tables with two-column HTML gallery tables: each preview renders at 100% of its half-width cell (roughly twice the old width), clickable to the full-size PNG.
+- Simplified each caption to a bold title and one short line (style/color + use case); kept source, palette, font, and reproduction details in the Strands Showcase guide.
+- Documentation-only change; no rendering or layout code changed.
+
 ## 2.18.3 (2027-01-02)
 
 ### Human-readable README and core construction method
