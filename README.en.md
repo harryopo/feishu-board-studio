@@ -11,11 +11,11 @@
   </p>
 
   <p>
-    <sub><a href="./CHANGELOG.md">v2.18.2</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20</sub>
+    <sub><a href="./CHANGELOG.md">v2.18.3</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20</sub>
   </p>
 
   <p>
-    <sub><a href="#see-it-in-action">See it</a> · <a href="#quick-start">Quick Start</a> · <a href="#write-to-feishu-whiteboard">Feishu</a> · <a href="#paper-figures">Paper</a> · <a href="#layouts-styles--exports">Layouts</a> · <a href="./SKILL.md">SKILL.md</a></sub>
+    <sub><a href="#how-it-works">How it works</a> · <a href="#see-it-in-action">See it</a> · <a href="#quick-start">Quick Start</a> · <a href="#write-to-feishu-whiteboard">Feishu</a> · <a href="#paper-figures">Paper</a> · <a href="#layouts-styles--exports">Layouts</a> · <a href="./SKILL.md">SKILL.md</a></sub>
   </p>
 </div>
 
@@ -23,12 +23,35 @@
 
 ## What is it
 
-**feishu-board-studio** is an Agent Skill for drawing **architecture, flowchart, and sequence diagrams**, with **native editable Feishu Whiteboard export**.
+**feishu-board-studio** is a drawing tool for AI assistants that also works as a standalone command-line tool. It focuses on three kinds of diagrams:
 
-- **Describe structure, let code lay it out.** Declare nodes, groups, and edges in an IR file; the tool computes coordinates, orthogonal routes, spacing, and alignment.
-- **Render locally first.** Get PNG / SVG directly; paper figures also export 300 DPI PNG, LaTeX vector PDF, TikZ source, and editable PPTX.
-- **Export to Feishu when needed.** The same layout compiles into native editable Feishu whiteboard objects: cards, text, and connectors stay editable and follow cards when dragged. draw.io, Visio, and interactive HTML exports are also available.
-- **Layouts are not just recolors.** 7 visual styles and 14 layout paths cover layered architecture, free topology, flowcharts, sequence diagrams, side-by-side panels, horizontal stage pipelines, vertical stacked panels, and paper archetypes.
+- **System architecture**: layered architecture, process / deployment boundaries, microservice topology, technical roadmaps
+- **Flowcharts and sequence diagrams**: branches, loops, and multi-actor interactions
+- **Academic paper figures**: model structure, method overview, comparison lanes, and technical roadmaps
+
+You describe the structure and relationships. The tool handles layout, connectors, collision avoidance, and visual styling. The result can be local images or native editable Feishu Whiteboard objects you can drag and edit later.
+
+---
+
+## How it works
+
+**Describe the structure; never hand-place coordinates.** From an idea to a deliverable diagram in five steps:
+
+1. **Describe the structure**: write a simple JSON file with nodes, groups, and edges, for example "User → API → Order Service → Database". No coordinates required.
+2. **Automatic layout**: the tool picks a layout suitable for the content — layered architecture, free topology, flowchart, sequence, horizontal stages, vertical stacking, U-shaped, dual-column, comparison lanes, and more — then computes node positions and orthogonal routes while avoiding crossings, overlaps, and text collisions.
+3. **Render the diagram**: choose a visual style and get an SVG plus a high-resolution PNG. Paper mode adds LaTeX / TikZ output: vector PDF, 300 DPI PNG, and editable PPTX.
+4. **Check before delivery**: automatic checks catch overlaps, connectors crossing nodes, text overflow, Feishu Whiteboard compatibility, and rendered visibility; failures trigger spacing adjustments or another layout attempt.
+5. **Export for the destination**: publish native editable Feishu Whiteboard nodes (cards, text, and connectors stay editable), export PPTX / draw.io / Visio for further editing, or export interactive HTML for the web.
+
+The main code path is: `scripts/build-diagram.mjs` (entry point) → `layout-diagram.mjs` (layout) → `render-ir.mjs` (rendering) → `verify-geometry.mjs` / `validate-diagram.mjs` (checks) → `feishu-publish.mjs` and `export-*.mjs` (exports).
+
+The diagram below was **drawn by feishu-board-studio itself**:
+
+<div align="center">
+  <img src="./docs/examples/how-it-works-en.png" alt="How feishu-board-studio works (self-generated diagram)" width="88%" />
+  <br />
+  <sub>The model only wrote nodes and edges; coordinates, routing, and layout were computed by the tool.</sub>
+</div>
 
 ---
 
@@ -71,15 +94,15 @@
 
 ### 24 views of the same architecture
 
-The same **Strands Agents SDK architecture** rendered across 14 layout paths, the F2 screen/Feishu family, the F1 paper family, and multiple palettes and fonts. Every diagram passed the pre-delivery checks.
+The same **Strands Agents SDK architecture** rendered across 14 layout paths, different visual styles, palettes, and fonts — 24 diagrams, all passing the pre-delivery checks.
 
 ![Strands Agents SDK 24-layout overview](./docs/showcase/strands-agent/overview-grid.png)
 
-- **For Feishu, web, or presentation screens** → F2 screen family: PNG / SVG / native Feishu whiteboard, plus optional draw.io / Visio / HTML.
-- **For paper PDF, TikZ, 300 DPI, or PPTX** → F1 paper family (`style: "paper"`); the same layout can also be published to Feishu.
-- **Color and font**: F2 uses complete visual styles; F1 offers `ink-carmine` (academic wine red), `mono-blue`, `grayscale`, `science`, and more, with `academic` / `times` / `campus` / `sans` / `lexend` / `roboto-serif` font presets.
+- **Everyday diagrams for Feishu, web, or presentations**: PNG, SVG, native Feishu Whiteboard, plus optional draw.io, Visio, or interactive HTML.
+- **Papers and technical reports**: `style: "paper"` emits `figure.pdf`, `figure.tex`, `figure-300dpi.png`, and `diagram.pptx`; the same layout can also be published to Feishu.
+- **Color and font**: general styles switch as a complete visual language; paper mode offers `ink-carmine` (academic wine red), `mono-blue`, `grayscale`, `science`, and more, with `academic`, `times`, `campus`, `sans`, `lexend`, and `roboto-serif` presets.
 
-Full 24-diagram table, selection guide, source IRs, and reproduction commands: **[Strands Showcase](./docs/showcase/strands-agent/README.md)**.
+Full 24-diagram table, selection guide, source files, and reproduction commands: **[Strands Showcase](./docs/showcase/strands-agent/README.md)**.
 
 ---
 
@@ -96,9 +119,9 @@ npm install
 node scripts/build-diagram.mjs evals/samples/agent-arch.ir.json --out-dir ./out/arch
 ```
 
-Each output folder contains `diagram.png`, `diagram.svg`, `layout.json`, and `qa-report.json`. `style: "paper"` additionally emits `figure.tex`, `figure.pdf`, `figure-300dpi.png`, and `diagram.pptx`. More samples live in `evals/samples/`; the IR schema is documented in **[IR Schema](./references/ir-schema.md)** (Chinese).
+Each output folder contains `diagram.png`, `diagram.svg`, `layout.json`, and `qa-report.json`. `style: "paper"` additionally emits `figure.tex`, `figure.pdf`, `figure-300dpi.png`, and `diagram.pptx`. More samples live in `evals/samples/`; the JSON structure is documented in **[IR Schema](./references/ir-schema.md)** (Chinese).
 
-**Install as an Agent Skill**: clone this repository into your Agent skills directory (for example `~/.agents/skills/feishu-board-studio`) and run `npm install` there. Agents follow **[SKILL.md](./SKILL.md)** for requirement checks, rendering, validation, and export.
+To use it inside an AI assistant, clone this repository into the assistant's skills directory (for example `~/.agents/skills/feishu-board-studio`) and run `npm install`. Then ask "draw an architecture diagram of ... in Feishu" and the assistant will follow **[SKILL.md](./SKILL.md)**.
 
 ---
 
@@ -117,13 +140,13 @@ node scripts/feishu-publish.mjs --publish ./out/arch/layout.json --out-dir ./out
   --create-doc-title "Order Platform Architecture" --yes --preview
 ```
 
-Cards, text, and card-to-card connectors are **native editable Feishu whiteboard objects**. The script verifies by readback and writes `feishu-readback.json`. See **[Env & Auth](./references/env-and-auth.md)** and **[Write & Verify](./references/write-and-verify.md)** for setup, overwrite, and verification rules.
+Cards, text, and card-to-card connectors are **native editable Feishu Whiteboard objects**. The script verifies by readback and writes `feishu-readback.json`. See **[Env & Auth](./references/env-and-auth.md)** and **[Write & Verify](./references/write-and-verify.md)** for setup, overwrite, and verification rules.
 
 ---
 
 ## Paper figures
 
-`style: "paper"` targets papers and technical reports: Paper Critic candidate selection, element-level evidence grounding, vector math, academic page widths, real LaTeX-compiled `figure.pdf`, `figure.tex`, 300 DPI PNG, and native editable PPTX.
+`style: "paper"` targets papers and technical reports: Paper Critic candidate selection, element-level evidence grounding, vector math, academic page widths, and real LaTeX-compiled `figure.pdf`, `figure.tex`, 300 DPI PNG, and native editable PPTX.
 
 <table>
   <tr>
@@ -150,18 +173,20 @@ Full archetypes, venue widths, palettes, and font guidance: **[Paper Figures Gui
 
 ## Layouts, styles & exports
 
-| You need | Choose | Deliverables |
+| What you want to draw | Recommended choice | Deliverables |
 |---|---|---|
-| Feishu / wiki / presentation diagrams | F2 screen family: default `editorial`, plus `pure-arch`, `blueprint`, `notion`, `claude`, `sketch` | PNG / SVG / native Feishu whiteboard; optional draw.io / Visio / interactive HTML |
-| Papers / technical reports | F1 paper family: `style: "paper"` | `figure.pdf`, `figure.tex`, `figure-300dpi.png`, `diagram.pptx`; the same layout can also publish to Feishu |
-| A different layout skeleton | 14 layout paths: layered, free topology, flowchart, sequence, `spine`, `lanes-h`, `serpentine`, `unet`, `dual-column`, `contrast`, `grid`, `bipanel`, `teaser`, `stacked` | See **[Layout Catalog](./references/layout-catalog.md)** |
-| Style and capability boundaries | 7 visual styles and routing / export capability matrix | See **[Style Paradigms](./references/style-paradigms.md)** and **[Routing Matrix](./references/routing-matrix.md)** |
+| Everyday diagrams for Feishu, wikis, and reports | General styles: default `editorial`, plus `pure-arch`, `blueprint`, `notion`, `claude`, `sketch` | PNG / SVG / native Feishu Whiteboard; optional draw.io / Visio / HTML |
+| Layered architecture, process or deployment boundaries | Base layered layout; add wide layer arrows when layer relationships need emphasis | Same as above |
+| Flowcharts, sequence diagrams, comparisons, horizontal stages, vertical infographics | Matching layouts: `flowchart`, `sequence`, `bipanel`, `teaser`, `stacked` | Same as above |
+| Papers and technical reports | `style: "paper"` with `spine`, `lanes-h`, `unet`, `dual-column`, `contrast`, `grid`, etc. | `figure.pdf`, `figure.tex`, `figure-300dpi.png`, `diagram.pptx`; the same layout can also publish to Feishu |
+
+All 14 layout paths and their conditions: **[Layout Catalog](./references/layout-catalog.md)**; style and export boundaries: **[Routing Matrix](./references/routing-matrix.md)** and **[Style Paradigms](./references/style-paradigms.md)**.
 
 ---
 
 ## Quality checks
 
-Every diagram goes through four pre-delivery checks: geometry and pixel occlusion, static semantic validation, Feishu whiteboard compatibility, and rendered visual inspection. Failures trigger automatic retries or re-layout. Run `npm run test:fast` for quick verification, or `npm run test:all` for the full suite.
+Every diagram goes through four pre-delivery checks: geometry and pixel occlusion, static semantic validation, Feishu Whiteboard compatibility, and rendered visual inspection. Failures trigger automatic retries or re-layout. Run `npm run test:fast` for quick verification, or `npm run test:all` for the full suite.
 
 ---
 
@@ -170,7 +195,7 @@ Every diagram goes through four pre-delivery checks: geometry and pixel occlusio
 | Document | Description |
 |---|---|
 | [SKILL.md](./SKILL.md) | Agent entry point, requirement checks, and workflow (Chinese) |
-| [Strands Showcase](./docs/showcase/strands-agent/README.md) | 24 diagrams, layout / color / font selection guide, source IRs |
+| [Strands Showcase](./docs/showcase/strands-agent/README.md) | 24 diagrams, layout / color / font selection guide, source files |
 | [Layout Catalog](./references/layout-catalog.md) | 14 layout paths and Feishu export constraints |
 | [Routing Matrix](./references/routing-matrix.md) | Architecture split, style family, and export boundaries |
 | [Paper Figures Guide](./references/paper-figures.md) | Paper archetypes, venue sizes, math, LaTeX / PPTX export |

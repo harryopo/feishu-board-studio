@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.18.3 (2027-01-02)
+
+### Human-readable README and core construction method
+
+- Added a plain-language "核心构建方法 / How it works" section: describe structure (JSON) → automatic layout → render → pre-delivery checks → export; plus the corresponding script entry points and the self-generated pipeline diagram.
+- Rewrote the Chinese README to speak to human readers first: replaced `F1/F2`, "IR 驱动", "四重硬门禁护航" and other internal phrasing in the lead with task language; simplified layout selection into "what you want to draw → recommended choice → deliverables".
+- Synced README.en.md to the same structure; updated banner version to v2.18.3.
+- Documentation-only change; no rendering or layout code changed.
+
 ## 2.18.2 (2027-01-02)
 
 ### README positioning and simplification

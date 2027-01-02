@@ -11,11 +11,11 @@
   </p>
 
   <p>
-    <sub><a href="./CHANGELOG.md">v2.18.2</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20</sub>
+    <sub><a href="./CHANGELOG.md">v2.18.3</a> · <a href="./LICENSE">MIT License</a> · Node ≥ 20</sub>
   </p>
 
   <p>
-    <sub><a href="#看效果">看效果</a> · <a href="#快速上手">快速上手</a> · <a href="#写入飞书画板">写入飞书</a> · <a href="#论文配图">论文配图</a> · <a href="#版式风格与导出">版式与导出</a> · <a href="./SKILL.md">SKILL.md</a></sub>
+    <sub><a href="#核心构建方法">核心构建方法</a> · <a href="#看效果">看效果</a> · <a href="#快速上手">快速上手</a> · <a href="#写入飞书画板">写入飞书</a> · <a href="#论文配图">论文配图</a> · <a href="./SKILL.md">SKILL.md</a></sub>
   </p>
 </div>
 
@@ -23,18 +23,41 @@
 
 ## 这是什么
 
-**feishu-board-studio** 是给 AI Agent 用的**架构图、流程图、时序图绘制 Skill**，也是**飞书画板原生可编辑导出工具**。
+**feishu-board-studio** 是一个给 AI 助手用的画图工具，也可以直接当命令行工具使用。它擅长画三类图：
 
-- **只写结构，自动排版**：用 IR 描述节点、分区和连线，程序负责坐标、正交走线、避让与对齐，不靠模型手算坐标。
-- **先本地出图**：直接生成 PNG / SVG；论文配图可出 300 DPI PNG、LaTeX 矢量 PDF、TikZ 源码和可编辑 PPTX。
-- **按需写入飞书**：把同一份结构编译为飞书画板原生节点，卡片、文字和连线都能继续编辑，拖动卡片时连线会自动跟随。也支持 draw.io、Visio 和交互式 HTML 导出。
-- **版式不只是换色**：7 套视觉范式、14 条版式路径，覆盖分层架构、自由拓扑、流程图、时序图、左右双栏、横版阶段管线、纵向嵌套和论文骨架。
+- **系统架构图**：分层架构、进程 / 部署边界、微服务拓扑、技术路线
+- **流程图与时序图**：分支、循环、多角色交互
+- **论文配图**：模型结构、方法总览、消融对比、技术路线
+
+你把结构和关系说清楚，排版、连线、避让和视觉风格交给程序。结果既可以是本地图片，也可以是飞书画板里可以继续拖、继续改的原生图形。
+
+---
+
+## 核心构建方法
+
+**只描述结构，不写坐标。** 从一句想法到一张可交付的图，走这五步：
+
+1. **写结构**：用一份简单的 JSON 描述节点、所在分区和连线，例如「用户 → API → 订单服务 → 数据库」。不需要写任何坐标。
+2. **自动布局**：程序根据内容选择版式——分层架构、自由拓扑、流程图、时序图、横向阶段、纵向嵌套、U 型、双柱、对比泳道等——再计算节点位置与正交走线，尽量避开交叉、压线和文字重叠。
+3. **渲染成图**：套用选定的视觉风格，生成 SVG 与高清 PNG；论文模式额外走 LaTeX / TikZ，产出矢量 PDF、300 DPI PNG 和可编辑 PPTX。
+4. **交付前检查**：自动检查重叠、线穿节点、文字溢出、飞书画板兼容性和实际渲染效果；发现问题会自动调整间距或换布局重试。
+5. **按需导出**：要协作就写入飞书画板原生节点（卡片、文字、连线均可编辑）；要二次编辑可导出 PPTX、draw.io 或 Visio；要放进网页可导出交互式 HTML。
+
+对应到仓库里的主线：`scripts/build-diagram.mjs`（总入口）→ `layout-diagram.mjs`（排版）→ `render-ir.mjs`（渲染）→ `verify-geometry.mjs` / `validate-diagram.mjs`（检查）→ `feishu-publish.mjs` 与 `export-*.mjs`（各端导出）。
+
+下图就是**用这个工具自己画自己**的：
+
+<div align="center">
+  <img src="./docs/examples/how-it-works.png" alt="feishu-board-studio 工作原理（由本工具自动生成）" width="88%" />
+  <br />
+  <sub>模型只写了节点和连线，坐标、走线与排版全部由程序自动生成。</sub>
+</div>
 
 ---
 
 ## 看效果
 
-### 六套通用视觉范式
+### 六套日常视觉风格
 
 <table>
   <tr>
@@ -71,15 +94,15 @@
 
 ### 同一份架构的 24 张图
 
-用同一份 **Strands Agents SDK 架构**，按 14 条版式路径 × F2 屏幕/飞书族 × F1 论文族 × 多套配色与字体生成 24 张对照图，全部通过交付前检查。
+用同一份 **Strands Agents SDK 架构**，按 14 条版式路径、不同版式和视觉风格、多套配色与字体生成 24 张对照图，全部通过交付前检查。
 
 ![Strands Agents SDK 24 版式总览](./docs/showcase/strands-agent/overview-grid.png)
 
-- **要飞书、网页或汇报图** → F2 屏幕族：PNG / SVG / 飞书原生画板，可选 draw.io / Visio / HTML。
-- **要论文 PDF、TikZ、300 DPI 或 PPTX** → F1 论文族（`style: "paper"`）；同一版式也可以再发飞书。
-- **颜色与字体**：F2 用整套视觉范式；F1 可选学术酒红 `ink-carmine`、科技蓝 `mono-blue`、`grayscale`、`science` 等色板，以及 `academic` / `times` / `campus` / `sans` / `lexend` / `roboto-serif` 字体预设。
+- **日常汇报 / 飞书 / 网页**：PNG、SVG、飞书原生画板，可选 draw.io、Visio、交互式 HTML。
+- **论文 / 技术报告**：`style: "paper"`，输出 `figure.pdf`、`figure.tex`、`figure-300dpi.png`、`diagram.pptx`；同一份版式也可以再发飞书。
+- **颜色与字体**：日常风格整套切换；论文风格可选学术酒红 `ink-carmine`、科技蓝 `mono-blue`、黑白灰 `grayscale`、`science` 等色板，搭配 `academic`、`times`、`campus`、`sans`、`lexend`、`roboto-serif` 字体。
 
-完整 24 图对照表、选型手册、源 IR 与复现命令见 **[Strands Showcase](./docs/showcase/strands-agent/README.md)**。
+完整 24 图对照表、选型手册、源文件与复现命令见 **[Strands Showcase](./docs/showcase/strands-agent/README.md)**。
 
 ---
 
@@ -96,9 +119,9 @@ npm install
 node scripts/build-diagram.mjs evals/samples/agent-arch.ir.json --out-dir ./out/arch
 ```
 
-输出目录包含 `diagram.png`、`diagram.svg`、`layout.json` 和 `qa-report.json`。`style: "paper"` 会额外生成 `figure.tex`、`figure.pdf`、`figure-300dpi.png` 和 `diagram.pptx`；样例都在 `evals/samples/`，字段写法见 **[IR Schema](./references/ir-schema.md)**。
+输出目录包含 `diagram.png`、`diagram.svg`、`layout.json` 和 `qa-report.json`。`style: "paper"` 会额外生成 `figure.tex`、`figure.pdf`、`figure-300dpi.png` 和 `diagram.pptx`；更多样例都在 `evals/samples/`，字段写法见 **[IR Schema](./references/ir-schema.md)**。
 
-**安装为 Agent Skill**：把仓库克隆到你的 Agent 技能目录（例如 `~/.agents/skills/feishu-board-studio`），然后在这个目录执行 `npm install`。Agent 会按 **[SKILL.md](./SKILL.md)** 的流程完成需求确认、出图、检查与导出。
+想在 AI 助手里使用：把仓库克隆到 Agent 的技能目录（例如 `~/.agents/skills/feishu-board-studio`）并执行 `npm install`，之后直接说「画一张 XX 架构图到飞书」即可，Agent 会按 **[SKILL.md](./SKILL.md)** 的流程完成。
 
 ---
 
@@ -123,7 +146,7 @@ node scripts/feishu-publish.mjs --publish ./out/arch/layout.json --out-dir ./out
 
 ## 论文配图
 
-`style: "paper"` 面向论文与技术报告：支持 Paper Critic 多候选择优、元素级证据溯源、矢量公式、学术版心、LaTeX 编译 `figure.pdf`、`figure.tex`、300 DPI PNG 和原生可编辑 PPTX。
+`style: "paper"` 面向论文与技术报告：支持 Paper Critic 多候选择优、元素级证据溯源、矢量公式、学术版心，输出 LaTeX 编译的 `figure.pdf`、`figure.tex`、300 DPI PNG 和原生可编辑 PPTX。
 
 <table>
   <tr>
@@ -148,14 +171,16 @@ node scripts/feishu-publish.mjs --publish ./out/arch/layout.json --out-dir ./out
 
 ---
 
-## 版式、风格与导出
+## 版式与风格怎么选
 
-| 你需要 | 选择 | 交付物 |
+| 你想画的内容 | 推荐选择 | 交付物 |
 |---|---|---|
-| 飞书 / Wiki / 汇报图 | F2 屏幕族：默认 `editorial`，另有 `pure-arch`、`blueprint`、`notion`、`claude`、`sketch` | PNG / SVG / 飞书画板原生节点；可选 draw.io / Visio / 交互式 HTML |
-| 论文 / 技术报告 | F1 论文族：`style: "paper"` | `figure.pdf`、`figure.tex`、`figure-300dpi.png`、`diagram.pptx`；同一 layout 也可发飞书 |
-| 换一种版式骨架 | 14 条版式路径：分层、自由拓扑、流程图、时序图、`spine`、`lanes-h`、`serpentine`、`unet`、`dual-column`、`contrast`、`grid`、`bipanel`、`teaser`、`stacked` | 见 **[版式总目录](./references/layout-catalog.md)** |
-| 查风格与能力边界 | 7 套风格范式、路由与导出端能力矩阵 | 见 **[风格范式规范](./references/style-paradigms.md)** 与 **[路由矩阵](./references/routing-matrix.md)** |
+| 飞书、Wiki、汇报里的日常图 | 日常风格：默认 `editorial`，另有 `pure-arch`、`blueprint`、`notion`、`claude`、`sketch` | PNG / SVG / 飞书画板原生节点；可选 draw.io / Visio / HTML |
+| 分层架构、进程或部署边界 | 基础分层版式；需要更强的层级关系可加层间宽箭头 | 同上 |
+| 流程图、时序图、方案对比、横向阶段、竖版信息图 | 对应版式：`flowchart`、`sequence`、`bipanel`、`teaser`、`stacked` | 同上 |
+| 论文或技术报告插图 | `style: "paper"`，按内容选 `spine`、`lanes-h`、`unet`、`dual-column`、`contrast`、`grid` 等 | `figure.pdf`、`figure.tex`、`figure-300dpi.png`、`diagram.pptx`；同一 layout 也可发飞书 |
+
+全部 14 条版式路径与适用条件见 **[版式总目录](./references/layout-catalog.md)**；风格与导出能力边界见 **[路由矩阵](./references/routing-matrix.md)** 和 **[风格范式规范](./references/style-paradigms.md)**。
 
 ---
 
