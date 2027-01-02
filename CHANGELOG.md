@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.18.2 (2027-01-02)
+
+### README positioning and simplification
+
+- Repositioned the project in README.md / README.en.md as an architecture & flowchart drawing skill with native editable Feishu whiteboard export, replacing the technical "declarative IR + four hard gates" headline.
+- Rewrote both READMEs to be scannable: concise overview, six-style gallery, single Strands 24-diagram overview linking to the full showcase guide, quick start, Feishu publish steps, paper-figure examples, layout/style/export table, short quality-check note, and compact docs index. Removed redundant long tables, full JSON sample, CLI flag dump, directory tree, and duplicated capability lists.
+- Updated `docs/banner.svg` masthead text to the new positioning; updated package description.
+- Documentation-only change; no rendering or layout code changed.
+
 ## 2.18.1 (2027-01-02)
 
 ### Editorial README masthead redesign

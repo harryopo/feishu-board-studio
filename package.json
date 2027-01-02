@@ -1,7 +1,7 @@
 {
   "name": "feishu-board-studio",
-  "version": "2.18.1",
-  "description": "Feishu whiteboard + publication-ready paper figures (IR auto-layout, 7 paradigms, semantic duotone palettes, formula operator expansion, vector glyph schematics, LaTeX/TikZ PDF, editable PPTX, native Feishu nodes)",
+  "version": "2.18.2",
+  "description": "Architecture / flowchart / sequence diagram skill with native editable Feishu whiteboard export, plus publication-ready paper figures (LaTeX PDF, TikZ, PPTX, draw.io, Visio).",
   "private": true,
   "type": "commonjs",
   "bin": {
